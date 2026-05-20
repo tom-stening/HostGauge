@@ -985,6 +985,24 @@ def test_build_payload_uses_report_fallback_when_pressure_detected(
         ),
         encoding="utf-8",
     )
+    (reports_dir / "otel_integration_status.json").write_text(
+        json.dumps(
+            _stamp_report_payload(
+                {
+                    "tool": "validate_otel_integration",
+                    "milestone": "M1-I05",
+                    "run_id": "fallback-run",
+                    "ok": True,
+                    "api_importable": True,
+                    "wrapper_installed": True,
+                    "wrapper_markers_present": True,
+                    "original_delegate_marker_present": True,
+                    "provenance": {"generated_at_utc": "2099-01-01T00:00:00Z"},
+                }
+            )
+        ),
+        encoding="utf-8",
+    )
 
     def _fail_run(*_args, **_kwargs):
         raise AssertionError("live validator should not run in fallback offline mode")
@@ -1010,7 +1028,7 @@ def test_build_payload_uses_report_fallback_when_pressure_detected(
     assert payload["pressure_fallback"]["pressure_detected"] is True
     assert payload["pressure_fallback"]["max_report_age_hours"] == 4
     assert payload["summary"]["overall_healthy"] is True
-    assert [c["source"] for c in payload["components"]] == ["report", "report", "report"]
+    assert [c["source"] for c in payload["components"]] == ["report", "report", "report", "report"]
 
 
 def test_build_payload_propagates_run_id(tmp_path: Path, monkeypatch):
@@ -1068,6 +1086,24 @@ def test_build_payload_propagates_run_id(tmp_path: Path, monkeypatch):
         ),
         encoding="utf-8",
     )
+    (reports_dir / "otel_integration_status.json").write_text(
+        json.dumps(
+            _stamp_report_payload(
+                {
+                    "tool": "validate_otel_integration",
+                    "milestone": "M1-I05",
+                    "run_id": "ci-run-xyz",
+                    "ok": True,
+                    "api_importable": True,
+                    "wrapper_installed": True,
+                    "wrapper_markers_present": True,
+                    "original_delegate_marker_present": True,
+                    "provenance": {"generated_at_utc": "2099-01-01T00:00:00Z"},
+                }
+            )
+        ),
+        encoding="utf-8",
+    )
 
     monkeypatch.setattr(module, "_run_validator", lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("unexpected live validator")))
 
@@ -1100,10 +1136,12 @@ def test_build_payload_propagates_run_id(tmp_path: Path, monkeypatch):
     assert src_hashes.get("polars")
     assert src_hashes.get("dask")
     assert src_hashes.get("ray")
+    assert src_hashes.get("otel")
     script_hashes = provenance.get("inputs", {}).get("validator_script_hashes", {})
     assert script_hashes.get("polars")
     assert script_hashes.get("dask")
     assert script_hashes.get("ray")
+    assert script_hashes.get("otel")
 
 
 def test_build_payload_rejects_non_boolean_pressure_override(tmp_path: Path):
@@ -1308,6 +1346,15 @@ def test_build_payload_passes_run_id_to_live_validators(tmp_path: Path, monkeypa
                 },
                 "errors": [],
             }
+        elif tool_name == "otel":
+            report = {
+                "ok": True,
+                "api_importable": True,
+                "wrapper_installed": True,
+                "wrapper_markers_present": True,
+                "original_delegate_marker_present": True,
+                "errors": [],
+            }
         else:
             report = {
                 "ok": True,
@@ -1344,7 +1391,7 @@ def test_build_payload_passes_run_id_to_live_validators(tmp_path: Path, monkeypa
     )
 
     assert payload.get("summary", {}).get("overall_healthy") is True
-    assert seen == ["ci-run-live", "ci-run-live", "ci-run-live"]
+    assert seen == ["ci-run-live", "ci-run-live", "ci-run-live", "ci-run-live"]
 
 
 def test_build_payload_generates_uuid_for_non_string_run_id(tmp_path: Path, monkeypatch):
@@ -1368,6 +1415,15 @@ def test_build_payload_generates_uuid_for_non_string_run_id(tmp_path: Path, monk
                     "available": True,
                     "telemetry_counters_present": True,
                 },
+                "errors": [],
+            }
+        elif tool_name == "otel":
+            report = {
+                "ok": True,
+                "api_importable": True,
+                "wrapper_installed": True,
+                "wrapper_markers_present": True,
+                "original_delegate_marker_present": True,
                 "errors": [],
             }
         else:
@@ -1443,9 +1499,9 @@ def test_build_payload_counts_non_boolean_healthy_values_as_unhealthy(
     )
 
     summary = payload.get("summary", {})
-    assert summary.get("components_total") == 3
+    assert summary.get("components_total") == 4
     assert summary.get("components_healthy") == 0
-    assert summary.get("components_unhealthy") == 3
+    assert summary.get("components_unhealthy") == 4
     assert summary.get("overall_healthy") is False
     assert payload.get("summary", {}).get("run_id") == "ci-run-live"
 

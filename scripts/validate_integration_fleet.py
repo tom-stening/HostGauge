@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Unified integration health validator for RuntimeGuard (M1 integration stream).
 
-Runs Polars, Dask, and Ray integration validators and emits a single machine-
-verifiable payload that can be used as a CI gate for integration readiness.
+Runs Polars, Dask, Ray, and OTEL integration validators and emits a single
+machine-verifiable payload that can be used as a CI gate for integration
+readiness.
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ from typing import Any
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Run Polars/Dask/Ray integration validators and aggregate one health verdict"
+        description="Run Polars/Dask/Ray/OTEL integration validators and aggregate one health verdict"
     )
     parser.add_argument(
         "--json",
@@ -62,6 +63,10 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--ray-report",
         help="Use an existing JSON report from validate_ray_integration.py instead of running it",
+    )
+    parser.add_argument(
+        "--otel-report",
+        help="Use an existing JSON report from validate_otel_integration.py instead of running it",
     )
     parser.add_argument(
         "--fallback-on-pressure",
@@ -279,6 +284,13 @@ def _required_checks_for(tool_name: str, payload: dict[str, Any]) -> tuple[bool,
             actor_check.get("hotspot_fields_present", False)
         ):
             errors.append("actor_monitoring_api hotspot field check failed")
+    elif tool_name == "otel":
+        if not _is_true_boolean(payload.get("wrapper_installed", False)):
+            errors.append("wrapper_installed check failed")
+        if not _is_true_boolean(payload.get("wrapper_markers_present", False)):
+            errors.append("wrapper_markers_present check failed")
+        if not _is_true_boolean(payload.get("original_delegate_marker_present", False)):
+            errors.append("original_delegate_marker_present check failed")
 
     return len(errors) == 0, errors
 
@@ -800,11 +812,13 @@ def _component_from_report(
         "polars": "validate_polars_integration",
         "dask": "validate_dask_integration",
         "ray": "validate_ray_integration",
+        "otel": "validate_otel_integration",
     }.get(tool_name, "")
     expected_milestone = {
         "polars": "M1-I01",
         "dask": "M1-I02",
         "ray": "M1-I03",
+        "otel": "M1-I05",
     }.get(tool_name, "")
 
     identity_errors: list[str] = []
@@ -938,6 +952,7 @@ def _build_payload(
     polars_report: str | None,
     dask_report: str | None,
     ray_report: str | None,
+    otel_report: str | None = None,
     fallback_on_pressure: bool,
     fallback_report_dir: str,
     max_fallback_report_age_hours: int = 0,
@@ -964,6 +979,7 @@ def _build_payload(
         ("polars_report", polars_report),
         ("dask_report", dask_report),
         ("ray_report", ray_report),
+        ("otel_report", otel_report),
     ):
         if report_value is not None and not isinstance(report_value, str):
             raise ValueError(f"{report_name} must be a string path or None")
@@ -1035,6 +1051,12 @@ def _build_payload(
             "validate_ray_integration.py",
             ["--check-actor-api"],
             ray_report,
+        ),
+        (
+            "otel",
+            "validate_otel_integration.py",
+            ["--check-wrapper-markers"],
+            otel_report,
         ),
     ]
 
@@ -1189,6 +1211,7 @@ def main() -> int:
         polars_report=args.polars_report,
         dask_report=args.dask_report,
         ray_report=args.ray_report,
+        otel_report=getattr(args, "otel_report", None),
         fallback_on_pressure=args.fallback_on_pressure,
         fallback_report_dir=args.fallback_report_dir,
         max_fallback_report_age_hours=args.max_fallback_report_age_hours,
