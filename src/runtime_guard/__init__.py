@@ -2120,14 +2120,20 @@ def attach_polars_guard(
         def _chain_native_callback(user_callback: Any | None = None) -> Callable[..., Any]:
             def _wrapped_callback(*cb_args: Any, **cb_kwargs: Any) -> Any:
                 guard.check_and_log(stage=native_callback_stage)
-                if callable(user_callback):
+                if _is_callable_value(user_callback):
                     return user_callback(*cb_args, **cb_kwargs)
                 return None
 
             return _wrapped_callback
 
+        def _is_callable_value(value: Any) -> bool:
+            try:
+                return callable(value)
+            except Exception:
+                return False
+
         def _wrap_callback_value(value: Any) -> tuple[Any, bool]:
-            if value is None or callable(value):
+            if value is None or _is_callable_value(value):
                 return _chain_native_callback(value), True
 
             if isinstance(value, list):
@@ -2138,7 +2144,7 @@ def attach_polars_guard(
                 wrapped_items = []
                 wrapped_any = False
                 for item in value_items:
-                    if item is None or callable(item):
+                    if item is None or _is_callable_value(item):
                         wrapped_items.append(_chain_native_callback(item))
                         wrapped_any = True
                     else:
@@ -2155,7 +2161,7 @@ def attach_polars_guard(
                 wrapped_items = []
                 wrapped_any = False
                 for item in value_items:
-                    if item is None or callable(item):
+                    if item is None or _is_callable_value(item):
                         wrapped_items.append(_chain_native_callback(item))
                         wrapped_any = True
                     else:

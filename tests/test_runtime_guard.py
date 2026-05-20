@@ -2464,6 +2464,62 @@ class TestPolarsIntegration:
         finally:
             restore()
 
+    def test_attach_preserves_hostile_callback_like_value_when_callable_check_raises(
+        self, monkeypatch
+    ):
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class CallbackPolars:
+            class LazyFrame:
+                def collect(self, optimization_callback: Any | None = None) -> Any:
+                    return optimization_callback
+
+        guard = RuntimeGuard()
+        calls: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": calls.append(stage))
+
+        restore = attach_polars_guard(guard, stage="polars-native", module=CallbackPolars)
+        try:
+            sentinel = _HostileCallableProbe()
+            result = CallbackPolars.LazyFrame().collect(optimization_callback=sentinel)
+            assert result is sentinel
+            assert calls == ["polars-native"]
+        finally:
+            restore()
+
+    def test_attach_preserves_hostile_callback_sequence_items_when_callable_check_raises(
+        self, monkeypatch
+    ):
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class CallbackPolars:
+            class LazyFrame:
+                def collect(self, optimization_callback: Any | None = None) -> Any:
+                    return optimization_callback
+
+        guard = RuntimeGuard()
+        calls: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": calls.append(stage))
+
+        restore = attach_polars_guard(guard, stage="polars-native", module=CallbackPolars)
+        try:
+            sentinel = _HostileCallableProbe()
+            callbacks = [sentinel]
+            result = CallbackPolars.LazyFrame().collect(optimization_callback=callbacks)
+            assert result is callbacks
+            assert result == [sentinel]
+            assert calls == ["polars-native"]
+        finally:
+            restore()
+
     def test_attach_chains_positional_only_collect_callback(self, monkeypatch):
         class CallbackPolars:
             class LazyFrame:
