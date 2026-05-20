@@ -110,6 +110,8 @@ __all__ = [
     "collect_dask_integration_evidence",
     "validate_ray_integration",
     "collect_ray_integration_evidence",
+    "validate_otel_integration",
+    "collect_otel_integration_evidence",
     "make_worker_report",
     "aggregate_worker_reports",
     "append_worker_report_jsonl",
@@ -8014,6 +8016,12 @@ def install_otel_memory_exporter(
 
     setattr(_otel_check_and_log, _OTEL_ATTR, True)
     setattr(_otel_check_and_log, "_runtime_guard_otel_original", original_check_and_log)
+    setattr(_otel_check_and_log, "_runtime_guard_otel_available", _otel_available)
+    setattr(_otel_check_and_log, "_runtime_guard_otel_service_name", service_name)
+    setattr(_otel_check_and_log, "_runtime_guard_otel_span_name_prefix", span_name_prefix)
+    setattr(_otel_check_and_log, "_runtime_guard_otel_include_rss", include_rss)
+    setattr(_otel_check_and_log, "_runtime_guard_otel_include_swap", include_swap)
+    setattr(_otel_check_and_log, "_runtime_guard_otel_include_available", include_available)
     guard.check_and_log = _otel_check_and_log  # type: ignore[method-assign]
 
     def _restore() -> None:
@@ -8026,6 +8034,150 @@ def install_otel_memory_exporter(
                 pass
 
     return _restore
+
+
+def validate_otel_integration(
+    guard: "RuntimeGuard",
+    *,
+    tracer: Any | None = None,
+    tracer_provider: Any | None = None,
+    service_name: str = "runtime-guard",
+    span_name_prefix: str = "rg.memory",
+    include_rss: bool = True,
+    include_swap: bool = True,
+    include_available: bool = True,
+) -> dict[str, Any]:
+    """Validate OTEL memory exporter wrapper and capability markers.
+
+    Returns machine-verifiable exporter marker fields for M1-C04 rollout
+    evidence collection.
+    """
+    errors: list[str] = []
+    wrapper_installed = False
+    wrapper_markers_present = False
+    original_delegate_marker_present = False
+    otel_available = False
+
+    restore: Callable[[], None] | None = None
+    try:
+        restore = install_otel_memory_exporter(
+            guard,
+            tracer=tracer,
+            tracer_provider=tracer_provider,
+            service_name=service_name,
+            span_name_prefix=span_name_prefix,
+            include_rss=include_rss,
+            include_swap=include_swap,
+            include_available=include_available,
+        )
+        wrapped = guard.check_and_log
+        wrapper_installed = bool(getattr(wrapped, "_runtime_guard_otel_wrapped", False))
+        wrapper_markers_present = all(
+            hasattr(wrapped, marker)
+            for marker in (
+                "_runtime_guard_otel_available",
+                "_runtime_guard_otel_service_name",
+                "_runtime_guard_otel_span_name_prefix",
+                "_runtime_guard_otel_include_rss",
+                "_runtime_guard_otel_include_swap",
+                "_runtime_guard_otel_include_available",
+            )
+        )
+        original_delegate_marker_present = hasattr(wrapped, "_runtime_guard_otel_original")
+        otel_available = bool(getattr(wrapped, "_runtime_guard_otel_available", False))
+
+        # Ensure call path is executable for the current wrapper configuration.
+        guard.check_and_log(stage="otel-validate")
+
+        return {
+            "ok": True,
+            "wrapper_installed": wrapper_installed,
+            "wrapper_markers_present": wrapper_markers_present,
+            "original_delegate_marker_present": original_delegate_marker_present,
+            "otel_available": otel_available,
+            "errors": errors,
+        }
+    except Exception as exc:  # pragma: no cover
+        errors.append(f"Validation error: {exc}")
+        return {
+            "ok": False,
+            "wrapper_installed": wrapper_installed,
+            "wrapper_markers_present": wrapper_markers_present,
+            "original_delegate_marker_present": original_delegate_marker_present,
+            "otel_available": otel_available,
+            "errors": errors,
+        }
+    finally:
+        if restore is not None:
+            try:
+                restore()
+            except Exception:
+                pass
+
+
+def collect_otel_integration_evidence(
+    guard: "RuntimeGuard",
+    *,
+    tracer: Any | None = None,
+    tracer_provider: Any | None = None,
+    service_name: str = "runtime-guard",
+    span_name_prefix: str = "rg.memory",
+    include_rss: bool = True,
+    include_swap: bool = True,
+    include_available: bool = True,
+    version_info: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Collect OTEL exporter adoption evidence for rollout tracking."""
+    validation = validate_otel_integration(
+        guard,
+        tracer=tracer,
+        tracer_provider=tracer_provider,
+        service_name=service_name,
+        span_name_prefix=span_name_prefix,
+        include_rss=include_rss,
+        include_swap=include_swap,
+        include_available=include_available,
+    )
+
+    evidence_items: list[str] = []
+    if validation.get("ok"):
+        evidence_items.append("otel_exporter_validated")
+    if validation.get("wrapper_installed"):
+        evidence_items.append("otel_wrapper_installed")
+    if validation.get("wrapper_markers_present"):
+        evidence_items.append("otel_wrapper_markers_present")
+    if validation.get("original_delegate_marker_present"):
+        evidence_items.append("otel_wrapper_delegate_marker_present")
+    if validation.get("otel_available"):
+        evidence_items.append("otel_runtime_available")
+    else:
+        evidence_items.append("otel_runtime_fallback_mode")
+
+    runtime_guard_version = "0.3.0"
+    try:
+        from importlib.metadata import version as _pkg_version
+
+        runtime_guard_version = _pkg_version("runtime-guard")
+    except Exception:
+        pass
+
+    out = {
+        "runtime_guard_version": runtime_guard_version,
+        "service_name": service_name,
+        "span_name_prefix": span_name_prefix,
+        "include_rss": include_rss,
+        "include_swap": include_swap,
+        "include_available": include_available,
+        "validation_ok": validation.get("ok", False),
+        "wrapper_installed": validation.get("wrapper_installed", False),
+        "wrapper_markers_present": validation.get("wrapper_markers_present", False),
+        "otel_available": validation.get("otel_available", False),
+        "errors": validation.get("errors", []),
+        "evidence_items": evidence_items,
+    }
+    if version_info:
+        out.update(version_info)
+    return out
 
 
 def subprocess_safe(

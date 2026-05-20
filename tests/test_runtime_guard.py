@@ -65,6 +65,8 @@ from runtime_guard import (
     install_polars_scan_budget,
     install_dask_task_graph_guard,
     install_otel_memory_exporter,
+    validate_otel_integration,
+    collect_otel_integration_evidence,
     install_prometheus_endpoint,
     install_distributed_trace_propagator,
 )
@@ -3815,6 +3817,46 @@ class TestOtelMemoryExporter:
             assert started_names == ["rg.memory.check"]
         finally:
             restore()
+
+    def test_validate_otel_integration_reports_wrapper_markers(self):
+        guard = RuntimeGuard()
+
+        class _MockSpan:
+            def set_attribute(self, *_: object) -> None:
+                pass
+
+            def __enter__(self) -> "_MockSpan":
+                return self
+
+            def __exit__(self, *_: object) -> None:
+                pass
+
+        class _MockTracer:
+            def start_as_current_span(self, _name: str) -> _MockSpan:
+                return _MockSpan()
+
+        result = validate_otel_integration(guard, tracer=_MockTracer())
+        assert result["ok"] is True
+        assert result["wrapper_installed"] is True
+        assert result["wrapper_markers_present"] is True
+        assert result["original_delegate_marker_present"] is True
+        assert result["otel_available"] is True
+
+    def test_collect_otel_integration_evidence_emits_expected_markers(self):
+        guard = RuntimeGuard()
+        evidence = collect_otel_integration_evidence(
+            guard,
+            tracer=None,
+            version_info={"run_id": "otel-evidence-1"},
+        )
+
+        assert evidence["validation_ok"] is True
+        assert evidence["wrapper_installed"] is True
+        assert "otel_exporter_validated" in evidence["evidence_items"]
+        assert "otel_wrapper_installed" in evidence["evidence_items"]
+        assert "otel_wrapper_markers_present" in evidence["evidence_items"]
+        assert "otel_runtime_fallback_mode" in evidence["evidence_items"]
+        assert evidence["run_id"] == "otel-evidence-1"
 
 
 # ---------------------------------------------------------------------------
