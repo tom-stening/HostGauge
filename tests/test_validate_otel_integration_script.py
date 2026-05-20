@@ -1,0 +1,71 @@
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+
+
+def _load_module():
+    repo_root = Path(__file__).resolve().parent.parent
+    script_path = repo_root / "scripts" / "validate_otel_integration.py"
+    spec = importlib.util.spec_from_file_location("validate_otel_integration", script_path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_validate_cli_configuration_rejects_non_boolean_flags() -> None:
+    module = _load_module()
+
+    class _Args:
+        json = "true"  # type: ignore[assignment]
+        require_hooks = 1  # type: ignore[assignment]
+        check_wrapper_markers = "false"  # type: ignore[assignment]
+        run_id = ""
+
+    errors = module._validate_cli_configuration(_Args())
+    assert any("--json flag must be boolean" in row for row in errors)
+    assert any("--require-hooks flag must be boolean" in row for row in errors)
+    assert any("--check-wrapper-markers flag must be boolean" in row for row in errors)
+
+
+def test_validate_cli_configuration_rejects_non_string_run_id() -> None:
+    module = _load_module()
+
+    class _Args:
+        json = False
+        require_hooks = False
+        check_wrapper_markers = False
+        run_id = 101  # type: ignore[assignment]
+
+    errors = module._validate_cli_configuration(_Args())
+    assert any("--run-id must be a string" in row for row in errors)
+
+
+def test_validate_cli_configuration_accepts_valid_values() -> None:
+    module = _load_module()
+
+    class _Args:
+        json = True
+        require_hooks = True
+        check_wrapper_markers = True
+        run_id = "ci-otel"
+
+    assert module._validate_cli_configuration(_Args()) == []
+
+
+def test_extract_signature_artifact_sha256_rejects_non_string() -> None:
+    module = _load_module()
+    value, ok = module._extract_signature_artifact_sha256({"artifact_sha256": 123})
+    assert value == ""
+    assert ok is False
+
+
+def test_extract_signature_artifact_sha256_accepts_string() -> None:
+    module = _load_module()
+    value, ok = module._extract_signature_artifact_sha256({"artifact_sha256": "abc"})
+    assert value == "abc"
+    assert ok is True

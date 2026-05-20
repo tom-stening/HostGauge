@@ -49,6 +49,21 @@ def test_validate_ray_fails_when_actor_check_unavailable(monkeypatch):
     assert module.main() == 1
 
 
+def test_validate_otel_fails_when_wrapper_marker_check_unavailable(monkeypatch):
+    module = _load_script("validate_otel_integration", "validate_otel_integration.py")
+    monkeypatch.setattr(
+        module,
+        "_check_wrapper_markers",
+        lambda: {"available": False, "errors": ["wrapper marker check unavailable"]},
+    )
+    monkeypatch.setattr(
+        module.sys,
+        "argv",
+        ["validate_otel_integration.py", "--check-wrapper-markers", "--json"],
+    )
+    assert module.main() == 1
+
+
 def test_validate_polars_json_emits_provenance_and_run_id(monkeypatch, capsys):
     module = _load_script("validate_polars_integration", "validate_polars_integration.py")
     monkeypatch.setattr(
@@ -106,14 +121,36 @@ def test_validate_ray_json_emits_provenance_and_run_id(monkeypatch, capsys):
     )
 
 
+def test_validate_otel_json_emits_provenance_and_run_id(monkeypatch, capsys):
+    module = _load_script("validate_otel_integration", "validate_otel_integration.py")
+    monkeypatch.setattr(
+        module.sys,
+        "argv",
+        ["validate_otel_integration.py", "--json", "--run-id", "ci-otel"],
+    )
+    assert module.main() == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["run_id"] == "ci-otel"
+    assert payload["provenance"]["run_id"] == "ci-otel"
+    assert payload["provenance"]["artifact_sha256"]
+    assert payload["provenance"]["signature"]["signed_field"] == "artifact_sha256"
+    assert (
+        payload["provenance"]["signature"]["signed_value"]
+        == payload["provenance"]["artifact_sha256"]
+    )
+
+
 def test_validator_run_id_normalizers_reject_non_string_inputs():
     polars = _load_script("validate_polars_integration", "validate_polars_integration.py")
     dask = _load_script("validate_dask_integration", "validate_dask_integration.py")
     ray = _load_script("validate_ray_integration", "validate_ray_integration.py")
+    otel = _load_script("validate_otel_integration", "validate_otel_integration.py")
 
     assert polars._normalize_run_id(123) == ""
     assert dask._normalize_run_id(["ci-1"]) == ""
     assert ray._normalize_run_id({"run_id": "ci-1"}) == ""
+    assert otel._normalize_run_id(5.4) == ""
     assert polars._normalize_run_id("  ci-polars  ") == "ci-polars"
     assert dask._normalize_run_id("  ci-dask  ") == "ci-dask"
     assert ray._normalize_run_id("  ci-ray  ") == "ci-ray"
+    assert otel._normalize_run_id("  ci-otel  ") == "ci-otel"
