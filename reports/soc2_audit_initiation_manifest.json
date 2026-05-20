@@ -1,0 +1,13 @@
+{
+  "controls_count": 10,
+  "evidence_count": 10,
+  "generated_at_utc": "2026-05-20T01:07:52Z",
+  "open_item_count": 9,
+  "outputs": {
+    "engagement_letter": "reports/soc2_engagement_letter_draft.md",
+    "evidence_appendix": "reports/soc2_evidence_appendix.md",
+    "manifest": "reports/soc2_audit_initiation_manifest.json"
+  },
+  "readiness_status": "evidence-missing",
+  "tool": "soc2_audit_initiation_bundle"
+}

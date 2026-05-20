@@ -304,7 +304,23 @@
 
 ---
 
-## Appendix: Metrics Baseline
+## 13. Backlog Version Assignment (May 2026)
+
+| Backlog Item | Planned Version | Rationale |
+|-----------|-----------------|-----------|
+| P1-C: Polars Version-Matrix Testing | v0.10.0 | Required to de-risk M1-C01 callback drift before broader pilot expansion. |
+| P2-A: Performance Benchmarks | v0.10.0 | Needed to establish SLA baselines before enterprise claims. |
+| P2-D: SOC2 Audit Initiation | v0.10.0 | Critical audit-readiness package work aligned to compliance milestone timing. |
+| P3-B: On-Call Runbooks | v0.11.0 | Operational maturity deliverable after pilot hardening baseline. |
+| P3-C: Grafana Dashboards | v0.11.0 | Dashboard polish follows completion of benchmark and telemetry stabilization. |
+
+Version assignment policy:
+- v0.10.x is the pilot hardening train (SLA + compliance initiation + integration drift control).
+- v0.11.x is the enterprise operations train (runbooks, dashboards, and broader packaging).
+
+---
+
+## 14. Appendix: Metrics Baseline
 
 ```
 Current (as of May 19, 2026):
