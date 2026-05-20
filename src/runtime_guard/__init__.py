@@ -2962,6 +2962,7 @@ def install_dask_scheduler_callbacks(
             total_completed_tasks = 0
             total_healthy_events = 0
             parse_warning_count = 0
+            sanitized_worker_details: dict[str, dict[str, Any]] = {}
 
             def _safe_worker_row_get(worker_row: dict[str, Any], name: str, default: Any) -> Any:
                 nonlocal parse_warning_count
@@ -3066,6 +3067,55 @@ def install_dask_scheduler_callbacks(
 
                 return out
 
+            def _merge_worker_rows(
+                target_row: dict[str, Any],
+                source_row: dict[str, Any],
+                *,
+                worker_key: str,
+            ) -> dict[str, Any]:
+                nonlocal parse_warning_count
+                merged = dict(target_row)
+                merged["worker_id"] = _normalize_worker_label(source_row.get("worker_id", worker_key))
+                for counter_name in (
+                    "task_count",
+                    "completed_tasks",
+                    "pressure_events",
+                    "healthy_events",
+                ):
+                    source_counter = source_row.get(counter_name, 0)
+                    if isinstance(source_counter, int) and not isinstance(source_counter, bool):
+                        try:
+                            source_count = source_counter if source_counter >= 0 else 0
+                        except Exception:
+                            parse_warning_count += 1
+                            source_count = 0
+                    else:
+                        if source_counter not in (0,):
+                            parse_warning_count += 1
+                        source_count = 0
+
+                    target_counter = merged.get(counter_name, 0)
+                    if isinstance(target_counter, int) and not isinstance(target_counter, bool):
+                        try:
+                            target_count = target_counter if target_counter >= 0 else 0
+                        except Exception:
+                            parse_warning_count += 1
+                            target_count = 0
+                    else:
+                        if target_counter not in (0,):
+                            parse_warning_count += 1
+                        target_count = 0
+
+                    merged[counter_name] = target_count + source_count
+
+                target_snapshots = merged.get("snapshots", [])
+                source_snapshots = source_row.get("snapshots", [])
+                safe_target_snapshots = _sanitize_snapshots(target_snapshots)
+                safe_source_snapshots = _sanitize_snapshots(source_snapshots)
+                merged["snapshots"] = safe_target_snapshots + safe_source_snapshots
+
+                return merged
+
             for worker_label, worker_row in worker_snapshots.items():
                 if not isinstance(worker_label, str):
                     parse_warning_count += 1
@@ -3117,6 +3167,25 @@ def install_dask_scheduler_callbacks(
                 total_tasks += task_count
                 total_completed_tasks += completed_tasks
                 total_healthy_events += healthy_events
+
+                sanitized_worker_key = _normalize_worker_label(worker_label)
+                safe_worker_row = {
+                    "worker_id": sanitized_worker_key,
+                    "task_count": task_count,
+                    "completed_tasks": completed_tasks,
+                    "pressure_events": pressure_events,
+                    "healthy_events": healthy_events,
+                    "snapshots": snapshots,
+                }
+                existing_sanitized_row = sanitized_worker_details.get(sanitized_worker_key)
+                if existing_sanitized_row is None:
+                    sanitized_worker_details[sanitized_worker_key] = safe_worker_row
+                else:
+                    sanitized_worker_details[sanitized_worker_key] = _merge_worker_rows(
+                        existing_sanitized_row,
+                        safe_worker_row,
+                        worker_key=sanitized_worker_key,
+                    )
             return {
                 "ok": True,
                 "workers_monitored": len(worker_snapshots),
@@ -3125,6 +3194,8 @@ def install_dask_scheduler_callbacks(
                 "total_completed_tasks": total_completed_tasks,
                 "total_healthy_events": total_healthy_events,
                 "worker_details": worker_snapshots,
+                "sanitized_worker_details": sanitized_worker_details,
+                "sanitized_workers_monitored": len(sanitized_worker_details),
                 "parse_warning_count": parse_warning_count,
             }
 

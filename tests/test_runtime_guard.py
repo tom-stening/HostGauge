@@ -4296,6 +4296,41 @@ class TestDaskSchedulerCallbacks:
         assert snapshots[0]["missing_mem_mb"] == 0
         assert aggregate_report["parse_warning_count"] >= 2
 
+    def test_get_worker_report_exposes_merged_sanitized_worker_details(self, monkeypatch):
+        from runtime_guard import install_dask_scheduler_callbacks
+
+        guard = RuntimeGuard()
+        monkeypatch.setattr(guard, "check_and_log", lambda *, stage="": None)
+
+        reporter = install_dask_scheduler_callbacks(guard)
+
+        all_workers = reporter(None)
+        all_workers["worker_details"][object()] = {
+            "worker_id": "",
+            "task_count": 2,
+            "completed_tasks": 1,
+            "pressure_events": 1,
+            "healthy_events": 0,
+            "snapshots": [{"key": "a", "timestamp": 1, "severity": "warning", "cause": "x", "missing_mem_mb": 1}],
+        }
+        all_workers["worker_details"][memoryview(b"")] = {
+            "worker_id": "",
+            "task_count": 3,
+            "completed_tasks": 2,
+            "pressure_events": 1,
+            "healthy_events": 1,
+            "snapshots": [{"key": "b", "timestamp": 2, "severity": "critical", "cause": "y", "missing_mem_mb": 2}],
+        }
+
+        refreshed = reporter(None)
+        sanitized = refreshed["sanitized_worker_details"]["unknown-worker"]
+        assert sanitized["task_count"] == 5
+        assert sanitized["completed_tasks"] == 3
+        assert sanitized["pressure_events"] == 2
+        assert sanitized["healthy_events"] == 1
+        assert len(sanitized["snapshots"]) == 2
+        assert refreshed["sanitized_workers_monitored"] >= 1
+
     def test_get_worker_report_handles_worker_rows_with_raising_get(self, monkeypatch):
         from runtime_guard import install_dask_scheduler_callbacks
 
