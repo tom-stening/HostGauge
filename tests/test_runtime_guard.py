@@ -3762,6 +3762,60 @@ class TestOtelMemoryExporter:
         finally:
             restore()
 
+    def test_tracer_provider_resolution_failure_falls_back_to_original(self, monkeypatch):
+        guard = RuntimeGuard()
+        calls: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": calls.append(stage))
+
+        class _BrokenTracerProvider:
+            def get_tracer(self, service_name: str) -> object:
+                raise RuntimeError("broken tracer provider")
+
+        restore = install_otel_memory_exporter(guard, tracer_provider=_BrokenTracerProvider())
+        try:
+            guard.check_and_log(stage="provider-fallback")
+            assert calls == ["provider-fallback"]
+        finally:
+            restore()
+
+    def test_hostile_span_name_prefix_format_falls_back_to_default_name(self, monkeypatch):
+        guard = RuntimeGuard()
+        expected = {"ok": True, "source": "fallback"}
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": expected)
+
+        class _BadPrefix(str):
+            def __format__(self, _spec: str) -> str:  # type: ignore[override]
+                raise RuntimeError("broken format")
+
+        started_names: list[str] = []
+
+        class _MockSpan:
+            def set_attribute(self, *_: object) -> None:
+                pass
+
+            def __enter__(self) -> "_MockSpan":
+                return self
+
+            def __exit__(self, *_: object) -> None:
+                pass
+
+        class _MockTracer:
+            def start_as_current_span(self, name: str) -> _MockSpan:
+                started_names.append(name)
+                return _MockSpan()
+
+        restore = install_otel_memory_exporter(
+            guard,
+            tracer=_MockTracer(),
+            span_name_prefix=_BadPrefix("rg.memory"),
+        )
+        try:
+            result = guard.check_and_log(stage="span-name-fallback")
+            assert result == expected
+            assert started_names == ["rg.memory.check"]
+        finally:
+            restore()
+
 
 # ---------------------------------------------------------------------------
 # M1-C02 — Dask scheduler callbacks (deeper integration)

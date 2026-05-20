@@ -7974,15 +7974,18 @@ def install_otel_memory_exporter(
             else:
                 _tracer = _otel_trace.get_tracer(service_name)
             _otel_available = True
-        except ImportError:
+        except Exception:
             pass  # OTEL not installed; spans will be no-ops
 
     def _otel_check_and_log(stage: str = "") -> Any:
         if not _otel_available or _tracer is None:
             return original_check_and_log(stage=stage)
 
-        span_name = f"{span_name_prefix}.check"
         try:
+            try:
+                span_name = f"{span_name_prefix}.check"
+            except Exception:
+                span_name = "rg.memory.check"
             with _tracer.start_as_current_span(span_name) as span:
                 if stage:
                     span.set_attribute("rg.stage", stage)
