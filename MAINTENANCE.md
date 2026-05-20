@@ -11,6 +11,7 @@
 |---|---|---|---|
 | Every **5 minor releases** (0.5.0, 0.10.0, 1.5.0 …) | Security, deps, community | 2–4 hours | Maintainer |
 | Every **1 major release** (1.0.0, 2.0.0 …) | Architecture, API, compliance | 1–2 days | Maintainer + contributors |
+| Every **1 major release** (aligned with M1 above) | AI output verification audit | 1–2 hours | Maintainer |
 
 ---
 
@@ -225,3 +226,35 @@ These tasks are not cadence-bound but should be performed promptly when triggere
 | macOS or Windows removes a shell command we call | Implement alternative before next minor release (see KI-002 pattern). |
 | `wmic` / `vm_stat` / PowerShell deprecation notices | Escalate to P1 immediately. Do not wait for the next cadence. |
 | Contributor submits first PR | Review `CONTRIBUTING.md` exists and is current. |
+
+---
+
+## Every 1 Major Release — M1-AI: AI Output Verification Audit
+
+Run this alongside the standard major-release architecture review.
+
+### Scope
+
+Review all agent-assisted or agent-generated code and documentation merged since the
+previous major release.
+
+### Checklist
+
+- [ ] **Type checking**: run `mypy --strict src/` and confirm zero new errors.
+- [ ] **Test coverage**: run `pytest --cov=runtime_guard` and confirm coverage did not
+  regress. If any AI-generated module has < 80% line coverage, file a P2 issue.
+- [ ] **OS API contracts**: for any code that reads `/proc/meminfo`, `vm_stat`,
+  `GlobalMemoryStatusEx`, or similar — verify the field names and units match the
+  current platform documentation. Spot-check at least two fields per platform.
+- [ ] **Benchmark claims**: for any commit claiming a performance bound, reproduce the
+  measurement locally. If it cannot be reproduced, mark the claim as unverified in
+  `KNOWN_ISSUES.md`.
+- [ ] **False citations**: for any documentation citing a paper, standard, or kernel
+  version — verify the citation is real and the claim accurately reflects the source.
+
+### Logging
+
+Create `reports/AI_AUDIT_vX.Y.md` with findings. Escalate unresolved issues to the
+backlog before the release is tagged.
+
+**Reference**: `docs/COGNITIVE_FOUNDATIONS.md` §4 for research context.
