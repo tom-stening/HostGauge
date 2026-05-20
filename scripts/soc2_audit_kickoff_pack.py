@@ -114,6 +114,18 @@ def _normalize_contacts(contacts: dict[str, Any]) -> dict[str, str]:
 
 def _placeholder_contact_fields(contacts: dict[str, str]) -> list[str]:
     placeholder_domains = (".local", "example.com", "example.org", "example.net")
+    placeholder_locals = (
+        "audit",
+        "auditor",
+        "security",
+        "engineering",
+        "eng",
+        "sec",
+        "admin",
+        "placeholder",
+        "noreply",
+        "no-reply",
+    )
     fields: list[str] = []
     for key in ("security_owner", "engineering_owner", "audit_contact"):
         value = contacts.get(key, "")
@@ -121,7 +133,11 @@ def _placeholder_contact_fields(contacts: dict[str, str]) -> list[str]:
             fields.append(key)
             continue
         lowered = value.strip().lower()
+        local_part = lowered.split("@", 1)[0] if "@" in lowered else lowered
         if any(domain in lowered for domain in placeholder_domains):
+            fields.append(key)
+            continue
+        if local_part in placeholder_locals:
             fields.append(key)
     return fields
 

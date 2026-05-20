@@ -197,7 +197,7 @@ def test_soc2_kickoff_cli_fail_on_placeholder_contacts_exits_1(tmp_path: Path):
     assert "placeholder or missing contact values detected" in proc.stderr
 
 
-def test_soc2_kickoff_cli_fail_on_placeholder_contacts_ready_exits_0(tmp_path: Path):
+def test_soc2_kickoff_cli_fail_on_placeholder_contact_local_parts_exits_1(tmp_path: Path):
     readiness = tmp_path / "readiness.json"
     contacts = tmp_path / "contacts.json"
     output = tmp_path / "kickoff.json"
@@ -208,8 +208,47 @@ def test_soc2_kickoff_cli_fail_on_placeholder_contacts_ready_exits_0(tmp_path: P
             {
                 "company": "ExampleCo",
                 "security_owner": "security@company.tld",
-                "engineering_owner": "engineering@company.tld",
-                "audit_contact": "audit@auditor.tld",
+                "engineering_owner": "eng@company.tld",
+                "audit_contact": "auditor@company.tld",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(_script_path()),
+            "--readiness-report",
+            str(readiness),
+            "--contacts",
+            str(contacts),
+            "--output",
+            str(output),
+            "--fail-on-placeholder-contacts",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert proc.returncode == 1
+    assert "placeholder or missing contact values detected" in proc.stderr
+
+
+def test_soc2_kickoff_cli_fail_on_placeholder_contacts_ready_exits_0(tmp_path: Path):
+    readiness = tmp_path / "readiness.json"
+    contacts = tmp_path / "contacts.json"
+    output = tmp_path / "kickoff.json"
+
+    readiness.write_text(json.dumps({"status": "ready"}), encoding="utf-8")
+    contacts.write_text(
+        json.dumps(
+            {
+                "company": "ExampleCo",
+                "security_owner": "alice.sre@company.tld",
+                "engineering_owner": "platform.owner@company.tld",
+                "audit_contact": "compliance.lead@auditor.tld",
             }
         ),
         encoding="utf-8",
