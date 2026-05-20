@@ -4144,6 +4144,7 @@ def enable_ray_actor_memory_monitoring(
         total_events = 0
         total_pressure_events = 0
         total_healthy_events = 0
+        sanitized_nodes: dict[str, dict[str, Any]] = {}
 
         def _safe_row_get(row: dict[str, Any], key: str, default: Any) -> Any:
             try:
@@ -4152,31 +4153,28 @@ def enable_ray_actor_memory_monitoring(
                 _warn_parse()
                 return default
 
-        for node_id, row in actor_event_state.items():
-            node_id_valid = isinstance(node_id, str)
-            if node_id_valid:
-                try:
-                    node_id_valid = bool(node_id.strip())
-                except Exception:
-                    node_id_valid = False
-            if not node_id_valid:
-                _warn_parse()
+        for raw_node_id, row in actor_event_state.items():
+            node_key = _normalize_key(raw_node_id, fallback="unknown-node")
             if not isinstance(row, dict):
                 _warn_parse()
                 continue
-            raw_events = _safe_row_get(row, "events", 0)
+
+            safe_row = _sanitize_node_row_for_report(row, node_key)
+            sanitized_nodes[node_key] = safe_row
+
+            raw_events = _safe_row_get(safe_row, "events", 0)
             events, events_ok = _strict_non_negative_counter(raw_events)
             if not events_ok and raw_events not in (0,):
                 _warn_parse()
             total_events += events
 
-            raw_pressure_events = _safe_row_get(row, "pressure_events", 0)
+            raw_pressure_events = _safe_row_get(safe_row, "pressure_events", 0)
             pressure_events, pressure_ok = _strict_non_negative_counter(raw_pressure_events)
             if not pressure_ok and raw_pressure_events not in (0,):
                 _warn_parse()
             total_pressure_events += pressure_events
 
-            raw_healthy_events = _safe_row_get(row, "healthy_events", 0)
+            raw_healthy_events = _safe_row_get(safe_row, "healthy_events", 0)
             healthy_events, healthy_ok = _strict_non_negative_counter(raw_healthy_events)
             if not healthy_ok and raw_healthy_events not in (0,):
                 _warn_parse()
@@ -4185,7 +4183,9 @@ def enable_ray_actor_memory_monitoring(
         return {
             "ok": True,
             "nodes": actor_event_state,
+            "sanitized_nodes": sanitized_nodes,
             "nodes_monitored": len(actor_event_state),
+            "sanitized_nodes_monitored": len(sanitized_nodes),
             "total_events": total_events,
             "total_pressure_events": total_pressure_events,
             "total_healthy_events": total_healthy_events,

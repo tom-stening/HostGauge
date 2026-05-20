@@ -327,6 +327,29 @@ class TestJsonEvents:
         assert refreshed["total_healthy_events"] == 0
         assert refreshed["parse_warning_count"] >= 1
 
+    def test_get_all_node_reports_exposes_sanitized_nodes(self, monkeypatch):
+        from runtime_guard import enable_ray_actor_memory_monitoring
+
+        guard = RuntimeGuard()
+        monkeypatch.setattr(guard, "check_and_log", lambda *, stage="": None)
+
+        config = enable_ray_actor_memory_monitoring(guard)
+
+        class _BrokenNodeRow(dict):
+            def get(self, key, default=None):  # type: ignore[override]
+                raise RuntimeError("broken node row get")
+
+        all_nodes = config["get_all_node_reports"]()
+        all_nodes["nodes"]["node-a"] = _BrokenNodeRow()
+        all_nodes["nodes"][object()] = {"events": 7, "actors": {}}
+
+        refreshed = config["get_all_node_reports"]()
+        assert refreshed["ok"] is True
+        assert isinstance(refreshed["sanitized_nodes"], dict)
+        assert refreshed["sanitized_nodes"]["node-a"]["events"] == 0
+        assert refreshed["sanitized_nodes"]["unknown-node"]["events"] == 7
+        assert refreshed["sanitized_nodes_monitored"] >= 2
+
     def test_remote_wrapper_handles_node_rows_with_raising_get(self, monkeypatch):
         from runtime_guard import enable_ray_actor_memory_monitoring
 
