@@ -2292,6 +2292,40 @@ class TestPolarsIntegration:
         finally:
             restore()
 
+    def test_attach_handles_hostile_callback_like_kwarg_key(self, monkeypatch):
+        class _BadCallbackKey(str):
+            def lower(self):  # type: ignore[override]
+                raise RuntimeError("broken lower")
+
+        class CallbackPolars:
+            class LazyFrame:
+                def collect(self, multiplier: int = 1, **kwargs: Any) -> int:
+                    callback = kwargs.get("optimizationCallback")
+                    if callable(callback):
+                        callback("logical-plan")
+                    return 21 * multiplier
+
+        guard = RuntimeGuard()
+        calls: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": calls.append(stage))
+
+        restore = attach_polars_guard(guard, stage="polars-native", module=CallbackPolars)
+        try:
+            user_callback_calls: list[str] = []
+            result = CallbackPolars.LazyFrame().collect(
+                multiplier=2,
+                **{
+                    _BadCallbackKey("optimizationCallback"): (
+                        lambda plan: user_callback_calls.append(plan)
+                    )
+                },
+            )
+            assert result == 42
+            assert calls == ["polars-native", "polars-native-native-callback"]
+            assert user_callback_calls == ["logical-plan"]
+        finally:
+            restore()
+
     def test_attach_chains_multiple_callback_kwargs(self, monkeypatch):
         class CallbackPolars:
             class LazyFrame:

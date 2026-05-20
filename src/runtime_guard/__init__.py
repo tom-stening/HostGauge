@@ -2051,7 +2051,28 @@ def attach_polars_guard(
         def _canonical_callback_key(raw_key: Any) -> str:
             if not isinstance(raw_key, str):
                 return ""
-            return "".join(ch for ch in raw_key.lower() if ch.isalnum())
+            try:
+                lowered = raw_key.lower()
+            except Exception:
+                try:
+                    lowered = str(raw_key).lower()
+                except Exception:
+                    return ""
+            try:
+                return "".join(ch for ch in lowered if ch.isalnum())
+            except Exception:
+                return ""
+
+        def _is_callback_like_name(raw_name: Any) -> bool:
+            if not isinstance(raw_name, str):
+                return False
+            try:
+                return "callback" in raw_name.lower()
+            except Exception:
+                try:
+                    return "callback" in str(raw_name).lower()
+                except Exception:
+                    return False
 
         def _select_preferred_callback_name(candidate_names: tuple[str, ...]) -> str:
             if not candidate_names:
@@ -2189,7 +2210,7 @@ def attach_polars_guard(
                             # remove canonical callback kwargs so binding/call paths stay deterministic.
                             positional_callback_alias_values[kw_name] = kwargs.pop(kw_name)
                         continue
-                    if "callback" not in kw_name.lower():
+                    if not _is_callback_like_name(kw_name):
                         continue
                     canonical_name = _canonical_callback_key(kw_name)
                     mapped_name = explicit_alias_map.get(canonical_name)
@@ -2209,7 +2230,7 @@ def attach_polars_guard(
 
                 if signature is not None and not accepts_var_kwargs:
                     for kw_name in list(kwargs):
-                        if "callback" not in kw_name.lower():
+                        if not _is_callback_like_name(kw_name):
                             continue
                         if kw_name in callback_kw_names_set and kw_name in accepted_keyword_param_names:
                             continue
@@ -2218,7 +2239,7 @@ def attach_polars_guard(
                         kwargs.pop(kw_name, None)
 
             callback_like_kwargs = tuple(
-                kw_name for kw_name in kwargs if "callback" in kw_name.lower()
+                kw_name for kw_name in kwargs if _is_callback_like_name(kw_name)
             )
             if callback_kw_names or callback_like_kwargs:
                 if signature is not None and explicit_callback_kw_names:
