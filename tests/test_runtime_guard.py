@@ -350,6 +350,64 @@ class TestJsonEvents:
         assert refreshed["sanitized_nodes"]["unknown-node"]["events"] == 7
         assert refreshed["sanitized_nodes_monitored"] >= 2
 
+    def test_get_all_node_reports_merges_duplicate_fallback_nodes(self, monkeypatch):
+        from runtime_guard import enable_ray_actor_memory_monitoring
+
+        guard = RuntimeGuard()
+        monkeypatch.setattr(guard, "check_and_log", lambda *, stage="": None)
+
+        config = enable_ray_actor_memory_monitoring(guard)
+
+        all_nodes = config["get_all_node_reports"]()
+        all_nodes["nodes"][object()] = {
+            "node_id": "",
+            "events": 2,
+            "entry_checks": 1,
+            "exit_checks": 0,
+            "pressure_events": 1,
+            "healthy_events": 1,
+            "actors": {
+                "actor-a": {
+                    "actor_id": "actor-a",
+                    "events": 2,
+                    "entry_checks": 1,
+                    "exit_checks": 0,
+                    "pressure_events": 1,
+                    "healthy_events": 1,
+                    "methods": {"task": 2},
+                }
+            },
+        }
+        all_nodes["nodes"][memoryview(b"")] = {
+            "node_id": "",
+            "events": 3,
+            "entry_checks": 2,
+            "exit_checks": 1,
+            "pressure_events": 1,
+            "healthy_events": 2,
+            "actors": {
+                "actor-a": {
+                    "actor_id": "actor-a",
+                    "events": 3,
+                    "entry_checks": 2,
+                    "exit_checks": 1,
+                    "pressure_events": 1,
+                    "healthy_events": 2,
+                    "methods": {"task": 3},
+                }
+            },
+        }
+
+        refreshed = config["get_all_node_reports"]()
+        row = refreshed["sanitized_nodes"]["unknown-node"]
+        assert row["events"] == 5
+        assert row["entry_checks"] == 3
+        assert row["exit_checks"] == 1
+        assert row["pressure_events"] == 2
+        assert row["healthy_events"] == 3
+        assert row["actors"]["actor-a"]["events"] == 5
+        assert row["actors"]["actor-a"]["methods"]["task"] == 5
+
     def test_remote_wrapper_handles_node_rows_with_raising_get(self, monkeypatch):
         from runtime_guard import enable_ray_actor_memory_monitoring
 

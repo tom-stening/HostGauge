@@ -4146,6 +4146,102 @@ def enable_ray_actor_memory_monitoring(
         total_healthy_events = 0
         sanitized_nodes: dict[str, dict[str, Any]] = {}
 
+        def _merge_method_counters(
+            target: dict[str, int],
+            source: dict[str, int],
+        ) -> dict[str, int]:
+            merged = dict(target)
+            for method_name, raw_count in source.items():
+                incoming_count, incoming_ok = _strict_non_negative_counter(raw_count)
+                if not incoming_ok and raw_count not in (0,):
+                    _warn_parse()
+                current_count, _ = _strict_non_negative_counter(merged.get(method_name, 0))
+                merged[method_name] = current_count + incoming_count
+            return merged
+
+        def _merge_actor_rows(
+            target_actor: dict[str, Any],
+            source_actor: dict[str, Any],
+            actor_key: str,
+        ) -> dict[str, Any]:
+            merged = dict(target_actor)
+            merged["actor_id"] = _normalize_key(source_actor.get("actor_id", actor_key), fallback=actor_key)
+            for counter_name in (
+                "events",
+                "entry_checks",
+                "exit_checks",
+                "pressure_events",
+                "healthy_events",
+            ):
+                source_counter, source_ok = _strict_non_negative_counter(source_actor.get(counter_name, 0))
+                if not source_ok and source_actor.get(counter_name, 0) not in (0,):
+                    _warn_parse()
+                target_counter, _ = _strict_non_negative_counter(merged.get(counter_name, 0))
+                merged[counter_name] = target_counter + source_counter
+
+            target_methods = merged.get("methods", {})
+            source_methods = source_actor.get("methods", {})
+            if not isinstance(target_methods, dict):
+                _warn_parse()
+                target_methods = {}
+            if not isinstance(source_methods, dict):
+                _warn_parse()
+                source_methods = {}
+            merged["methods"] = _merge_method_counters(target_methods, source_methods)
+            return merged
+
+        def _merge_node_rows(
+            target_row: dict[str, Any],
+            source_row: dict[str, Any],
+            node_key: str,
+        ) -> dict[str, Any]:
+            merged = dict(target_row)
+            merged["node_id"] = _normalize_key(source_row.get("node_id", node_key), fallback=node_key)
+            for counter_name in (
+                "events",
+                "entry_checks",
+                "exit_checks",
+                "pressure_events",
+                "healthy_events",
+            ):
+                source_counter, source_ok = _strict_non_negative_counter(source_row.get(counter_name, 0))
+                if not source_ok and source_row.get(counter_name, 0) not in (0,):
+                    _warn_parse()
+                target_counter, _ = _strict_non_negative_counter(merged.get(counter_name, 0))
+                merged[counter_name] = target_counter + source_counter
+
+            merged_actors = merged.get("actors", {})
+            source_actors = source_row.get("actors", {})
+            if not isinstance(merged_actors, dict):
+                _warn_parse()
+                merged_actors = {}
+            if not isinstance(source_actors, dict):
+                _warn_parse()
+                source_actors = {}
+
+            merged_actor_rows: dict[str, dict[str, Any]] = {}
+            for existing_actor_key, existing_actor_row in merged_actors.items():
+                if isinstance(existing_actor_key, str) and isinstance(existing_actor_row, dict):
+                    merged_actor_rows[existing_actor_key] = dict(existing_actor_row)
+                else:
+                    _warn_parse()
+            for source_actor_key, source_actor_row in source_actors.items():
+                if not isinstance(source_actor_key, str) or not isinstance(source_actor_row, dict):
+                    _warn_parse()
+                    continue
+                existing_actor_row = merged_actor_rows.get(source_actor_key)
+                if existing_actor_row is None:
+                    merged_actor_rows[source_actor_key] = dict(source_actor_row)
+                    continue
+                merged_actor_rows[source_actor_key] = _merge_actor_rows(
+                    existing_actor_row,
+                    source_actor_row,
+                    source_actor_key,
+                )
+            merged["actors"] = merged_actor_rows
+
+            return merged
+
         def _safe_row_get(row: dict[str, Any], key: str, default: Any) -> Any:
             try:
                 return row.get(key, default)
@@ -4160,7 +4256,11 @@ def enable_ray_actor_memory_monitoring(
                 continue
 
             safe_row = _sanitize_node_row_for_report(row, node_key)
-            sanitized_nodes[node_key] = safe_row
+            existing_safe_row = sanitized_nodes.get(node_key)
+            if existing_safe_row is None:
+                sanitized_nodes[node_key] = safe_row
+            else:
+                sanitized_nodes[node_key] = _merge_node_rows(existing_safe_row, safe_row, node_key)
 
             raw_events = _safe_row_get(safe_row, "events", 0)
             events, events_ok = _strict_non_negative_counter(raw_events)
