@@ -7961,6 +7961,82 @@ class TestPhaseContextManager:
 
         assert ended["value"] is True
 
+    def test_phase_tracing_handles_hostile_get_tracer_callable_probe(self):
+        guard = RuntimeGuard()
+        calls: list[str] = []
+        guard.check_and_log = lambda stage="": calls.append(stage)  # type: ignore[method-assign]
+
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        trace_mod = type(
+            "_TraceMod",
+            (),
+            {
+                "get_current_span": lambda self=None: None,
+                "get_tracer": _HostileCallableProbe(),
+            },
+        )()
+
+        with guard.phase("hostile-get-tracer", emit_phase_traces=True, trace_module=trace_mod):
+            pass
+
+        assert calls == ["hostile-get-tracer:enter", "hostile-get-tracer:exit"]
+
+    def test_phase_tracing_handles_hostile_close_callable_probes(self):
+        guard = RuntimeGuard()
+
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class _Span:
+            end = _HostileCallableProbe()
+
+            def set_attribute(self, key: str, value: Any) -> None:
+                pass
+
+            def is_recording(self) -> bool:
+                return True
+
+            def add_event(self, name: str, attributes: dict[str, Any] | None = None) -> None:
+                pass
+
+            def get_span_context(self) -> Any:
+                class _Ctx:
+                    trace_id = 0x1
+                    span_id = 0x2
+                    trace_flags = type("_Flags", (), {"sampled": True})()
+
+                return _Ctx()
+
+        class _SpanContext:
+            def __enter__(self) -> _Span:
+                return _Span()
+
+            __exit__ = _HostileCallableProbe()
+
+        class _Tracer:
+            def start_as_current_span(self, name: str) -> _SpanContext:
+                return _SpanContext()
+
+        trace_mod = type(
+            "_TraceMod",
+            (),
+            {
+                "get_current_span": lambda self=None: None,
+                "get_tracer": lambda self=None, name="": _Tracer(),
+            },
+        )()
+
+        with guard.phase("hostile-close", emit_phase_traces=True, trace_module=trace_mod):
+            pass
+
 
 
 class TestOtelPhaseEvent:
