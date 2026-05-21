@@ -4741,6 +4741,12 @@ def validate_ray_integration(
     actor_cluster_hotspot_fields_present = False
     actor_cluster_health_split_fields_present = False
 
+    def _is_callable_ray_api_attr(candidate: Any) -> bool:
+        try:
+            return callable(candidate)
+        except Exception:
+            return False
+
     try:
         ray_mod = module
         if ray_mod is None:
@@ -4757,7 +4763,7 @@ def validate_ray_integration(
         ray_available = True
 
         get_fn = getattr(ray_mod, "get", None)
-        if get_fn is None or not callable(get_fn):
+        if get_fn is None or not _is_callable_ray_api_attr(get_fn):
             errors.append("ray.get not found or not callable")
             return {
                 "ok": False,
@@ -4782,13 +4788,13 @@ def validate_ray_integration(
             "get_all_node_reports",
             "cluster_summary",
         }
-        actor_monitoring_api_available = callable(enable_ray_actor_memory_monitoring)
+        actor_monitoring_api_available = _is_callable_ray_api_attr(enable_ray_actor_memory_monitoring)
         actor_monitoring_keys_present = required_actor_keys.issubset(set(actor_cfg.keys()))
         actor_node_telemetry_api_available = all(
-            callable(actor_cfg.get(k))
+            _is_callable_ray_api_attr(actor_cfg.get(k))
             for k in ("node_report", "reset_node_reports", "get_all_node_reports")
         )
-        actor_cluster_summary_api_available = callable(actor_cfg.get("cluster_summary"))
+        actor_cluster_summary_api_available = _is_callable_ray_api_attr(actor_cfg.get("cluster_summary"))
         if actor_cluster_summary_api_available:
             try:
                 summary = actor_cfg["cluster_summary"]()
