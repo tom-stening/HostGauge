@@ -7226,6 +7226,20 @@ class TestOpenTelemetryExport:
         ok = emit_otel_event(report, module=_BadTraceModule())
         assert ok is False
 
+    def test_emit_handles_hostile_get_current_span_callable_probe(self):
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class _BadTraceModule:
+            get_current_span = _HostileCallableProbe()
+
+        report = _make_report()
+        ok = emit_otel_event(report, module=_BadTraceModule())
+        assert ok is False
+
     def test_emit_handles_raising_add_event_lookup(self):
         class _BadSpan:
             def is_recording(self) -> bool:
@@ -7291,6 +7305,19 @@ class TestOpenTelemetryExport:
                 raise AttributeError(name)
 
         attrs = trace_context_attributes(module=_BadTraceModule())
+        assert attrs == {}
+
+    def test_trace_context_attributes_handles_hostile_get_span_context_callable_probe(self):
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class _Span:
+            get_span_context = _HostileCallableProbe()
+
+        attrs = trace_context_attributes(span=_Span())
         assert attrs == {}
 
     def test_trace_context_attributes_handles_raising_get_span_context_lookup(self):
@@ -8042,6 +8069,18 @@ class TestPhaseContextManager:
 class TestOtelPhaseEvent:
     def test_emit_otel_phase_event_returns_false_without_otel(self):
         assert emit_otel_phase_event("stage-a", lifecycle="enter", module=object()) is False
+
+    def test_emit_otel_phase_event_handles_hostile_get_current_span_callable_probe(self):
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class _TraceMod:
+            get_current_span = _HostileCallableProbe()
+
+        assert emit_otel_phase_event("stage-a", lifecycle="enter", module=_TraceMod()) is False
 
     def test_emit_otel_phase_event_handles_raising_get_current_span_lookup(self):
         class _BadTraceModule:

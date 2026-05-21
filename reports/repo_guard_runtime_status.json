@@ -11,7 +11,7 @@
           "--check-budget-api",
           "--check-callback-api",
           "--run-id",
-          "55ea5b7b-32e2-4691-9abb-ad8bf5649afe"
+          "14f3484b-f70a-4b50-8dc1-9f56601ea2c4"
         ],
         "errors": [],
         "exit_code": 0,
@@ -32,16 +32,16 @@
           "polars_available": false,
           "polars_version": "not-installed",
           "provenance": {
-            "artifact_sha256": "ab47ce3e4f727e19b35ecadda6f4ddc77bca63398a2c299b51e76b49b9c0c67c",
-            "generated_at_utc": "2026-05-21T08:40:14Z",
-            "git_commit": "37e8723",
+            "artifact_sha256": "6a2a671176448c885fff4dc55fa0bb6f87c03e1045e9ea8b6a9fbfcdfffa5848",
+            "generated_at_utc": "2026-05-21T10:53:43Z",
+            "git_commit": "53a0d73",
             "inputs": {
               "check_budget_api": true,
               "check_callback_api": true,
               "require_hooks": false,
               "stage": "polars-collect"
             },
-            "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
+            "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
             "schema_version": 1,
             "script": "/home/thomas_stening/runtime-guard/scripts/validate_polars_integration.py",
             "signature": {
@@ -50,11 +50,11 @@
               "mode": "unsigned",
               "signature": "",
               "signed_field": "artifact_sha256",
-              "signed_value": "ab47ce3e4f727e19b35ecadda6f4ddc77bca63398a2c299b51e76b49b9c0c67c"
+              "signed_value": "6a2a671176448c885fff4dc55fa0bb6f87c03e1045e9ea8b6a9fbfcdfffa5848"
             },
             "tool": "validate_polars_integration"
           },
-          "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
+          "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
           "runtime_guard_version": "unknown",
           "scan_budget_api": {
             "available": true,
@@ -89,7 +89,7 @@
           "--check-guard-api",
           "--check-scheduler-api",
           "--run-id",
-          "55ea5b7b-32e2-4691-9abb-ad8bf5649afe"
+          "14f3484b-f70a-4b50-8dc1-9f56601ea2c4"
         ],
         "errors": [],
         "exit_code": 0,
@@ -106,16 +106,16 @@
           "milestone": "M1-I02",
           "ok": true,
           "provenance": {
-            "artifact_sha256": "fbb5d509ef63db016e2a7e0e1cb439f5e7dde18bf7f3184a37cbe54d169730dd",
-            "generated_at_utc": "2026-05-21T08:40:16Z",
-            "git_commit": "37e8723",
+            "artifact_sha256": "72d82a033993b6562f94bf83df23377fa7419884564c52e15e379e1be703bfc7",
+            "generated_at_utc": "2026-05-21T10:53:44Z",
+            "git_commit": "53a0d73",
             "inputs": {
               "check_guard_api": true,
               "check_scheduler_api": true,
               "require_hooks": false,
               "stage": "dask-compute"
             },
-            "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
+            "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
             "schema_version": 1,
             "script": "/home/thomas_stening/runtime-guard/scripts/validate_dask_integration.py",
             "signature": {
@@ -124,11 +124,11 @@
               "mode": "unsigned",
               "signature": "",
               "signed_field": "artifact_sha256",
-              "signed_value": "fbb5d509ef63db016e2a7e0e1cb439f5e7dde18bf7f3184a37cbe54d169730dd"
+              "signed_value": "72d82a033993b6562f94bf83df23377fa7419884564c52e15e379e1be703bfc7"
             },
             "tool": "validate_dask_integration"
           },
-          "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
+          "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
           "runtime_guard_version": "unknown",
           "scheduler_callback_api": {
             "available": true,
@@ -166,7 +166,7 @@
           "--json",
           "--check-actor-api",
           "--run-id",
-          "55ea5b7b-32e2-4691-9abb-ad8bf5649afe"
+          "14f3484b-f70a-4b50-8dc1-9f56601ea2c4"
         ],
         "errors": [],
         "exit_code": 0,
@@ -186,15 +186,15 @@
           "milestone": "M1-I03",
           "ok": true,
           "provenance": {
-            "artifact_sha256": "bc30f888f46f1a3592272ce60c327a2e6ec80689a2dd650fa17b0f71387d11aa",
-            "generated_at_utc": "2026-05-21T08:40:17Z",
-            "git_commit": "37e8723",
+            "artifact_sha256": "4ae45162504a0e9a7ed3d264da6cec820e6103f0530ba853d4f3ca225a439c75",
+            "generated_at_utc": "2026-05-21T10:53:45Z",
+            "git_commit": "53a0d73",
             "inputs": {
               "check_actor_api": true,
               "require_hooks": false,
               "stage": "ray-get"
             },
-            "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
+            "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
             "schema_version": 1,
             "script": "/home/thomas_stening/runtime-guard/scripts/validate_ray_integration.py",
             "signature": {
@@ -203,13 +203,13 @@
               "mode": "unsigned",
               "signature": "",
               "signed_field": "artifact_sha256",
-              "signed_value": "bc30f888f46f1a3592272ce60c327a2e6ec80689a2dd650fa17b0f71387d11aa"
+              "signed_value": "4ae45162504a0e9a7ed3d264da6cec820e6103f0530ba853d4f3ca225a439c75"
             },
             "tool": "validate_ray_integration"
           },
           "ray_available": false,
           "ray_version": "not-installed",
-          "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
+          "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
           "runtime_guard_version": "unknown",
           "tool": "validate_ray_integration",
           "validation": {
@@ -238,7 +238,7 @@
           "--json",
           "--check-wrapper-markers",
           "--run-id",
-          "55ea5b7b-32e2-4691-9abb-ad8bf5649afe"
+          "14f3484b-f70a-4b50-8dc1-9f56601ea2c4"
         ],
         "errors": [],
         "exit_code": 0,
@@ -266,13 +266,13 @@
             "wrapper_installed": true,
             "wrapper_markers_present": true
           },
-          "generated_at_utc": "2026-05-21T08:40:25.839536Z",
+          "generated_at_utc": "2026-05-21T10:53:50.773483Z",
           "milestone": "M1-I05",
           "provenance": {
-            "artifact_sha256": "da5372b64d0c5a9382797181eb219a20cc62253a3418d6abc4e7731950bdb24e",
-            "generated_at_utc": "2026-05-21T08:40:25.839536Z",
-            "git_commit": "37e8723",
-            "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
+            "artifact_sha256": "f6d9c43e128e8ca2d983352d682536f685394bdecd69b0b9ff46e62ee695ef8e",
+            "generated_at_utc": "2026-05-21T10:53:50.773483Z",
+            "git_commit": "53a0d73",
+            "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
             "script": "scripts/validate_otel_integration.py",
             "signature": {
               "algorithm": "",
@@ -280,11 +280,11 @@
               "mode": "unsigned",
               "signature": "",
               "signed_field": "artifact_sha256",
-              "signed_value": "da5372b64d0c5a9382797181eb219a20cc62253a3418d6abc4e7731950bdb24e"
+              "signed_value": "f6d9c43e128e8ca2d983352d682536f685394bdecd69b0b9ff46e62ee695ef8e"
             },
             "tool": "validate_otel_integration"
           },
-          "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
+          "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
           "runtime_guard_version": "unknown",
           "tool": "validate_otel_integration",
           "validation": {
@@ -318,9 +318,9 @@
       "pressure_detected": false
     },
     "provenance": {
-      "artifact_sha256": "6d3afaa3865fb3c2d0abe7a5bc612a364bbec75b3641a667dc1f78892dae1b0a",
-      "generated_at_utc": "2026-05-21T08:40:25Z",
-      "git_commit": "37e8723",
+      "artifact_sha256": "c6ef2465c1f884b323512a6323d54d9c55e4709ed9c91e8ee5d901c232debf13",
+      "generated_at_utc": "2026-05-21T10:53:50Z",
+      "git_commit": "53a0d73",
       "inputs": {
         "fallback_on_pressure": false,
         "fallback_report_dir": "/home/thomas_stening/runtime-guard/reports",
@@ -337,7 +337,7 @@
         },
         "verify_report_input_signatures": false
       },
-      "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
+      "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
       "schema_version": 1,
       "script": "/home/thomas_stening/runtime-guard/scripts/validate_integration_fleet.py",
       "signature": {
@@ -346,35 +346,35 @@
         "mode": "unsigned",
         "signature": "",
         "signed_field": "artifact_sha256",
-        "signed_value": "6d3afaa3865fb3c2d0abe7a5bc612a364bbec75b3641a667dc1f78892dae1b0a"
+        "signed_value": "c6ef2465c1f884b323512a6323d54d9c55e4709ed9c91e8ee5d901c232debf13"
       },
       "tool": "validate_integration_fleet"
     },
-    "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
+    "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
     "summary": {
       "components_healthy": 4,
       "components_total": 4,
       "components_unhealthy": 0,
       "overall_healthy": true,
       "risk_level": "low",
-      "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe"
+      "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4"
     },
     "tool": "validate_integration_fleet",
     "warnings": []
   },
   "provenance": {
-    "artifact_sha256": "d2c2d3f73292d131417d68533c21049c8dcf83a9c3ec251cdb7b04ebba6961f4",
-    "generated_at_utc": "2026-05-21T08:40:49Z",
-    "git_commit": "37e8723",
+    "artifact_sha256": "792bf7d2c3be15b5272242f139bb97e2adb5cb6fb9114aab691fe59b69e3bf55",
+    "generated_at_utc": "2026-05-21T10:53:54Z",
+    "git_commit": "53a0d73",
     "inputs": {
       "enforcement_report": "/home/thomas_stening/runtime-guard/reports/repo_guard_enforcement.json",
       "integration_report": "/home/thomas_stening/runtime-guard/reports/integration_fleet_status.json",
       "source_artifact_hashes": {
-        "integration_fleet_status": "4fc1108cdb6cca0c7390843682c9f8963f3ca0032f5964b28d56d5dc495e5ff6",
-        "repo_guard_enforcement": "a80475317652b1dd2890c707f3b06eebabb7c9c4e8c924e27e4c8948d802569d"
+        "integration_fleet_status": "6b74ba22e414c2fd046cb926bef94c61f3ed5e9b3f60657e48dbe8bbaa898361",
+        "repo_guard_enforcement": "012734f06dc6143c744aa936d76b598df4f0919a1da66aba96dcf28a3c387555"
       }
     },
-    "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
+    "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
     "schema_version": 1,
     "script": "/home/thomas_stening/runtime-guard/scripts/repo_guard_fleet_report.py",
     "signature": {
@@ -383,617 +383,628 @@
       "mode": "unsigned",
       "signature": "",
       "signed_field": "artifact_sha256",
-      "signed_value": "d2c2d3f73292d131417d68533c21049c8dcf83a9c3ec251cdb7b04ebba6961f4"
+      "signed_value": "792bf7d2c3be15b5272242f139bb97e2adb5cb6fb9114aab691fe59b69e3bf55"
     },
     "tool": "repo_guard_fleet_report"
   },
   "recommendations": [
-    "WSL risk is elevated; reduce concurrent heavy processes and rerun runtime-guard --diagnose-wsl-crash --json.",
     "Stop docker-desktop when not needed during heavy WSL IDE/test/training sessions.",
     "Close idle VS Code windows/workspaces to reduce extension host memory pressure.",
-    "stop idle WSL distros before heavy IDE, training, or test workloads",
-    "review host events, but prioritize guest memory pressure signals first"
+    "review host events, but prioritize guest memory pressure signals first",
+    "reload VS Code window and disable high-RSS extensions not needed for the current task",
+    "split large multi-root workspaces to reduce concurrent language-server indexing load"
   ],
   "repos": [
     {
-      "active_pid_count": 103,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "active_pid_count": 116,
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": true,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "thomas_stening",
       "repo_path": "/home/thomas_stening",
       "sitecustomize_path": "/home/thomas_stening/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
+      "is_active": false,
+      "is_enforced": true,
+      "is_python_repo": true,
+      "repo_name": "plugins",
+      "repo_path": "/home/thomas_stening/.codex/.tmp/plugins",
+      "sitecustomize_path": "/home/thomas_stening/.codex/.tmp/plugins/sitecustomize.py",
+      "status": "enforced"
+    },
+    {
+      "active_pid_count": 0,
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": ".nvm",
       "repo_path": "/home/thomas_stening/.nvm",
       "sitecustomize_path": "/home/thomas_stening/.nvm/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
-      "active_pid_count": 19,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "active_pid_count": 11,
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": true,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "Airlines Manager Optimiser",
       "repo_path": "/home/thomas_stening/Airlines Manager Optimiser",
       "sitecustomize_path": "/home/thomas_stening/Airlines Manager Optimiser/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "ApexLogic",
       "repo_path": "/home/thomas_stening/ApexLogic",
       "sitecustomize_path": "/home/thomas_stening/ApexLogic/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
-      "active_pid_count": 21,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "active_pid_count": 19,
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": true,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "AudioMesh",
       "repo_path": "/home/thomas_stening/AudioMesh",
       "sitecustomize_path": "/home/thomas_stening/AudioMesh/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "AxiomTrace",
       "repo_path": "/home/thomas_stening/AxiomTrace",
       "sitecustomize_path": "/home/thomas_stening/AxiomTrace/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "BIP-Electrical-Inductions-Website",
       "repo_path": "/home/thomas_stening/BIP-Electrical-Inductions-Website",
       "sitecustomize_path": "/home/thomas_stening/BIP-Electrical-Inductions-Website/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "BIP-Induction-Website",
       "repo_path": "/home/thomas_stening/BIP-Induction-Website",
       "sitecustomize_path": "/home/thomas_stening/BIP-Induction-Website/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "BondGraph",
       "repo_path": "/home/thomas_stening/BondGraph",
       "sitecustomize_path": "/home/thomas_stening/BondGraph/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "BushPalate",
       "repo_path": "/home/thomas_stening/BushPalate",
       "sitecustomize_path": "/home/thomas_stening/BushPalate/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "CargoVector",
       "repo_path": "/home/thomas_stening/CargoVector",
       "sitecustomize_path": "/home/thomas_stening/CargoVector/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "CivicNode",
       "repo_path": "/home/thomas_stening/CivicNode",
       "sitecustomize_path": "/home/thomas_stening/CivicNode/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "EcoMesh",
       "repo_path": "/home/thomas_stening/EcoMesh",
       "sitecustomize_path": "/home/thomas_stening/EcoMesh/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "EquityMesh",
       "repo_path": "/home/thomas_stening/EquityMesh",
       "sitecustomize_path": "/home/thomas_stening/EquityMesh/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "EquityTrace",
       "repo_path": "/home/thomas_stening/EquityTrace",
       "sitecustomize_path": "/home/thomas_stening/EquityTrace/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "FieldSpace",
       "repo_path": "/home/thomas_stening/FieldSpace",
       "sitecustomize_path": "/home/thomas_stening/FieldSpace/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "FiscalMesh",
       "repo_path": "/home/thomas_stening/FiscalMesh",
       "sitecustomize_path": "/home/thomas_stening/FiscalMesh/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "FluxSign",
       "repo_path": "/home/thomas_stening/FluxSign",
       "sitecustomize_path": "/home/thomas_stening/FluxSign/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "ForgeMetric",
       "repo_path": "/home/thomas_stening/ForgeMetric",
       "sitecustomize_path": "/home/thomas_stening/ForgeMetric/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "FoundryLogic",
       "repo_path": "/home/thomas_stening/FoundryLogic",
       "sitecustomize_path": "/home/thomas_stening/FoundryLogic/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "KinBase",
       "repo_path": "/home/thomas_stening/KinBase",
       "sitecustomize_path": "/home/thomas_stening/KinBase/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "LeafLogic",
       "repo_path": "/home/thomas_stening/LeafLogic",
       "sitecustomize_path": "/home/thomas_stening/LeafLogic/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
-      "active_pid_count": 5,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "active_pid_count": 19,
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": true,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "ML-Trading",
       "repo_path": "/home/thomas_stening/ML-Trading",
       "sitecustomize_path": "/home/thomas_stening/ML-Trading/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "Movie-Finder",
       "repo_path": "/home/thomas_stening/Movie-Finder",
       "sitecustomize_path": "/home/thomas_stening/Movie-Finder/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "NexusCAD",
       "repo_path": "/home/thomas_stening/NexusCAD",
       "sitecustomize_path": "/home/thomas_stening/NexusCAD/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "OctaneLogic",
       "repo_path": "/home/thomas_stening/OctaneLogic",
       "sitecustomize_path": "/home/thomas_stening/OctaneLogic/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 11,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": true,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "OmniPrompt",
       "repo_path": "/home/thomas_stening/OmniPrompt",
       "sitecustomize_path": "/home/thomas_stening/OmniPrompt/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "eks",
       "repo_path": "/home/thomas_stening/OmniPrompt/infra/aws/.terraform/modules/eks",
       "sitecustomize_path": "/home/thomas_stening/OmniPrompt/infra/aws/.terraform/modules/eks/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "eks.kms",
       "repo_path": "/home/thomas_stening/OmniPrompt/infra/aws/.terraform/modules/eks.kms",
       "sitecustomize_path": "/home/thomas_stening/OmniPrompt/infra/aws/.terraform/modules/eks.kms/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "lb_controller_irsa",
       "repo_path": "/home/thomas_stening/OmniPrompt/infra/aws/.terraform/modules/lb_controller_irsa",
       "sitecustomize_path": "/home/thomas_stening/OmniPrompt/infra/aws/.terraform/modules/lb_controller_irsa/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "vpc",
       "repo_path": "/home/thomas_stening/OmniPrompt/infra/aws/.terraform/modules/vpc",
       "sitecustomize_path": "/home/thomas_stening/OmniPrompt/infra/aws/.terraform/modules/vpc/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "Plant_Database",
       "repo_path": "/home/thomas_stening/Plant_Database",
       "sitecustomize_path": "/home/thomas_stening/Plant_Database/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "PrimeForge",
       "repo_path": "/home/thomas_stening/PrimeForge",
       "sitecustomize_path": "/home/thomas_stening/PrimeForge/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "RangeMind",
       "repo_path": "/home/thomas_stening/RangeMind",
       "sitecustomize_path": "/home/thomas_stening/RangeMind/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "RipGrid",
       "repo_path": "/home/thomas_stening/RipGrid",
       "sitecustomize_path": "/home/thomas_stening/RipGrid/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "RuleSet",
       "repo_path": "/home/thomas_stening/RuleSet",
       "sitecustomize_path": "/home/thomas_stening/RuleSet/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
-      "active_pid_count": 5,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "active_pid_count": 13,
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": true,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "SovereignFlow",
       "repo_path": "/home/thomas_stening/SovereignFlow",
       "sitecustomize_path": "/home/thomas_stening/SovereignFlow/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "SynapseLogic",
       "repo_path": "/home/thomas_stening/SynapseLogic",
       "sitecustomize_path": "/home/thomas_stening/SynapseLogic/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "TraceSync",
       "repo_path": "/home/thomas_stening/TraceSync",
       "sitecustomize_path": "/home/thomas_stening/TraceSync/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "TrueLedger",
       "repo_path": "/home/thomas_stening/TrueLedger",
       "sitecustomize_path": "/home/thomas_stening/TrueLedger/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "TrunkLine",
       "repo_path": "/home/thomas_stening/TrunkLine",
       "sitecustomize_path": "/home/thomas_stening/TrunkLine/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "UnitPulse",
       "repo_path": "/home/thomas_stening/UnitPulse",
       "sitecustomize_path": "/home/thomas_stening/UnitPulse/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "UrbanTrace",
       "repo_path": "/home/thomas_stening/UrbanTrace",
       "sitecustomize_path": "/home/thomas_stening/UrbanTrace/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "VaneFlow",
       "repo_path": "/home/thomas_stening/VaneFlow",
       "sitecustomize_path": "/home/thomas_stening/VaneFlow/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": ".history",
       "repo_path": "/home/thomas_stening/VaneFlow/.history",
       "sitecustomize_path": "/home/thomas_stening/VaneFlow/.history/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "VaultPath",
       "repo_path": "/home/thomas_stening/VaultPath",
       "sitecustomize_path": "/home/thomas_stening/VaultPath/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "VividPath",
       "repo_path": "/home/thomas_stening/VividPath",
       "sitecustomize_path": "/home/thomas_stening/VividPath/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "VoltForge",
       "repo_path": "/home/thomas_stening/VoltForge",
       "sitecustomize_path": "/home/thomas_stening/VoltForge/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
-      "active_pid_count": 16,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "active_pid_count": 18,
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": true,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "Wine_Bottle_Storage_Optimiser",
       "repo_path": "/home/thomas_stening/Wine_Bottle_Storage_Optimiser",
       "sitecustomize_path": "/home/thomas_stening/Wine_Bottle_Storage_Optimiser/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
-      "active_pid_count": 18,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "active_pid_count": 16,
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": true,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "runtime-guard",
       "repo_path": "/home/thomas_stening/runtime-guard",
       "sitecustomize_path": "/home/thomas_stening/runtime-guard/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "tax-legislation",
       "repo_path": "/home/thomas_stening/tax-legislation",
       "sitecustomize_path": "/home/thomas_stening/tax-legislation/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "tax-legislation-scraper",
       "repo_path": "/home/thomas_stening/tax-legislation-scraper",
       "sitecustomize_path": "/home/thomas_stening/tax-legislation-scraper/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     },
     {
       "active_pid_count": 0,
-      "details": "RuntimeGuard-managed sitecustomize.py already present",
+      "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": false,
       "is_enforced": true,
       "is_python_repo": true,
       "repo_name": "wsl-system-guard",
       "repo_path": "/home/thomas_stening/wsl-system-guard",
       "sitecustomize_path": "/home/thomas_stening/wsl-system-guard/sitecustomize.py",
-      "status": "already_enforced"
+      "status": "enforced"
     }
   ],
-  "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
+  "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
   "run_id_consistent": true,
   "source_enforcement_report": {
     "dry_run": false,
     "env_prefix": "RUNTIME_GUARD",
     "posture": "wsl_dev",
     "provenance": {
-      "artifact_sha256": "bf803984570055d2721ffdb816be5303a84e97e613953fb4f7a5483d0e17385f",
-      "generated_at_utc": "2026-05-21T08:25:03Z",
-      "git_commit": "0b4f2f2",
+      "artifact_sha256": "c07f0f8f147da7d1a9f4c13cb5022c41b6536765cb7f85976e9d34d843e26639",
+      "generated_at_utc": "2026-05-21T10:53:40Z",
+      "git_commit": "53a0d73",
       "inputs": {
-        "args_digest": "d9cfd76641f1b29b43c7950926f06c0ba17cbd2c26936823e9d80228f5e20240",
+        "args_digest": "856493dd4dce5c2c3e8fd306de4b7209fd94f6a6813b591388a065abe7f67215",
         "root": "/home/thomas_stening"
       },
-      "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
+      "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
       "schema_version": 1,
       "script": "/home/thomas_stening/runtime-guard/scripts/enforce_runtime_guard_all_repos.py",
       "signature": {
@@ -1002,459 +1013,467 @@
         "mode": "unsigned",
         "signature": "",
         "signed_field": "artifact_sha256",
-        "signed_value": "bf803984570055d2721ffdb816be5303a84e97e613953fb4f7a5483d0e17385f"
+        "signed_value": "c07f0f8f147da7d1a9f4c13cb5022c41b6536765cb7f85976e9d34d843e26639"
       },
       "tool": "enforce_runtime_guard_all_repos"
     },
     "repos": [
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "thomas_stening",
         "repo_path": "/home/thomas_stening",
         "sitecustomize_path": "/home/thomas_stening/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
+        "is_python_repo": true,
+        "repo_name": "plugins",
+        "repo_path": "/home/thomas_stening/.codex/.tmp/plugins",
+        "sitecustomize_path": "/home/thomas_stening/.codex/.tmp/plugins/sitecustomize.py",
+        "status": "enforced"
+      },
+      {
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": ".nvm",
         "repo_path": "/home/thomas_stening/.nvm",
         "sitecustomize_path": "/home/thomas_stening/.nvm/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "Airlines Manager Optimiser",
         "repo_path": "/home/thomas_stening/Airlines Manager Optimiser",
         "sitecustomize_path": "/home/thomas_stening/Airlines Manager Optimiser/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "ApexLogic",
         "repo_path": "/home/thomas_stening/ApexLogic",
         "sitecustomize_path": "/home/thomas_stening/ApexLogic/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "AudioMesh",
         "repo_path": "/home/thomas_stening/AudioMesh",
         "sitecustomize_path": "/home/thomas_stening/AudioMesh/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "AxiomTrace",
         "repo_path": "/home/thomas_stening/AxiomTrace",
         "sitecustomize_path": "/home/thomas_stening/AxiomTrace/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "BIP-Electrical-Inductions-Website",
         "repo_path": "/home/thomas_stening/BIP-Electrical-Inductions-Website",
         "sitecustomize_path": "/home/thomas_stening/BIP-Electrical-Inductions-Website/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "BIP-Induction-Website",
         "repo_path": "/home/thomas_stening/BIP-Induction-Website",
         "sitecustomize_path": "/home/thomas_stening/BIP-Induction-Website/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "BondGraph",
         "repo_path": "/home/thomas_stening/BondGraph",
         "sitecustomize_path": "/home/thomas_stening/BondGraph/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "BushPalate",
         "repo_path": "/home/thomas_stening/BushPalate",
         "sitecustomize_path": "/home/thomas_stening/BushPalate/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "CargoVector",
         "repo_path": "/home/thomas_stening/CargoVector",
         "sitecustomize_path": "/home/thomas_stening/CargoVector/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "CivicNode",
         "repo_path": "/home/thomas_stening/CivicNode",
         "sitecustomize_path": "/home/thomas_stening/CivicNode/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "EcoMesh",
         "repo_path": "/home/thomas_stening/EcoMesh",
         "sitecustomize_path": "/home/thomas_stening/EcoMesh/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "EquityMesh",
         "repo_path": "/home/thomas_stening/EquityMesh",
         "sitecustomize_path": "/home/thomas_stening/EquityMesh/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "EquityTrace",
         "repo_path": "/home/thomas_stening/EquityTrace",
         "sitecustomize_path": "/home/thomas_stening/EquityTrace/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "FieldSpace",
         "repo_path": "/home/thomas_stening/FieldSpace",
         "sitecustomize_path": "/home/thomas_stening/FieldSpace/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "FiscalMesh",
         "repo_path": "/home/thomas_stening/FiscalMesh",
         "sitecustomize_path": "/home/thomas_stening/FiscalMesh/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "FluxSign",
         "repo_path": "/home/thomas_stening/FluxSign",
         "sitecustomize_path": "/home/thomas_stening/FluxSign/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "ForgeMetric",
         "repo_path": "/home/thomas_stening/ForgeMetric",
         "sitecustomize_path": "/home/thomas_stening/ForgeMetric/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "FoundryLogic",
         "repo_path": "/home/thomas_stening/FoundryLogic",
         "sitecustomize_path": "/home/thomas_stening/FoundryLogic/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "KinBase",
         "repo_path": "/home/thomas_stening/KinBase",
         "sitecustomize_path": "/home/thomas_stening/KinBase/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "LeafLogic",
         "repo_path": "/home/thomas_stening/LeafLogic",
         "sitecustomize_path": "/home/thomas_stening/LeafLogic/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "ML-Trading",
         "repo_path": "/home/thomas_stening/ML-Trading",
         "sitecustomize_path": "/home/thomas_stening/ML-Trading/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "Movie-Finder",
         "repo_path": "/home/thomas_stening/Movie-Finder",
         "sitecustomize_path": "/home/thomas_stening/Movie-Finder/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "NexusCAD",
         "repo_path": "/home/thomas_stening/NexusCAD",
         "sitecustomize_path": "/home/thomas_stening/NexusCAD/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "OctaneLogic",
         "repo_path": "/home/thomas_stening/OctaneLogic",
         "sitecustomize_path": "/home/thomas_stening/OctaneLogic/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "OmniPrompt",
         "repo_path": "/home/thomas_stening/OmniPrompt",
         "sitecustomize_path": "/home/thomas_stening/OmniPrompt/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "eks",
         "repo_path": "/home/thomas_stening/OmniPrompt/infra/aws/.terraform/modules/eks",
         "sitecustomize_path": "/home/thomas_stening/OmniPrompt/infra/aws/.terraform/modules/eks/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "eks.kms",
         "repo_path": "/home/thomas_stening/OmniPrompt/infra/aws/.terraform/modules/eks.kms",
         "sitecustomize_path": "/home/thomas_stening/OmniPrompt/infra/aws/.terraform/modules/eks.kms/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "lb_controller_irsa",
         "repo_path": "/home/thomas_stening/OmniPrompt/infra/aws/.terraform/modules/lb_controller_irsa",
         "sitecustomize_path": "/home/thomas_stening/OmniPrompt/infra/aws/.terraform/modules/lb_controller_irsa/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "vpc",
         "repo_path": "/home/thomas_stening/OmniPrompt/infra/aws/.terraform/modules/vpc",
         "sitecustomize_path": "/home/thomas_stening/OmniPrompt/infra/aws/.terraform/modules/vpc/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "Plant_Database",
         "repo_path": "/home/thomas_stening/Plant_Database",
         "sitecustomize_path": "/home/thomas_stening/Plant_Database/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "PrimeForge",
         "repo_path": "/home/thomas_stening/PrimeForge",
         "sitecustomize_path": "/home/thomas_stening/PrimeForge/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "RangeMind",
         "repo_path": "/home/thomas_stening/RangeMind",
         "sitecustomize_path": "/home/thomas_stening/RangeMind/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "RipGrid",
         "repo_path": "/home/thomas_stening/RipGrid",
         "sitecustomize_path": "/home/thomas_stening/RipGrid/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "RuleSet",
         "repo_path": "/home/thomas_stening/RuleSet",
         "sitecustomize_path": "/home/thomas_stening/RuleSet/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "SovereignFlow",
         "repo_path": "/home/thomas_stening/SovereignFlow",
         "sitecustomize_path": "/home/thomas_stening/SovereignFlow/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "SynapseLogic",
         "repo_path": "/home/thomas_stening/SynapseLogic",
         "sitecustomize_path": "/home/thomas_stening/SynapseLogic/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "TraceSync",
         "repo_path": "/home/thomas_stening/TraceSync",
         "sitecustomize_path": "/home/thomas_stening/TraceSync/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "TrueLedger",
         "repo_path": "/home/thomas_stening/TrueLedger",
         "sitecustomize_path": "/home/thomas_stening/TrueLedger/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "TrunkLine",
         "repo_path": "/home/thomas_stening/TrunkLine",
         "sitecustomize_path": "/home/thomas_stening/TrunkLine/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "UnitPulse",
         "repo_path": "/home/thomas_stening/UnitPulse",
         "sitecustomize_path": "/home/thomas_stening/UnitPulse/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "UrbanTrace",
         "repo_path": "/home/thomas_stening/UrbanTrace",
         "sitecustomize_path": "/home/thomas_stening/UrbanTrace/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "VaneFlow",
         "repo_path": "/home/thomas_stening/VaneFlow",
         "sitecustomize_path": "/home/thomas_stening/VaneFlow/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": ".history",
         "repo_path": "/home/thomas_stening/VaneFlow/.history",
         "sitecustomize_path": "/home/thomas_stening/VaneFlow/.history/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "VaultPath",
         "repo_path": "/home/thomas_stening/VaultPath",
         "sitecustomize_path": "/home/thomas_stening/VaultPath/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "VividPath",
         "repo_path": "/home/thomas_stening/VividPath",
         "sitecustomize_path": "/home/thomas_stening/VividPath/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "VoltForge",
         "repo_path": "/home/thomas_stening/VoltForge",
         "sitecustomize_path": "/home/thomas_stening/VoltForge/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "Wine_Bottle_Storage_Optimiser",
         "repo_path": "/home/thomas_stening/Wine_Bottle_Storage_Optimiser",
         "sitecustomize_path": "/home/thomas_stening/Wine_Bottle_Storage_Optimiser/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "runtime-guard",
         "repo_path": "/home/thomas_stening/runtime-guard",
         "sitecustomize_path": "/home/thomas_stening/runtime-guard/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "tax-legislation",
         "repo_path": "/home/thomas_stening/tax-legislation",
         "sitecustomize_path": "/home/thomas_stening/tax-legislation/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "tax-legislation-scraper",
         "repo_path": "/home/thomas_stening/tax-legislation-scraper",
         "sitecustomize_path": "/home/thomas_stening/tax-legislation-scraper/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       },
       {
-        "details": "RuntimeGuard-managed sitecustomize.py already present",
+        "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
         "is_python_repo": true,
         "repo_name": "wsl-system-guard",
         "repo_path": "/home/thomas_stening/wsl-system-guard",
         "sitecustomize_path": "/home/thomas_stening/wsl-system-guard/sitecustomize.py",
-        "status": "already_enforced"
+        "status": "enforced"
       }
     ],
     "root": "/home/thomas_stening",
-    "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
+    "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
     "stage": "repo-autostart",
     "summary": {
-      "already_enforced": 53,
+      "already_enforced": 0,
       "blocked_existing_sitecustomize": 0,
       "dry_run_candidates": 0,
-      "enforced": 0,
+      "enforced": 54,
       "non_python_repos": 0,
-      "python_repos": 53,
-      "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
-      "total_repos": 53,
+      "python_repos": 54,
+      "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+      "total_repos": 54,
       "watcher_only_candidates": 0
     }
   },
   "source_run_ids": {
-    "integration_fleet_status": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
-    "repo_guard_enforcement": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
-    "repo_guard_runtime_status": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe"
+    "integration_fleet_status": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+    "repo_guard_enforcement": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+    "repo_guard_runtime_status": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4"
   },
   "summary": {
     "active_repos": 8,
-    "enforced_repos": 53,
+    "enforced_repos": 54,
     "failed_gate_count": 0,
     "fully_enforced": true,
     "integration_components_healthy": 4,
@@ -1464,125 +1483,107 @@
     "integration_pressure_detected": false,
     "integration_pressure_fallback_enabled": false,
     "integration_risk_level": "low",
-    "overall_runtime_healthy": false,
+    "overall_runtime_healthy": true,
     "proc_scan_enabled": true,
     "recommendation_count": 5,
-    "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
+    "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
     "run_id_consistent": true,
-    "source_enforcement_run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
-    "source_integration_run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
-    "total_repos": 53,
+    "source_enforcement_run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+    "source_integration_run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+    "total_repos": 54,
     "unenforced_repos": 0,
     "wsl_docker_desktop_running": true,
-    "wsl_risk_level": "high",
-    "wsl_risk_score": 3,
-    "wsl_running_distro_count": 6,
+    "wsl_risk_level": "low",
+    "wsl_risk_score": 0,
+    "wsl_running_distro_count": 2,
     "wsl_top_process_command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node --dns-result-order=ipv4first /home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/out/bootstrap-fork --typ...",
-    "wsl_top_process_pid": 1175,
-    "wsl_top_process_rss_mb": 2463,
-    "wsl_vscode_extension_total_rss_mb": 3412
+    "wsl_top_process_pid": 1419,
+    "wsl_top_process_rss_mb": 1822,
+    "wsl_vscode_extension_total_rss_mb": 1002
   },
   "wsl_diagnosis": {
     "docker_desktop_running": true,
-    "drift_mem_available_mb": -12678,
+    "drift_mem_available_mb": -21627,
     "drift_mem_total_mb": -49453,
-    "drift_swap_used_pct": -44,
-    "guest_mem_available_mb": 1921,
+    "drift_swap_used_pct": -16,
+    "guest_mem_available_mb": 2793,
     "guest_mem_total_mb": 15995,
-    "guest_swap_free_mb": 19518,
+    "guest_swap_free_mb": 15163,
     "guest_swap_total_mb": 24576,
-    "guest_swap_used_pct": 20,
+    "guest_swap_used_pct": 38,
     "guest_top_memory_processes": [
       {
         "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node --dns-result-order=ipv4first /home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/out/bootstrap-fork --typ...",
-        "pid": 1175,
-        "rss_mb": 2463
+        "pid": 1419,
+        "rss_mb": 1822
+      },
+      {
+        "command": "/home/thomas_stening/ML-Trading/venv/bin/python main.py",
+        "pid": 34873,
+        "rss_mb": 1748
       },
       {
         "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node --dns-result-order=ipv4first /home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/out/bootstrap-fork --typ...",
-        "pid": 4197,
-        "rss_mb": 1600
-      },
-      {
-        "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node /home/thomas_stening/.vscode-server/extensions/tamasfe.even-better-toml-0.21.2/dist/server.js --node-ipc --clientProcessId=5809",
-        "pid": 25314,
-        "rss_mb": 1276
-      },
-      {
-        "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node /home/thomas_stening/.vscode-server/extensions/tamasfe.even-better-toml-0.21.2/dist/server.js --node-ipc --clientProcessId=4197",
-        "pid": 25469,
-        "rss_mb": 1271
+        "pid": 1507,
+        "rss_mb": 1521
       },
       {
         "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node --dns-result-order=ipv4first /home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/out/bootstrap-fork --typ...",
-        "pid": 5809,
-        "rss_mb": 1017
+        "pid": 8579,
+        "rss_mb": 1368
       },
       {
         "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node --dns-result-order=ipv4first /home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/out/bootstrap-fork --typ...",
-        "pid": 1219,
-        "rss_mb": 837
+        "pid": 1426,
+        "rss_mb": 1114
       },
       {
-        "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node /home/thomas_stening/.vscode-server/extensions/ms-python.vscode-pylance-2026.2.1/dist/server.bundle.js --cancellationReceive=file:e483...",
-        "pid": 19929,
-        "rss_mb": 436
+        "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node /home/thomas_stening/.vscode-server/extensions/ms-python.vscode-pylance-2026.2.1/dist/server.bundle.js --cancellationReceive=file:02e2...",
+        "pid": 23147,
+        "rss_mb": 590
       },
       {
-        "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node /home/thomas_stening/.vscode-server/extensions/ms-python.vscode-pylance-2026.2.1/dist/server.bundle.js --cancellationReceive=file:5dce...",
-        "pid": 23480,
-        "rss_mb": 429
+        "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node --dns-result-order=ipv4first /home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/out/bootstrap-fork --typ...",
+        "pid": 8926,
+        "rss_mb": 573
+      },
+      {
+        "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node /home/thomas_stening/.vscode-server/extensions/ms-python.vscode-pylance-2026.2.1/dist/server.bundle.js --cancellationReceive=file:ec6b...",
+        "pid": 21689,
+        "rss_mb": 412
       }
     ],
     "guest_vscode_extension_rss": [
       {
-        "extension": "tamasfe.even-better-toml",
-        "pids": [
-          25314,
-          25469
-        ],
-        "process_count": 2,
-        "rss_mb": 2547
-      },
-      {
         "extension": "ms-python.vscode-pylance",
         "pids": [
-          19929,
-          23480
+          23147,
+          21689
         ],
         "process_count": 2,
-        "rss_mb": 865
+        "rss_mb": 1002
       }
     ],
-    "guest_vscode_extension_total_rss_mb": 3412,
+    "guest_vscode_extension_total_rss_mb": 1002,
     "host_error_event_count": 4,
     "host_error_events": [
       {
-        "id": 36,
-        "level": "Error",
+        "id": 10016,
+        "level": "Warning",
         "log": "System",
-        "message": "The shadow copies of volume C: were aborted because the shadow copy storage could not grow due to a user imposed limit.",
-        "provider": "Volsnap",
+        "message": "The application-specific permission settings do not grant Local Activation permission for the COM Server application with CLSID   {2593F8B9-4EAF-457C-B68A-50F6B8EA6B54}   and APPID   {15C20B67-12E7-4BB6-92BB-7AFF07997402...",
+        "provider": "Microsoft-Windows-DistributedCOM",
         "relevance": "low",
-        "time": "/Date(1779351982144)/"
+        "time": "/Date(1779359941261)/"
       },
       {
-        "id": 3503,
+        "id": 7000,
         "level": "Error",
         "log": "System",
-        "message": "Device Association Service detected an endpoint discovery failure.",
-        "provider": "Microsoft-Windows-DeviceAssociationService",
-        "relevance": "low",
-        "time": "/Date(1779351479634)/"
-      },
-      {
-        "id": 7034,
-        "level": "Error",
-        "log": "System",
-        "message": "The Docker Desktop Service service terminated unexpectedly. It has done this 1 time(s).",
+        "message": "The cpuz146 service failed to start due to the following error:   A certificate was explicitly revoked by its issuer.",
         "provider": "Service Control Manager",
         "relevance": "low",
-        "time": "/Date(1779351430110)/"
+        "time": "/Date(1779359889655)/"
       },
       {
         "id": 10016,
@@ -1591,7 +1592,16 @@
         "message": "The application-specific permission settings do not grant Local Activation permission for the COM Server application with CLSID   {2593F8B9-4EAF-457C-B68A-50F6B8EA6B54}   and APPID   {15C20B67-12E7-4BB6-92BB-7AFF07997402...",
         "provider": "Microsoft-Windows-DistributedCOM",
         "relevance": "low",
-        "time": "/Date(1779351385801)/"
+        "time": "/Date(1779359852119)/"
+      },
+      {
+        "id": 3,
+        "level": "Warning",
+        "log": "System",
+        "message": "A command sent to the adapter has timed out. The adapter did not respond.",
+        "provider": "BTHUSB",
+        "relevance": "low",
+        "time": "/Date(1779359761645)/"
       }
     ],
     "host_event_logs_checked": [
@@ -1601,60 +1611,34 @@
     ],
     "host_event_parse_warning_count": 0,
     "host_high_relevance_event_count": 0,
-    "host_mem_free_mb": 14599,
+    "host_mem_free_mb": 24420,
     "host_mem_total_mb": 65448,
-    "host_vm_free_mb": 35355,
+    "host_vm_free_mb": 46007,
     "host_vm_total_mb": 100448,
-    "host_vm_used_pct": 64,
+    "host_vm_used_pct": 54,
     "likely_causes": [
-      "multiple WSL distros are running concurrently during guest memory pressure",
-      "docker-desktop is running alongside pressured WSL workloads",
       "host warning/error events were detected (low relevance to WSL)",
-      "top guest RSS offenders are consuming significant memory: pid=1175 rss=2463MB cmd=/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node --dns-resu...; pid=4197 rss=1600MB cmd=/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node --dns-resu...; pid=25314 rss=1276MB cmd=/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node /home/thom...",
-      "VS Code extension hosts account for elevated guest RSS (~3412 MB across top processes)",
-      "top extension memory consumers: tamasfe.even-better-toml (2547 MB), ms-python.vscode-pylance (865 MB)"
+      "VS Code extension hosts account for elevated guest RSS (~1002 MB across top processes)",
+      "top extension memory consumers: ms-python.vscode-pylance (1002 MB)"
     ],
     "prevention_actions": [
-      "stop idle WSL distros before heavy IDE, training, or test workloads",
-      "stop docker-desktop when it is not needed during heavy WSL sessions",
       "review host events, but prioritize guest memory pressure signals first",
-      "close idle VS Code windows/workspaces to reduce extension host memory pressure",
       "reload VS Code window and disable high-RSS extensions not needed for the current task",
       "split large multi-root workspaces to reduce concurrent language-server indexing load",
-      "review settings and indexing scope for top extensions: tamasfe.even-better-toml, ms-python.vscode-pylance"
+      "review settings and indexing scope for top extensions: ms-python.vscode-pylance"
     ],
-    "psi_full_avg10": 0.05,
-    "psi_full_avg60": 0.15,
+    "psi_full_avg10": 0.07,
+    "psi_full_avg60": 0.34,
     "psi_parse_error": false,
-    "psi_some_avg10": 0.07,
-    "psi_some_avg60": 0.36,
-    "risk_level": "high",
-    "risk_score": 3,
+    "psi_some_avg10": 0.34,
+    "psi_some_avg60": 1.19,
+    "risk_level": "low",
+    "risk_score": 0,
     "wsl_parse_warning_count": 0,
-    "wsl_running_distro_count": 6,
+    "wsl_running_distro_count": 2,
     "wsl_running_distros": [
       {
         "name": "Ubuntu-24.04",
-        "state": "Running",
-        "version": 2
-      },
-      {
-        "name": "Ubuntu-Fixed",
-        "state": "Running",
-        "version": 2
-      },
-      {
-        "name": "Ubuntu",
-        "state": "Running",
-        "version": 2
-      },
-      {
-        "name": "Ubuntu-20.04",
-        "state": "Running",
-        "version": 2
-      },
-      {
-        "name": "Ubuntu-22.04",
         "state": "Running",
         "version": 2
       },

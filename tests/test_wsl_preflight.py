@@ -81,6 +81,23 @@ def test_classify_wsl_risk_marks_critical_for_combined_pressure():
     assert actions
 
 
+def test_classify_wsl_risk_highlights_guest_dominant_pressure_when_host_is_healthy():
+    level, score, causes, actions = wsl_preflight._classify_wsl_risk(
+        {
+            "guest_mem_available_mb": 957,
+            "guest_swap_used_pct": 29,
+            "psi_some_avg10": 7.84,
+            "psi_full_avg10": 2.36,
+            "host_vm_used_pct": 52,
+        }
+    )
+
+    assert level == "moderate"
+    assert score >= 2
+    assert any("guest pressure is the dominant issue" in row for row in causes)
+    assert any("idle WSL distros" in row for row in actions)
+
+
 def test_classify_wsl_risk_low_when_metrics_are_healthy():
     level, score, causes, actions = wsl_preflight._classify_wsl_risk(
         {

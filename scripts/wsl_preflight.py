@@ -323,6 +323,11 @@ def _classify_wsl_risk(metrics: dict[str, Any]) -> tuple[str, int, list[str], li
         score += 2
         causes.append("guest available memory is below 1 GiB")
         prevention.append("reduce concurrent heavy processes in WSL and VS Code extension hosts")
+        if host_vm_used_pct < 85:
+            causes.append("guest pressure is the dominant issue; Windows host memory is not saturated")
+            prevention.append(
+                "prioritize closing idle WSL distros and VS Code extension hosts before tuning host memory"
+            )
     if guest_swap_used_pct >= 90:
         score += 2
         causes.append("guest swap usage is at or above 90%")

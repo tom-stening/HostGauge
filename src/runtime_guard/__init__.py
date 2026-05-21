@@ -5178,6 +5178,13 @@ def pressure_report_attributes(report: "PressureReport") -> dict[str, Any]:
         return {}
 
 
+def _is_callable_otel_attr(candidate: Any) -> bool:
+    try:
+        return callable(candidate)
+    except Exception:
+        return False
+
+
 def trace_context_attributes(
     *,
     span: Any | None = None,
@@ -5201,7 +5208,7 @@ def trace_context_attributes(
             get_current_span = getattr(trace_mod, "get_current_span", None)
         except Exception:
             return {}
-        if not callable(get_current_span):
+        if not _is_callable_otel_attr(get_current_span):
             return {}
         try:
             target_span = get_current_span()
@@ -5215,7 +5222,7 @@ def trace_context_attributes(
         get_span_context = getattr(target_span, "get_span_context", None)
     except Exception:
         return {}
-    if not callable(get_span_context):
+    if not _is_callable_otel_attr(get_span_context):
         return {}
 
     try:
@@ -5281,7 +5288,7 @@ def emit_otel_event(
             get_current_span = getattr(trace_mod, "get_current_span", None)
         except Exception:
             return False
-        if not callable(get_current_span):
+        if not _is_callable_otel_attr(get_current_span):
             return False
         try:
             target_span = get_current_span()
@@ -5296,7 +5303,7 @@ def emit_otel_event(
     except Exception:
         return False
     try:
-        if callable(is_recording) and not is_recording():
+        if _is_callable_otel_attr(is_recording) and not is_recording():
             return False
     except Exception:
         return False
@@ -5305,7 +5312,7 @@ def emit_otel_event(
         add_event = getattr(target_span, "add_event", None)
     except Exception:
         return False
-    if not callable(add_event):
+    if not _is_callable_otel_attr(add_event):
         return False
 
     try:
@@ -5348,7 +5355,7 @@ def emit_otel_phase_event(
             get_current_span = getattr(trace_mod, "get_current_span", None)
         except Exception:
             return False
-        if not callable(get_current_span):
+        if not _is_callable_otel_attr(get_current_span):
             return False
         try:
             target_span = get_current_span()
@@ -5363,7 +5370,7 @@ def emit_otel_phase_event(
     except Exception:
         return False
     try:
-        if callable(is_recording) and not is_recording():
+        if _is_callable_otel_attr(is_recording) and not is_recording():
             return False
     except Exception:
         return False
@@ -5372,7 +5379,7 @@ def emit_otel_phase_event(
         add_event = getattr(target_span, "add_event", None)
     except Exception:
         return False
-    if not callable(add_event):
+    if not _is_callable_otel_attr(add_event):
         return False
 
     try:
