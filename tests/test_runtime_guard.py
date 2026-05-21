@@ -3961,6 +3961,27 @@ class TestOtelMemoryExporter:
         finally:
             restore()
 
+    def test_hostile_start_as_current_span_callable_probe_falls_back_to_original(self, monkeypatch):
+        guard = RuntimeGuard()
+        calls: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": calls.append(stage))
+
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class _Tracer:
+            start_as_current_span = _HostileCallableProbe()
+
+        restore = install_otel_memory_exporter(guard, tracer=_Tracer())
+        try:
+            guard.check_and_log(stage="hostile-start-as-current-span")
+            assert calls == ["hostile-start-as-current-span"]
+        finally:
+            restore()
+
     def test_wrapper_returns_original_result(self, monkeypatch):
         guard = RuntimeGuard()
 

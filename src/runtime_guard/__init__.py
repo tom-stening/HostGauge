@@ -8057,11 +8057,18 @@ def install_otel_memory_exporter(
             return original_check_and_log(stage=stage)
 
         try:
+            start_as_current_span = getattr(_tracer, "start_as_current_span", None)
+        except Exception:
+            return original_check_and_log(stage=stage)
+        if not _is_callable_otel_attr(start_as_current_span):
+            return original_check_and_log(stage=stage)
+
+        try:
             try:
                 span_name = f"{span_name_prefix}.check"
             except Exception:
                 span_name = "rg.memory.check"
-            with _tracer.start_as_current_span(span_name) as span:
+            with start_as_current_span(span_name) as span:
                 if stage:
                     span.set_attribute("rg.stage", stage)
                 if include_rss or include_swap or include_available:
