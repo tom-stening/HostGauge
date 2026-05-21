@@ -2048,6 +2048,35 @@ class TestPolarsIntegration:
         finally:
             restore()
 
+    def test_attach_ignores_hostile_wrapped_marker_probe_on_collect(self, monkeypatch):
+        class _HostileCollect:
+            def __call__(self, _lazyframe: Any, multiplier: int = 1) -> int:
+                return 21 * multiplier
+
+            def __getattribute__(self, name: str) -> Any:
+                if name.startswith("_runtime_guard_"):
+                    raise RuntimeError("broken wrapped marker probe")
+                return super().__getattribute__(name)
+
+        class HostileCollectMarkerPolars:
+            class LazyFrame:
+                collect = _HostileCollect()
+
+        guard = RuntimeGuard()
+        calls: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": calls.append(stage))
+
+        restore = attach_polars_guard(
+            guard,
+            stage="polars-hostile-marker",
+            module=HostileCollectMarkerPolars,
+        )
+        try:
+            assert HostileCollectMarkerPolars.LazyFrame().collect(multiplier=2) == 42
+            assert calls == ["polars-hostile-marker"]
+        finally:
+            restore()
+
     def test_validate_polars_integration_ok_when_wrapped(self, monkeypatch):
         guard = RuntimeGuard()
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": None)

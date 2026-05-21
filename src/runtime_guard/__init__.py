@@ -2010,6 +2010,18 @@ def attach_polars_guard(
         except Exception:
             return False
 
+    def _polars_wrapped_marker(candidate: Any) -> bool:
+        try:
+            return bool(getattr(candidate, "_runtime_guard_wrapped", False))
+        except Exception:
+            return False
+
+    def _polars_original_marker(candidate: Any) -> Any:
+        try:
+            return getattr(candidate, "_runtime_guard_original", candidate)
+        except Exception:
+            return candidate
+
     original_collect = getattr(lazyframe_cls, "collect", None)
     if original_collect is None or not _is_callable_lazyframe_attr(original_collect):
         raise RuntimeError("polars.LazyFrame.collect is missing or not callable.")
@@ -2046,11 +2058,11 @@ def attach_polars_guard(
     }
 
     # Idempotent attach to avoid nested wrappers and duplicated checks.
-    if getattr(original_collect, "_runtime_guard_wrapped", False):
+    if _polars_wrapped_marker(original_collect):
         original_unwrapped: dict[str, Any] = {}
         for name, fn in original_methods.items():
-            if _is_callable_lazyframe_attr(fn) and getattr(fn, "_runtime_guard_wrapped", False):
-                original_unwrapped[name] = getattr(fn, "_runtime_guard_original", fn)
+            if _is_callable_lazyframe_attr(fn) and _polars_wrapped_marker(fn):
+                original_unwrapped[name] = _polars_original_marker(fn)
             else:
                 original_unwrapped[name] = fn
 
