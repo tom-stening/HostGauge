@@ -2002,7 +2002,6 @@ class TestPolarsIntegration:
         finally:
             restore_b()
             restore_a()
-
     def test_attach_raises_when_no_lazyframe(self):
         class NoLazyFrame:
             pass
@@ -8315,6 +8314,30 @@ class TestSignalRecovery:
             restore()
 
         assert chained == [sigmod.SIGINT]
+
+    def test_chain_previous_handler_ignores_hostile_callable_probe(self):
+        guard = RuntimeGuard()
+        sigmod = self._DummySignalModule()
+
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        sigmod.handlers[sigmod.SIGINT] = _HostileCallableProbe()
+        restore = attach_signal_recovery(
+            guard,
+            module=sigmod,
+            signals_to_handle=[sigmod.SIGINT],
+            chain_previous=True,
+        )
+        try:
+            handler = sigmod.handlers[sigmod.SIGINT]
+            assert callable(handler)
+            handler(sigmod.SIGINT, None)
+        finally:
+            restore()
 
     def test_attach_signal_recovery_rejects_hostile_signal_callable_probe(self):
         guard = RuntimeGuard()
