@@ -3484,6 +3484,12 @@ def validate_dask_integration(
         except Exception:
             return False
 
+    def _safe_dask_marker(candidate: Any, marker: str) -> bool:
+        try:
+            return bool(getattr(candidate, marker, False))
+        except Exception:
+            return False
+
     try:
         dask_mod = module
         if dask_mod is None:
@@ -3532,12 +3538,12 @@ def validate_dask_integration(
         except Exception:
             scheduler_telemetry_counters_present = False
 
-        methods_wrapped = bool(getattr(compute_fn, "_runtime_guard_wrapped", False))
-        scheduler_callbacks_wrapped = bool(
-            getattr(compute_fn, "_runtime_guard_scheduler_callbacks_enabled", False)
+        methods_wrapped = _safe_dask_marker(compute_fn, "_runtime_guard_wrapped")
+        scheduler_callbacks_wrapped = _safe_dask_marker(
+            compute_fn, "_runtime_guard_scheduler_callbacks_enabled"
         )
-        scheduler_callback_context_available = bool(
-            getattr(compute_fn, "_runtime_guard_scheduler_callback_api_available", False)
+        scheduler_callback_context_available = _safe_dask_marker(
+            compute_fn, "_runtime_guard_scheduler_callback_api_available"
         )
 
         return {

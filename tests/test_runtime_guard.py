@@ -3250,6 +3250,39 @@ class TestDaskIntegration:
         assert result["dask_available"] is True
         assert any("dask.compute not found or not callable" in err for err in result["errors"])
 
+    def test_validate_dask_integration_handles_hostile_compute_marker_probe(self):
+        class _HostileCompute:
+            def __call__(self, *_args: Any, **_kwargs: Any) -> tuple[()]:
+                return ()
+
+            def __getattribute__(self, name: str) -> Any:
+                if name.startswith("_runtime_guard_"):
+                    raise RuntimeError("broken dask marker probe")
+                return super().__getattribute__(name)
+
+        class _DummyCallback:
+            pass
+
+        class DaskWithHostileMarker:
+            compute = _HostileCompute()
+            persist = staticmethod(lambda *_args, **_kwargs: ())
+
+            class base:
+                compute = staticmethod(lambda *_args, **_kwargs: ())
+                persist = staticmethod(lambda *_args, **_kwargs: ())
+
+            class callbacks:
+                Callback = _DummyCallback
+
+        guard = RuntimeGuard()
+        result = validate_dask_integration(guard, module=DaskWithHostileMarker)
+
+        assert result["ok"] is True
+        assert result["dask_available"] is True
+        assert result["methods_wrapped"] is False
+        assert result["scheduler_callbacks_wrapped"] is False
+        assert result["scheduler_callback_context_available"] is False
+
     def test_validate_dask_integration_handles_hostile_callback_api_callable_probe(self):
         class _HostileCallableProbe:
             def __getattribute__(self, name: str) -> Any:
