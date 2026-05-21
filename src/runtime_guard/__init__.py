@@ -5998,7 +5998,7 @@ def attach_signal_recovery(
 
         if chain_previous:
             prev = previous_handlers.get(signum)
-            if callable(prev):
+            if _is_callable_otel_attr(prev):
                 prev(signum, frame)
 
     for sig in signals_to_handle:
