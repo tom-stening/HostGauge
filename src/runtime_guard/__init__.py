@@ -5763,7 +5763,7 @@ def install_distributed_trace_propagator(
                 get_current_span = getattr(trace_mod, "get_current_span", None)
             except Exception:
                 return out
-            if callable(get_current_span):
+            if _is_callable_otel_attr(get_current_span):
                 try:
                     target_span = get_current_span()
                 except Exception:
@@ -5776,7 +5776,7 @@ def install_distributed_trace_propagator(
             get_span_context = getattr(target_span, "get_span_context", None)
         except Exception:
             return out
-        if not callable(get_span_context):
+        if not _is_callable_otel_attr(get_span_context):
             return out
         try:
             span_context = get_span_context()

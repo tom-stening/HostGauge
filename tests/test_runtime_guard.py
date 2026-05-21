@@ -11050,6 +11050,25 @@ class TestDistributedTracePropagator:
         out = tp["inject"]({"ok": "yes"})
         assert out == {"ok": "yes"}
 
+    def test_inject_handles_hostile_callable_probes_on_span_accessors(self):
+        guard = self._make_guard()
+
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class _BadTraceModule:
+            get_current_span = _HostileCallableProbe()
+
+        class _BadSpan:
+            get_span_context = _HostileCallableProbe()
+
+        tp = install_distributed_trace_propagator(guard, module=_BadTraceModule())
+        out = tp["inject"]({"ok": "yes"}, span=_BadSpan())
+        assert out == {"ok": "yes"}
+
     def test_inject_handles_get_span_context_lookup_raising(self):
         guard = self._make_guard()
         tp = install_distributed_trace_propagator(guard)
