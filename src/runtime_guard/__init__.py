@@ -4583,14 +4583,29 @@ def enable_ray_actor_memory_monitoring(
     def _method_decorator(method: Any) -> Any:
         """Decorator for actor methods to add memory monitoring."""
 
+        def _safe_actor_identity_attr(obj: Any, name: str, fallback: Any) -> Any:
+            try:
+                return getattr(obj, name, fallback)
+            except Exception:
+                return fallback
+
         def _wrapper(self: Any, *args: Any, **kwargs: Any) -> Any:
             stage = f"{stage_prefix}::{method.__name__}"
             node_id = _normalize_key(
-                getattr(self, "_runtime_guard_node_id", "unknown-node"),
+                _safe_actor_identity_attr(self, "_runtime_guard_node_id", "unknown-node"),
                 fallback="unknown-node",
             )
+            fallback_actor_id = "unknown-actor"
+            try:
+                fallback_actor_id = f"{self.__class__.__name__}:{id(self)}"
+            except Exception:
+                pass
             actor_id = _normalize_key(
-                getattr(self, "_runtime_guard_actor_id", f"{self.__class__.__name__}:{id(self)}"),
+                _safe_actor_identity_attr(
+                    self,
+                    "_runtime_guard_actor_id",
+                    fallback_actor_id,
+                ),
                 fallback="unknown-actor",
             )
             if check_on_entry:

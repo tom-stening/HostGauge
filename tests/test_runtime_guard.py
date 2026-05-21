@@ -6920,6 +6920,31 @@ class TestRayActorMemoryMonitoring:
         report = config["get_actor_report"](node_id="node-a", actor_id="actor-1")
         assert report["ok"] is True
 
+    def test_actor_method_decorator_handles_hostile_identity_marker_probes(self, monkeypatch):
+        from runtime_guard import enable_ray_actor_memory_monitoring
+
+        guard = RuntimeGuard()
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": None)
+        config = enable_ray_actor_memory_monitoring(guard, check_on_entry=True, check_on_exit=False)
+
+        @config["method_decorator"]
+        def sample_method(self: Any, value: int) -> int:
+            return value + 1
+
+        class HostileIdentityActor:
+            def __getattribute__(self, name: str) -> Any:
+                if name in ("_runtime_guard_node_id", "_runtime_guard_actor_id"):
+                    raise RuntimeError("broken actor identity marker probe")
+                return super().__getattribute__(name)
+
+        actor = HostileIdentityActor()
+        out = sample_method(actor, 41)
+        assert out == 42
+
+        report = config["get_actor_report"](node_id="unknown-node")
+        assert report["ok"] is True
+        assert report["events"] >= 1
+
     def test_remote_wrapper_tracks_positional_node_and_actor_ids(self, monkeypatch):
         from runtime_guard import enable_ray_actor_memory_monitoring
 
