@@ -4249,6 +4249,37 @@ class TestOtelMemoryExporter:
         assert result["original_delegate_marker_present"] is True
         assert result["otel_available"] is True
 
+    def test_validate_otel_integration_handles_hostile_wrapper_marker_probes(self, monkeypatch):
+        guard = RuntimeGuard()
+
+        class _HostileWrappedCallable:
+            def __call__(self, stage: str = "") -> dict[str, Any]:
+                return {"ok": True, "stage": stage}
+
+            def __getattribute__(self, name: str) -> Any:
+                if name.startswith("_runtime_guard_otel_"):
+                    raise RuntimeError("broken otel marker probe")
+                return super().__getattribute__(name)
+
+        def _install_hostile(*_args: Any, **_kwargs: Any) -> Callable[[], None]:
+            original = guard.check_and_log
+            guard.check_and_log = _HostileWrappedCallable()  # type: ignore[method-assign]
+
+            def _restore() -> None:
+                guard.check_and_log = original  # type: ignore[method-assign]
+
+            return _restore
+
+        monkeypatch.setattr("runtime_guard.install_otel_memory_exporter", _install_hostile)
+
+        result = validate_otel_integration(guard, tracer=None)
+
+        assert result["ok"] is True
+        assert result["wrapper_installed"] is False
+        assert result["wrapper_markers_present"] is False
+        assert result["original_delegate_marker_present"] is False
+        assert result["otel_available"] is False
+
     def test_collect_otel_integration_evidence_emits_expected_markers(self):
         guard = RuntimeGuard()
         evidence = collect_otel_integration_evidence(

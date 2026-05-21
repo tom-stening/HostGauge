@@ -8196,6 +8196,19 @@ def validate_otel_integration(
     original_delegate_marker_present = False
     otel_available = False
 
+    def _safe_bool_marker(candidate: Any, marker: str) -> bool:
+        try:
+            return bool(getattr(candidate, marker, False))
+        except Exception:
+            return False
+
+    def _safe_has_marker(candidate: Any, marker: str) -> bool:
+        try:
+            getattr(candidate, marker)
+            return True
+        except Exception:
+            return False
+
     restore: Callable[[], None] | None = None
     try:
         restore = install_otel_memory_exporter(
@@ -8209,9 +8222,9 @@ def validate_otel_integration(
             include_available=include_available,
         )
         wrapped = guard.check_and_log
-        wrapper_installed = bool(getattr(wrapped, "_runtime_guard_otel_wrapped", False))
+        wrapper_installed = _safe_bool_marker(wrapped, "_runtime_guard_otel_wrapped")
         wrapper_markers_present = all(
-            hasattr(wrapped, marker)
+            _safe_has_marker(wrapped, marker)
             for marker in (
                 "_runtime_guard_otel_available",
                 "_runtime_guard_otel_service_name",
@@ -8221,8 +8234,8 @@ def validate_otel_integration(
                 "_runtime_guard_otel_include_available",
             )
         )
-        original_delegate_marker_present = hasattr(wrapped, "_runtime_guard_otel_original")
-        otel_available = bool(getattr(wrapped, "_runtime_guard_otel_available", False))
+        original_delegate_marker_present = _safe_has_marker(wrapped, "_runtime_guard_otel_original")
+        otel_available = _safe_bool_marker(wrapped, "_runtime_guard_otel_available")
 
         # Ensure call path is executable for the current wrapper configuration.
         guard.check_and_log(stage="otel-validate")
