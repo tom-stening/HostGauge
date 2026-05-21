@@ -7832,15 +7832,21 @@ def install_polars_scan_budget(
         setattr(_budgeted, "_runtime_guard_budget_method", name)
         return _budgeted
 
+    def _is_callable_budget_attr(candidate: Any) -> bool:
+        try:
+            return callable(candidate)
+        except Exception:
+            return False
+
     for name, fn in original_methods.items():
-        if callable(fn):
+        if _is_callable_budget_attr(fn):
             # Strip existing budget wrapper before re-applying so we don't nest.
             base_fn = getattr(fn, "_runtime_guard_budget_original", fn)
             setattr(lazyframe_cls, name, _wrap_with_budget(name, base_fn))
 
     def _restore() -> None:
         for name, fn in original_methods.items():
-            if callable(fn):
+            if _is_callable_budget_attr(fn):
                 # Restore the pre-budget version.
                 setattr(lazyframe_cls, name, fn)
 

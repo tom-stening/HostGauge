@@ -2118,6 +2118,39 @@ class TestPolarsIntegration:
         assert result["ok"] is True
         assert result["scan_budget_api_available"] is False
 
+    def test_install_polars_scan_budget_ignores_hostile_callable_probe(self, monkeypatch):
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class BudgetHostilePolars:
+            class LazyFrame:
+                fetch = _HostileCallableProbe()
+
+                def __init__(self) -> None:
+                    self.schema = {"a": 1}
+
+                def collect(self, multiplier: int = 1) -> int:
+                    return 21 * multiplier
+
+        guard = RuntimeGuard()
+        calls: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": calls.append(stage))
+
+        restore = install_polars_scan_budget(
+            guard,
+            module=BudgetHostilePolars,
+            warn_columns=0,
+        )
+        try:
+            assert BudgetHostilePolars.LazyFrame().collect(multiplier=2) == 42
+            assert calls == ["polars-budget:columns:1>0"]
+            assert isinstance(BudgetHostilePolars.LazyFrame.fetch, _HostileCallableProbe)
+        finally:
+            restore()
+
     def test_collect_polars_integration_evidence_with_hooks_installed(self, monkeypatch):
         guard = RuntimeGuard()
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": None)
