@@ -5939,7 +5939,7 @@ def attach_signal_recovery(
         import signal as signal_mod
 
     signal_func = getattr(signal_mod, "signal", None)
-    if not callable(signal_func):
+    if not _is_callable_otel_attr(signal_func):
         raise RuntimeError("Signal module does not provide callable signal().")
 
     if signals_to_handle is None:

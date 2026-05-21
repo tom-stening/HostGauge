@@ -8316,6 +8316,21 @@ class TestSignalRecovery:
 
         assert chained == [sigmod.SIGINT]
 
+    def test_attach_signal_recovery_rejects_hostile_signal_callable_probe(self):
+        guard = RuntimeGuard()
+
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class _BadSignalModule(self._DummySignalModule):
+            signal = _HostileCallableProbe()
+
+        with pytest.raises(RuntimeError, match=r"Signal module does not provide callable signal\("):
+            attach_signal_recovery(guard, module=_BadSignalModule())
+
     def test_resolve_policy_from_env(self, monkeypatch):
         sigmod = self._DummySignalModule()
         monkeypatch.setenv("RUNTIME_GUARD_SIGNAL_RECOVERY_ENABLE", "true")
