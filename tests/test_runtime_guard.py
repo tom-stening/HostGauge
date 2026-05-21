@@ -3062,6 +3062,44 @@ class TestDaskIntegration:
         with pytest.raises(RuntimeError, match=r"dask\.compute"):
             attach_dask_guard(RuntimeGuard(), module=NoCompute)
 
+    def test_attach_raises_when_compute_callable_probe_raises(self):
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class HostileCompute:
+            compute = _HostileCallableProbe()
+
+        with pytest.raises(RuntimeError, match=r"dask\.compute"):
+            attach_dask_guard(RuntimeGuard(), module=HostileCompute)
+
+    def test_attach_ignores_hostile_persist_callable_probe(self, monkeypatch):
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class DaskWithHostilePersist:
+            @staticmethod
+            def compute(value: int, add: int = 0) -> int:
+                return value + add
+
+            persist = _HostileCallableProbe()
+
+        guard = RuntimeGuard()
+        calls: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": calls.append(stage))
+
+        restore = attach_dask_guard(guard, stage="dask-hostile-persist", module=DaskWithHostilePersist)
+        try:
+            assert DaskWithHostilePersist.compute(40, add=2) == 42
+            assert calls == ["dask-hostile-persist"]
+        finally:
+            restore()
+
     def test_validate_dask_integration_ok_when_wrapped(self, monkeypatch):
         guard = RuntimeGuard()
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": None)

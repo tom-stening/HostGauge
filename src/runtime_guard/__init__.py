@@ -2362,8 +2362,14 @@ def attach_dask_guard(
                 "Dask is not installed. Install dask or pass module=<dask module>."
             ) from exc
 
+    def _is_callable_dask_attr(candidate: Any) -> bool:
+        try:
+            return callable(candidate)
+        except Exception:
+            return False
+
     compute_fn = getattr(module, "compute", None)
-    if compute_fn is None or not callable(compute_fn):
+    if compute_fn is None or not _is_callable_dask_attr(compute_fn):
         raise RuntimeError("The provided module does not expose callable dask.compute.")
 
     # Optionally guard new compute-like methods (e.g., submit) in future Dask versions
@@ -2372,7 +2378,7 @@ def attach_dask_guard(
         if attr.startswith("__") or attr in ("compute", "persist"):
             continue
         fn = getattr(module, attr, None)
-        if callable(fn) and ("compute" in attr or "submit" in attr):
+        if _is_callable_dask_attr(fn) and ("compute" in attr or "submit" in attr):
             extra_methods.append(attr)
 
     base_mod = getattr(module, "base", None)
@@ -2383,17 +2389,17 @@ def attach_dask_guard(
         original_compute = getattr(compute_fn, "_runtime_guard_original", compute_fn)
         persist_fn = getattr(module, "persist", None)
         original_persist = persist_fn
-        if callable(persist_fn) and getattr(persist_fn, "_runtime_guard_wrapped", False):
+        if _is_callable_dask_attr(persist_fn) and getattr(persist_fn, "_runtime_guard_wrapped", False):
             original_persist = getattr(persist_fn, "_runtime_guard_original", persist_fn)
 
         original_base_compute = base_compute_fn
-        if callable(base_compute_fn) and getattr(base_compute_fn, "_runtime_guard_wrapped", False):
+        if _is_callable_dask_attr(base_compute_fn) and getattr(base_compute_fn, "_runtime_guard_wrapped", False):
             original_base_compute = getattr(
                 base_compute_fn, "_runtime_guard_original", base_compute_fn
             )
 
         original_base_persist = base_persist_fn
-        if callable(base_persist_fn) and getattr(base_persist_fn, "_runtime_guard_wrapped", False):
+        if _is_callable_dask_attr(base_persist_fn) and getattr(base_persist_fn, "_runtime_guard_wrapped", False):
             original_base_persist = getattr(
                 base_persist_fn, "_runtime_guard_original", base_persist_fn
             )
@@ -2401,18 +2407,18 @@ def attach_dask_guard(
         original_extra_methods = {}
         for name in extra_methods:
             method = getattr(module, name, None)
-            if callable(method) and getattr(method, "_runtime_guard_wrapped", False):
+            if _is_callable_dask_attr(method) and getattr(method, "_runtime_guard_wrapped", False):
                 method = getattr(method, "_runtime_guard_original", method)
-            if callable(method):
+            if _is_callable_dask_attr(method):
                 original_extra_methods[name] = method
 
         def _restore() -> None:
             setattr(module, "compute", original_compute)
-            if callable(original_persist):
+            if _is_callable_dask_attr(original_persist):
                 setattr(module, "persist", original_persist)
-            if base_mod is not None and callable(original_base_compute):
+            if base_mod is not None and _is_callable_dask_attr(original_base_compute):
                 setattr(base_mod, "compute", original_base_compute)
-            if base_mod is not None and callable(original_base_persist):
+            if base_mod is not None and _is_callable_dask_attr(original_base_persist):
                 setattr(base_mod, "persist", original_base_persist)
             for name, fn in original_extra_methods.items():
                 setattr(module, name, fn)
@@ -2434,7 +2440,7 @@ def attach_dask_guard(
         )
         callback_api_available = bool(getattr(callback_reporter, "callback_api_available", False))
         maybe_factory = getattr(callback_reporter, "create_callback_context", None)
-        if callable(maybe_factory):
+        if _is_callable_dask_attr(maybe_factory):
             callback_context_factory = maybe_factory
 
     def _with_scheduler_context(fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
@@ -2448,7 +2454,7 @@ def attach_dask_guard(
             return fn(*args, **kwargs)
         enter = getattr(ctx, "__enter__", None)
         exit_ = getattr(ctx, "__exit__", None)
-        if not callable(enter) or not callable(exit_):
+        if not _is_callable_dask_attr(enter) or not _is_callable_dask_attr(exit_):
             return fn(*args, **kwargs)
         try:
             enter()
@@ -2484,7 +2490,7 @@ def attach_dask_guard(
     setattr(_guarded_compute, "_runtime_guard_scheduler_callback_api_available", callback_api_available)
     setattr(module, "compute", _guarded_compute)
 
-    if callable(original_persist):
+    if _is_callable_dask_attr(original_persist):
 
         def _guarded_persist(*args: Any, **kwargs: Any) -> Any:
             guard.check_and_log(stage=stage)
@@ -2496,7 +2502,7 @@ def attach_dask_guard(
         setattr(_guarded_persist, "_runtime_guard_scheduler_callback_api_available", callback_api_available)
         setattr(module, "persist", _guarded_persist)
 
-    if base_mod is not None and callable(original_base_compute):
+    if base_mod is not None and _is_callable_dask_attr(original_base_compute):
 
         def _guarded_base_compute(*args: Any, **kwargs: Any) -> Any:
             guard.check_and_log(stage=stage)
@@ -2508,7 +2514,7 @@ def attach_dask_guard(
         setattr(_guarded_base_compute, "_runtime_guard_scheduler_callback_api_available", callback_api_available)
         setattr(base_mod, "compute", _guarded_base_compute)
 
-    if base_mod is not None and callable(original_base_persist):
+    if base_mod is not None and _is_callable_dask_attr(original_base_persist):
 
         def _guarded_base_persist(*args: Any, **kwargs: Any) -> Any:
             guard.check_and_log(stage=stage)
@@ -2539,11 +2545,11 @@ def attach_dask_guard(
 
     def _restore() -> None:
         setattr(module, "compute", original_compute)
-        if callable(original_persist):
+        if _is_callable_dask_attr(original_persist):
             setattr(module, "persist", original_persist)
-        if base_mod is not None and callable(original_base_compute):
+        if base_mod is not None and _is_callable_dask_attr(original_base_compute):
             setattr(base_mod, "compute", original_base_compute)
-        if base_mod is not None and callable(original_base_persist):
+        if base_mod is not None and _is_callable_dask_attr(original_base_persist):
             setattr(base_mod, "persist", original_base_persist)
         for name, fn in original_extra_methods.items():
             setattr(module, name, fn)
