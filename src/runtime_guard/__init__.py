@@ -7800,13 +7800,17 @@ def install_polars_scan_budget(
                     sc = int(scan_count)
                 except Exception:
                     sc = 0
-            elif callable(getattr(frame, "explain", None)):
+            else:
+                explain_method = getattr(frame, "explain", None)
+                if not _is_callable_otel_attr(explain_method):
+                    explain_method = None
+                if explain_method is not None:
                 # Native Polars fallback: count SCAN nodes from explain output.
-                try:
-                    explain_out = str(frame.explain())
-                    sc = sum(1 for line in explain_out.splitlines() if "SCAN" in line.upper())
-                except Exception:
-                    sc = 0
+                    try:
+                        explain_out = str(explain_method())
+                        sc = sum(1 for line in explain_out.splitlines() if "SCAN" in line.upper())
+                    except Exception:
+                        sc = 0
 
         if sc > 0:
             if max_scans is not None and sc > max_scans:

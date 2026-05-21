@@ -3654,6 +3654,36 @@ class TestPolarsScanBudget:
         finally:
             restore()
 
+    def test_scan_budget_ignores_hostile_explain_callable_probe_when_scan_attr_missing(self, monkeypatch):
+        guard = RuntimeGuard()
+        logged: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": logged.append(stage))
+
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class _ExplainProbeDummyPolars:
+            class LazyFrame:
+                schema = {"a": "Int64"}
+                explain = _HostileCallableProbe()
+
+                def collect(self) -> list[int]:
+                    return [1]
+
+        restore = install_polars_scan_budget(
+            guard,
+            module=_ExplainProbeDummyPolars,
+            warn_scans=1,
+        )
+        try:
+            assert _ExplainProbeDummyPolars.LazyFrame().collect() == [1]
+            assert logged == []
+        finally:
+            restore()
+
     def test_scan_budget_uses_custom_scan_count_fn(self, monkeypatch):
         guard = RuntimeGuard()
         logged: list[str] = []
