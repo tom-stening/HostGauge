@@ -285,11 +285,24 @@ def _required_checks_for(tool_name: str, payload: dict[str, Any]) -> tuple[bool,
         ):
             errors.append("actor_monitoring_api hotspot field check failed")
     elif tool_name == "otel":
-        if not _is_true_boolean(payload.get("wrapper_installed", False)):
+        validation_payload = payload.get("validation")
+        validation_map = validation_payload if isinstance(validation_payload, dict) else {}
+
+        wrapper_installed = payload.get("wrapper_installed", validation_map.get("wrapper_installed", False))
+        wrapper_markers_present = payload.get(
+            "wrapper_markers_present",
+            validation_map.get("wrapper_markers_present", False),
+        )
+        original_delegate_marker_present = payload.get(
+            "original_delegate_marker_present",
+            validation_map.get("original_delegate_marker_present", False),
+        )
+
+        if not _is_true_boolean(wrapper_installed):
             errors.append("wrapper_installed check failed")
-        if not _is_true_boolean(payload.get("wrapper_markers_present", False)):
+        if not _is_true_boolean(wrapper_markers_present):
             errors.append("wrapper_markers_present check failed")
-        if not _is_true_boolean(payload.get("original_delegate_marker_present", False)):
+        if not _is_true_boolean(original_delegate_marker_present):
             errors.append("original_delegate_marker_present check failed")
 
     return len(errors) == 0, errors
@@ -331,7 +344,13 @@ def _component_from_payload(
             if isinstance(row, str) and row.strip():
                 warning_rows.append(row)
 
-    raw_validator_ok = payload.get("ok", False)
+    raw_validator_ok = payload.get("ok", None)
+    if raw_validator_ok is None:
+        validation_payload = payload.get("validation")
+        if isinstance(validation_payload, dict):
+            raw_validator_ok = validation_payload.get("ok", False)
+        else:
+            raw_validator_ok = False
     raw_api_importable = payload.get("api_importable", False)
     validator_ok = _is_true_boolean(raw_validator_ok)
     api_importable = _is_true_boolean(raw_api_importable)

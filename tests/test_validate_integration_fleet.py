@@ -277,6 +277,19 @@ def test_required_checks_for_each_component():
     assert ray_ok is True
     assert ray_errors == []
 
+    otel_ok, otel_errors = module._required_checks_for(
+        "otel",
+        {
+            "validation": {
+                "wrapper_installed": True,
+                "wrapper_markers_present": True,
+                "original_delegate_marker_present": True,
+            }
+        },
+    )
+    assert otel_ok is True
+    assert otel_errors == []
+
 
 def test_risk_level_rules():
     module = _load_module()
@@ -347,6 +360,31 @@ def test_component_from_payload_marks_healthy_with_required_checks():
     assert comp["errors"] == []
     assert "stderr warning" in comp["warnings"]
     assert "runtime warning" in comp["warnings"]
+
+
+def test_component_from_payload_uses_nested_validation_ok_fallback_for_otel():
+    module = _load_module()
+    comp = module._component_from_payload(
+        "otel",
+        {
+            "api_importable": True,
+            "validation": {
+                "ok": True,
+                "wrapper_installed": True,
+                "wrapper_markers_present": True,
+                "original_delegate_marker_present": True,
+            },
+            "errors": [],
+        },
+        source="report",
+        command=None,
+        exit_code=0,
+        hard_errors=[],
+        warnings=[],
+    )
+    assert comp["validator_ok"] is True
+    assert comp["required_checks_ok"] is True
+    assert comp["healthy"] is True
 
 
 def test_component_from_payload_hard_errors_force_unhealthy():

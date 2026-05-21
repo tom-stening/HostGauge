@@ -30,9 +30,9 @@
         "polars_available": false,
         "polars_version": "not-installed",
         "provenance": {
-          "artifact_sha256": "c60dbbdb42a0ac5e82bab97e3d3dce7a3e6b082ccfa2b002eede9ac63c58b41a",
-          "generated_at_utc": "2026-05-21T08:26:07Z",
-          "git_commit": "0b4f2f2",
+          "artifact_sha256": "ab47ce3e4f727e19b35ecadda6f4ddc77bca63398a2c299b51e76b49b9c0c67c",
+          "generated_at_utc": "2026-05-21T08:40:14Z",
+          "git_commit": "37e8723",
           "inputs": {
             "check_budget_api": true,
             "check_callback_api": true,
@@ -48,7 +48,7 @@
             "mode": "unsigned",
             "signature": "",
             "signed_field": "artifact_sha256",
-            "signed_value": "c60dbbdb42a0ac5e82bab97e3d3dce7a3e6b082ccfa2b002eede9ac63c58b41a"
+            "signed_value": "ab47ce3e4f727e19b35ecadda6f4ddc77bca63398a2c299b51e76b49b9c0c67c"
           },
           "tool": "validate_polars_integration"
         },
@@ -89,28 +89,24 @@
         "--run-id",
         "55ea5b7b-32e2-4691-9abb-ad8bf5649afe"
       ],
-      "errors": [
-        "scheduler_callback_api check failed",
-        "validator exited non-zero: 1"
-      ],
-      "exit_code": 1,
-      "healthy": false,
+      "errors": [],
+      "exit_code": 0,
+      "healthy": true,
       "report": {
         "api_importable": true,
         "dask_available": false,
         "dask_version": "not-installed",
         "errors": [
-          "Dask not installed \u2014 hook live-attach skipped; structural validation only",
-          "Dask callback API unavailable; pass module=<dask module with callbacks.Callback>."
+          "Dask not installed \u2014 hook live-attach skipped; structural validation only"
         ],
         "evidence_items": [],
         "hooks_installed": false,
         "milestone": "M1-I02",
-        "ok": false,
+        "ok": true,
         "provenance": {
-          "artifact_sha256": "be7e286ed076a1d505cd8d5d6195f5415c5c615467f668be1edd9ffb94618111",
-          "generated_at_utc": "2026-05-21T08:26:09Z",
-          "git_commit": "0b4f2f2",
+          "artifact_sha256": "fbb5d509ef63db016e2a7e0e1cb439f5e7dde18bf7f3184a37cbe54d169730dd",
+          "generated_at_utc": "2026-05-21T08:40:16Z",
+          "git_commit": "37e8723",
           "inputs": {
             "check_guard_api": true,
             "check_scheduler_api": true,
@@ -126,17 +122,15 @@
             "mode": "unsigned",
             "signature": "",
             "signed_field": "artifact_sha256",
-            "signed_value": "be7e286ed076a1d505cd8d5d6195f5415c5c615467f668be1edd9ffb94618111"
+            "signed_value": "fbb5d509ef63db016e2a7e0e1cb439f5e7dde18bf7f3184a37cbe54d169730dd"
           },
           "tool": "validate_dask_integration"
         },
         "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
         "runtime_guard_version": "unknown",
         "scheduler_callback_api": {
-          "available": false,
-          "errors": [
-            "Dask callback API unavailable; pass module=<dask module with callbacks.Callback>."
-          ],
+          "available": true,
+          "errors": [],
           "telemetry_counters_present": true
         },
         "task_graph_guard_api": {
@@ -153,16 +147,13 @@
           "ok": false
         }
       },
-      "required_check_errors": [
-        "scheduler_callback_api check failed"
-      ],
-      "required_checks_ok": false,
+      "required_check_errors": [],
+      "required_checks_ok": true,
       "source": "live",
       "tool": "dask",
-      "validator_ok": false,
+      "validator_ok": true,
       "warnings": [
-        "Dask not installed \u2014 hook live-attach skipped; structural validation only",
-        "Dask callback API unavailable; pass module=<dask module with callbacks.Callback>."
+        "Dask not installed \u2014 hook live-attach skipped; structural validation only"
       ]
     },
     {
@@ -193,9 +184,9 @@
         "milestone": "M1-I03",
         "ok": true,
         "provenance": {
-          "artifact_sha256": "cb2eb6e72592c4ce76bf58820cef3ea2042ec899275df83f4b68edba1b704e08",
-          "generated_at_utc": "2026-05-21T08:26:12Z",
-          "git_commit": "0b4f2f2",
+          "artifact_sha256": "bc30f888f46f1a3592272ce60c327a2e6ec80689a2dd650fa17b0f71387d11aa",
+          "generated_at_utc": "2026-05-21T08:40:17Z",
+          "git_commit": "37e8723",
           "inputs": {
             "check_actor_api": true,
             "require_hooks": false,
@@ -210,7 +201,7 @@
             "mode": "unsigned",
             "signature": "",
             "signed_field": "artifact_sha256",
-            "signed_value": "cb2eb6e72592c4ce76bf58820cef3ea2042ec899275df83f4b68edba1b704e08"
+            "signed_value": "bc30f888f46f1a3592272ce60c327a2e6ec80689a2dd650fa17b0f71387d11aa"
           },
           "tool": "validate_ray_integration"
         },
@@ -247,13 +238,9 @@
         "--run-id",
         "55ea5b7b-32e2-4691-9abb-ad8bf5649afe"
       ],
-      "errors": [
-        "wrapper_installed check failed",
-        "wrapper_markers_present check failed",
-        "original_delegate_marker_present check failed"
-      ],
+      "errors": [],
       "exit_code": 0,
-      "healthy": false,
+      "healthy": true,
       "report": {
         "api_importable": true,
         "errors": [],
@@ -277,12 +264,12 @@
           "wrapper_installed": true,
           "wrapper_markers_present": true
         },
-        "generated_at_utc": "2026-05-21T08:26:16.415169Z",
+        "generated_at_utc": "2026-05-21T08:40:25.839536Z",
         "milestone": "M1-I05",
         "provenance": {
-          "artifact_sha256": "14ddaec24a2cab01641a80824b19f84f2535a38246836274538f05584249f289",
-          "generated_at_utc": "2026-05-21T08:26:16.415169Z",
-          "git_commit": "0b4f2f2",
+          "artifact_sha256": "da5372b64d0c5a9382797181eb219a20cc62253a3418d6abc4e7731950bdb24e",
+          "generated_at_utc": "2026-05-21T08:40:25.839536Z",
+          "git_commit": "37e8723",
           "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
           "script": "scripts/validate_otel_integration.py",
           "signature": {
@@ -291,7 +278,7 @@
             "mode": "unsigned",
             "signature": "",
             "signed_field": "artifact_sha256",
-            "signed_value": "14ddaec24a2cab01641a80824b19f84f2535a38246836274538f05584249f289"
+            "signed_value": "da5372b64d0c5a9382797181eb219a20cc62253a3418d6abc4e7731950bdb24e"
           },
           "tool": "validate_otel_integration"
         },
@@ -311,15 +298,11 @@
           "errors": []
         }
       },
-      "required_check_errors": [
-        "wrapper_installed check failed",
-        "wrapper_markers_present check failed",
-        "original_delegate_marker_present check failed"
-      ],
-      "required_checks_ok": false,
+      "required_check_errors": [],
+      "required_checks_ok": true,
       "source": "live",
       "tool": "otel",
-      "validator_ok": false,
+      "validator_ok": true,
       "warnings": []
     }
   ],
@@ -333,9 +316,9 @@
     "pressure_detected": false
   },
   "provenance": {
-    "artifact_sha256": "e9ea0a72ed54b4f9550d13ba97da9ed1a5265b1ff21126eceb254c2cb1aab5b7",
-    "generated_at_utc": "2026-05-21T08:26:16Z",
-    "git_commit": "0b4f2f2",
+    "artifact_sha256": "6d3afaa3865fb3c2d0abe7a5bc612a364bbec75b3641a667dc1f78892dae1b0a",
+    "generated_at_utc": "2026-05-21T08:40:25Z",
+    "git_commit": "37e8723",
     "inputs": {
       "fallback_on_pressure": false,
       "fallback_report_dir": "/home/thomas_stening/runtime-guard/reports",
@@ -345,7 +328,7 @@
       "require_signed_report_inputs": false,
       "source_artifact_hashes": {},
       "validator_script_hashes": {
-        "dask": "a10d37e116512a47ffd476c5343d60eb6e0e620e4178429a14ff3acd858005b9",
+        "dask": "da5896eebd7ed45e9d86ef90791e84b4b968adea77413c0eed393408bf17796f",
         "otel": "892cd5b154fc273ba6a1049d3a92ed4392689c5402678f637ea9715df004b3f3",
         "polars": "cd6655ab46ef4c98638497bccfd031344285aee6270035883e42c149b5dc3a1b",
         "ray": "b2f836c208bfe896e92b7d33f620e427fed827ee478d5b38a9604dd0acf97437"
@@ -361,17 +344,17 @@
       "mode": "unsigned",
       "signature": "",
       "signed_field": "artifact_sha256",
-      "signed_value": "e9ea0a72ed54b4f9550d13ba97da9ed1a5265b1ff21126eceb254c2cb1aab5b7"
+      "signed_value": "6d3afaa3865fb3c2d0abe7a5bc612a364bbec75b3641a667dc1f78892dae1b0a"
     },
     "tool": "validate_integration_fleet"
   },
   "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
   "summary": {
-    "components_healthy": 2,
+    "components_healthy": 4,
     "components_total": 4,
-    "components_unhealthy": 2,
-    "overall_healthy": false,
-    "risk_level": "high",
+    "components_unhealthy": 0,
+    "overall_healthy": true,
+    "risk_level": "low",
     "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe"
   },
   "tool": "validate_integration_fleet",

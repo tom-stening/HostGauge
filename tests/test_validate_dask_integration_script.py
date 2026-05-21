@@ -131,3 +131,19 @@ def test_main_rejects_non_boolean_flags_even_if_prevalidation_is_bypassed(
     captured = capsys.readouterr()
     assert result_code == 2
     assert "--json flag must be boolean" in captured.err
+
+
+def test_main_check_scheduler_api_succeeds_without_dask_install(monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    monkeypatch.setattr(
+        module.sys,
+        "argv",
+        ["validate_dask_integration.py", "--json", "--check-scheduler-api"],
+    )
+
+    assert module.main() == 0
+    payload = __import__("json").loads(capsys.readouterr().out)
+    scheduler_check = payload.get("scheduler_callback_api", {})
+    assert scheduler_check.get("available") is True
+    assert scheduler_check.get("telemetry_counters_present") is True
