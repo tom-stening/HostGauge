@@ -3470,6 +3470,28 @@ class TestDaskIntegration:
         assert result["ok"] is True
         assert result["scheduler_callback_api_present"] is False
 
+    def test_validate_dask_integration_handles_hostile_module_attribute_probes(self):
+        class _HostileModuleMeta(type):
+            def __getattribute__(cls, name: str) -> Any:
+                if name in ("persist", "base", "callbacks"):
+                    raise RuntimeError("broken module attribute probe")
+                return super().__getattribute__(name)
+
+        class DaskWithHostileAttrs(metaclass=_HostileModuleMeta):
+            @staticmethod
+            def compute(*args: object, **kwargs: object) -> tuple[object, ...]:
+                return args
+
+        guard = RuntimeGuard()
+        result = validate_dask_integration(guard, module=DaskWithHostileAttrs)
+
+        assert result["ok"] is True
+        assert result["dask_available"] is True
+        assert result["compute_present"] is True
+        assert result["persist_present"] is False
+        assert result["base_module_present"] is False
+        assert result["scheduler_callback_api_present"] is False
+
     def test_collect_dask_integration_evidence_with_hooks_installed(self, monkeypatch):
         guard = RuntimeGuard()
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": None)

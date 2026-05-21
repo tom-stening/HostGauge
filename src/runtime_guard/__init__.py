@@ -3518,6 +3518,12 @@ def validate_dask_integration(
         except Exception:
             return False
 
+    def _safe_dask_validation_attr(obj: Any, name: str) -> Any:
+        try:
+            return getattr(obj, name, None)
+        except Exception:
+            return None
+
     def _safe_dask_marker(candidate: Any, marker: str) -> bool:
         try:
             return bool(getattr(candidate, marker, False))
@@ -3539,7 +3545,7 @@ def validate_dask_integration(
                 }
         dask_available = True
 
-        compute_fn = getattr(dask_mod, "compute", None)
+        compute_fn = _safe_dask_validation_attr(dask_mod, "compute")
         if compute_fn is None or not _is_callable_dask_validation_attr(compute_fn):
             errors.append("dask.compute not found or not callable")
             return {
@@ -3549,12 +3555,12 @@ def validate_dask_integration(
                 "errors": errors,
             }
 
-        persist_fn = getattr(dask_mod, "persist", None)
-        base_mod = getattr(dask_mod, "base", None)
-        base_compute = getattr(base_mod, "compute", None) if base_mod else None
-        base_persist = getattr(base_mod, "persist", None) if base_mod else None
-        callbacks_mod = getattr(dask_mod, "callbacks", None)
-        callback_cls = getattr(callbacks_mod, "Callback", None) if callbacks_mod else None
+        persist_fn = _safe_dask_validation_attr(dask_mod, "persist")
+        base_mod = _safe_dask_validation_attr(dask_mod, "base")
+        base_compute = _safe_dask_validation_attr(base_mod, "compute") if base_mod else None
+        base_persist = _safe_dask_validation_attr(base_mod, "persist") if base_mod else None
+        callbacks_mod = _safe_dask_validation_attr(dask_mod, "callbacks")
+        callback_cls = _safe_dask_validation_attr(callbacks_mod, "Callback") if callbacks_mod else None
 
         # Validate scheduler telemetry report surface for machine-verifiable evidence.
         try:
