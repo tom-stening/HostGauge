@@ -6185,6 +6185,35 @@ class TestRayIntegration:
         finally:
             restore()
 
+    def test_validate_ray_integration_handles_hostile_wrapped_marker_probe(self, monkeypatch):
+        class _HostileGet:
+            def __call__(self, value: int, add: int = 0) -> int:
+                return value + add
+
+            def __getattribute__(self, name: str) -> Any:
+                if name == "_runtime_guard_wrapped":
+                    raise RuntimeError("broken wrapped marker probe")
+                return super().__getattribute__(name)
+
+        class HostileMarkerRay:
+            get = _HostileGet()
+
+            @staticmethod
+            def wait(items: list[int], num_returns: int = 1):
+                return items[:num_returns], items[num_returns:]
+
+            @staticmethod
+            def put(x: object):
+                return x
+
+        guard = RuntimeGuard()
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": None)
+
+        result = validate_ray_integration(guard, module=HostileMarkerRay)
+        assert result["ok"] is True
+        assert result["ray_available"] is True
+        assert result["methods_wrapped"] is False
+
     def test_validate_ray_integration_handles_hostile_actor_config_mapping_accessors(
         self, monkeypatch
     ):

@@ -4777,6 +4777,12 @@ def validate_ray_integration(
         except Exception:
             return False
 
+    def _safe_ray_marker(candidate: Any, marker: str) -> bool:
+        try:
+            return bool(getattr(candidate, marker, False))
+        except Exception:
+            return False
+
     try:
         ray_mod = module
         if ray_mod is None:
@@ -4805,7 +4811,7 @@ def validate_ray_integration(
         wait_fn = getattr(ray_mod, "wait", None)
         put_fn = getattr(ray_mod, "put", None)
 
-        methods_wrapped = bool(getattr(get_fn, "_runtime_guard_wrapped", False))
+        methods_wrapped = _safe_ray_marker(get_fn, "_runtime_guard_wrapped")
 
         actor_cfg_raw = enable_ray_actor_memory_monitoring(guard)
         actor_cfg: Mapping[str, Any]
