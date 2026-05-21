@@ -3319,6 +3319,37 @@ class TestDaskIntegration:
         finally:
             restore()
 
+    def test_attach_ignores_hostile_scheduler_callback_reporter_attribute_probes(
+        self, monkeypatch
+    ):
+        class _HostileReporter:
+            def __getattribute__(self, name: str) -> Any:
+                if name in ("callback_api_available", "create_callback_context"):
+                    raise RuntimeError("broken callback reporter attribute probe")
+                return super().__getattribute__(name)
+
+        class _DaskWithSchedulerAPI(self._DummyDask):
+            class callbacks:
+                class Callback:
+                    pass
+
+        guard = RuntimeGuard()
+        calls: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": calls.append(stage))
+        monkeypatch.setattr("runtime_guard.install_dask_scheduler_callbacks", lambda *args, **kwargs: _HostileReporter())
+
+        restore = attach_dask_guard(
+            guard,
+            stage="dask-hostile-reporter",
+            module=_DaskWithSchedulerAPI,
+            enable_scheduler_callbacks=True,
+        )
+        try:
+            assert _DaskWithSchedulerAPI.compute(40, add=2) == 42
+            assert calls == ["dask-hostile-reporter"]
+        finally:
+            restore()
+
     def test_attach_ignores_hostile_wrapped_marker_probe_on_compute(self, monkeypatch):
         class _HostileCompute:
             def __call__(self, value: int, add: int = 0) -> int:

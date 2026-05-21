@@ -2482,8 +2482,8 @@ def attach_dask_guard(
             stage_prefix=scheduler_stage_prefix,
             module=module,
         )
-        callback_api_available = bool(getattr(callback_reporter, "callback_api_available", False))
-        maybe_factory = getattr(callback_reporter, "create_callback_context", None)
+        callback_api_available = bool(_safe_dask_attr(callback_reporter, "callback_api_available"))
+        maybe_factory = _safe_dask_attr(callback_reporter, "create_callback_context")
         if _is_callable_dask_attr(maybe_factory):
             callback_context_factory = maybe_factory
 
@@ -2496,8 +2496,8 @@ def attach_dask_guard(
             ctx = callback_context_factory()
         except Exception:
             return fn(*args, **kwargs)
-        enter = getattr(ctx, "__enter__", None)
-        exit_ = getattr(ctx, "__exit__", None)
+        enter = _safe_dask_attr(ctx, "__enter__")
+        exit_ = _safe_dask_attr(ctx, "__exit__")
         if not _is_callable_dask_attr(enter) or not _is_callable_dask_attr(exit_):
             return fn(*args, **kwargs)
         try:
@@ -2571,9 +2571,11 @@ def attach_dask_guard(
         setattr(base_mod, "persist", _guarded_base_persist)
 
     # Guard extra compute-like methods
-    original_extra_methods = {name: getattr(module, name) for name in extra_methods}
+    original_extra_methods = {name: _safe_dask_attr(module, name) for name in extra_methods}
     for name in extra_methods:
-        fn = getattr(module, name)
+        fn = _safe_dask_attr(module, name)
+        if not _is_callable_dask_attr(fn):
+            continue
 
         def _make_guarded(method: Callable[..., Any], wrapped_stage: str = stage) -> Callable[..., Any]:
             def _guarded(*args: Any, **kwargs: Any) -> Any:
