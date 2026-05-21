@@ -3238,6 +3238,34 @@ class TestDaskIntegration:
         finally:
             restore()
 
+    def test_attach_ignores_hostile_wrapped_marker_probe_on_compute(self, monkeypatch):
+        class _HostileCompute:
+            def __call__(self, value: int, add: int = 0) -> int:
+                return value + add
+
+            def __getattribute__(self, name: str) -> Any:
+                if name.startswith("_runtime_guard_"):
+                    raise RuntimeError("broken wrapped marker probe")
+                return super().__getattribute__(name)
+
+        class DaskWithHostileComputeMarker:
+            compute = _HostileCompute()
+
+        guard = RuntimeGuard()
+        calls: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": calls.append(stage))
+
+        restore = attach_dask_guard(
+            guard,
+            stage="dask-hostile-marker",
+            module=DaskWithHostileComputeMarker,
+        )
+        try:
+            assert DaskWithHostileComputeMarker.compute(40, add=2) == 42
+            assert calls == ["dask-hostile-marker"]
+        finally:
+            restore()
+
     def test_validate_dask_integration_ok_when_wrapped(self, monkeypatch):
         guard = RuntimeGuard()
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": None)

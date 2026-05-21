@@ -2380,6 +2380,18 @@ def attach_dask_guard(
         except Exception:
             return False
 
+    def _dask_wrapped_marker(candidate: Any) -> bool:
+        try:
+            return bool(getattr(candidate, "_runtime_guard_wrapped", False))
+        except Exception:
+            return False
+
+    def _dask_original_marker(candidate: Any) -> Any:
+        try:
+            return getattr(candidate, "_runtime_guard_original", candidate)
+        except Exception:
+            return candidate
+
     compute_fn = getattr(module, "compute", None)
     if compute_fn is None or not _is_callable_dask_attr(compute_fn):
         raise RuntimeError("The provided module does not expose callable dask.compute.")
@@ -2397,30 +2409,26 @@ def attach_dask_guard(
     base_compute_fn = getattr(base_mod, "compute", None) if base_mod is not None else None
     base_persist_fn = getattr(base_mod, "persist", None) if base_mod is not None else None
     # Idempotent attach to avoid nested wrappers and duplicated checks.
-    if getattr(compute_fn, "_runtime_guard_wrapped", False):
-        original_compute = getattr(compute_fn, "_runtime_guard_original", compute_fn)
+    if _dask_wrapped_marker(compute_fn):
+        original_compute = _dask_original_marker(compute_fn)
         persist_fn = getattr(module, "persist", None)
         original_persist = persist_fn
-        if _is_callable_dask_attr(persist_fn) and getattr(persist_fn, "_runtime_guard_wrapped", False):
-            original_persist = getattr(persist_fn, "_runtime_guard_original", persist_fn)
+        if _is_callable_dask_attr(persist_fn) and _dask_wrapped_marker(persist_fn):
+            original_persist = _dask_original_marker(persist_fn)
 
         original_base_compute = base_compute_fn
-        if _is_callable_dask_attr(base_compute_fn) and getattr(base_compute_fn, "_runtime_guard_wrapped", False):
-            original_base_compute = getattr(
-                base_compute_fn, "_runtime_guard_original", base_compute_fn
-            )
+        if _is_callable_dask_attr(base_compute_fn) and _dask_wrapped_marker(base_compute_fn):
+            original_base_compute = _dask_original_marker(base_compute_fn)
 
         original_base_persist = base_persist_fn
-        if _is_callable_dask_attr(base_persist_fn) and getattr(base_persist_fn, "_runtime_guard_wrapped", False):
-            original_base_persist = getattr(
-                base_persist_fn, "_runtime_guard_original", base_persist_fn
-            )
+        if _is_callable_dask_attr(base_persist_fn) and _dask_wrapped_marker(base_persist_fn):
+            original_base_persist = _dask_original_marker(base_persist_fn)
 
         original_extra_methods = {}
         for name in extra_methods:
             method = getattr(module, name, None)
-            if _is_callable_dask_attr(method) and getattr(method, "_runtime_guard_wrapped", False):
-                method = getattr(method, "_runtime_guard_original", method)
+            if _is_callable_dask_attr(method) and _dask_wrapped_marker(method):
+                method = _dask_original_marker(method)
             if _is_callable_dask_attr(method):
                 original_extra_methods[name] = method
 
