@@ -3285,6 +3285,43 @@ class TestDaskIntegration:
         finally:
             restore()
 
+    def test_attach_with_scheduler_callbacks_falls_back_when_callback_base_callable_probe_raises(
+        self, monkeypatch
+    ):
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class _DaskWithHostileCallbackBase(self._DummyDask):
+            class callbacks:
+                class Callback:
+                    __enter__ = _HostileCallableProbe()
+
+                    def __exit__(self, exc_type, exc, tb):
+                        return False
+
+        guard = RuntimeGuard()
+        calls: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": calls.append(stage))
+
+        restore = attach_dask_guard(
+            guard,
+            stage="dask-hostile-callback-base",
+            enable_scheduler_callbacks=True,
+            module=_DaskWithHostileCallbackBase,
+        )
+        try:
+            assert _DaskWithHostileCallbackBase.compute(3, add=4) == 7
+            assert calls == ["dask-hostile-callback-base"]
+
+            validation = validate_dask_integration(guard, module=_DaskWithHostileCallbackBase)
+            assert validation["scheduler_callbacks_wrapped"] is True
+            assert validation["scheduler_callback_context_available"] is False
+        finally:
+            restore()
+
     def test_attach_with_scheduler_callbacks_fails_open_when_context_enter_raises(self, monkeypatch):
         callback_events: list[str] = []
 

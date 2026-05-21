@@ -3411,10 +3411,16 @@ def install_dask_scheduler_callbacks(
     callbacks_mod = getattr(module, "callbacks", None) if module is not None else None
     callback_base = getattr(callbacks_mod, "Callback", None) if callbacks_mod is not None else None
 
+    def _is_callable_callback_api_attr(candidate: Any) -> bool:
+        try:
+            return callable(candidate)
+        except Exception:
+            return False
+
     if isinstance(callback_base, type):
         base_enter = getattr(callback_base, "__enter__", None)
         base_exit = getattr(callback_base, "__exit__", None)
-        callback_api_available = callable(base_enter) and callable(base_exit)
+        callback_api_available = _is_callable_callback_api_attr(base_enter) and _is_callable_callback_api_attr(base_exit)
 
         if callback_api_available:
 
