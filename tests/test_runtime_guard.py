@@ -3862,6 +3862,21 @@ class TestDaskTaskGraphGuard:
         with pytest.raises(RuntimeError, match="dask.compute"):
             install_dask_task_graph_guard(guard, module=Empty)
 
+    def test_raises_when_compute_callable_probe_is_hostile(self):
+        guard = RuntimeGuard()
+
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class HostileCompute:
+            compute = _HostileCallableProbe()
+
+        with pytest.raises(RuntimeError, match="dask.compute"):
+            install_dask_task_graph_guard(guard, module=HostileCompute)
+
     def test_multiple_args_summed(self, monkeypatch):
         guard = RuntimeGuard()
         logged: list[str] = []

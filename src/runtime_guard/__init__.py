@@ -7904,15 +7904,15 @@ def install_dask_task_graph_guard(
                 "Dask is not installed. Install dask or pass module=<dask module>."
             ) from exc
 
-    compute_fn = getattr(module, "compute", None)
-    if compute_fn is None or not callable(compute_fn):
-        raise RuntimeError("The provided module does not expose callable dask.compute.")
-
     def _is_callable_tgraph_attr(candidate: Any) -> bool:
         try:
             return callable(candidate)
         except Exception:
             return False
+
+    compute_fn = getattr(module, "compute", None)
+    if compute_fn is None or not _is_callable_tgraph_attr(compute_fn):
+        raise RuntimeError("The provided module does not expose callable dask.compute.")
 
     base_mod = getattr(module, "base", None)
     original_compute = compute_fn
