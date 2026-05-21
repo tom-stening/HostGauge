@@ -3836,6 +3836,32 @@ class TestPolarsScanBudget:
         finally:
             restore()
 
+    def test_scan_budget_ignores_hostile_schema_attribute_probe(self, monkeypatch):
+        guard = RuntimeGuard()
+        logged: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": logged.append(stage))
+
+        class _SchemaHostilePolars:
+            class LazyFrame:
+                def __getattribute__(self, name: str) -> Any:
+                    if name == "schema":
+                        raise RuntimeError("broken schema probe")
+                    return super().__getattribute__(name)
+
+                def collect(self) -> list[int]:
+                    return [1]
+
+        restore = install_polars_scan_budget(
+            guard,
+            module=_SchemaHostilePolars,
+            warn_columns=1,
+        )
+        try:
+            assert _SchemaHostilePolars.LazyFrame().collect() == [1]
+            assert logged == []
+        finally:
+            restore()
+
     def test_scan_budget_uses_custom_scan_count_fn(self, monkeypatch):
         guard = RuntimeGuard()
         logged: list[str] = []

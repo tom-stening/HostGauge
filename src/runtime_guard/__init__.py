@@ -7864,9 +7864,15 @@ def install_polars_scan_budget(
     # Idempotent: if already budget-wrapped, replace in-place.
     _BUDGET_ATTR = "_runtime_guard_budget_wrapped"
 
+    def _safe_frame_attr(frame: Any, name: str, default: Any = None) -> Any:
+        try:
+            return getattr(frame, name, default)
+        except Exception:
+            return default
+
     def _check_budget(frame: Any) -> None:
         """Check column/scan budget and warn or raise."""
-        schema = getattr(frame, schema_attr, None)
+        schema = _safe_frame_attr(frame, schema_attr, None)
         if schema is not None:
             try:
                 col_count = len(schema)
@@ -7891,14 +7897,14 @@ def install_polars_scan_budget(
             except Exception:
                 sc = 0
         else:
-            scan_count = getattr(frame, "_scan_count", None)
+            scan_count = _safe_frame_attr(frame, "_scan_count", None)
             if scan_count is not None:
                 try:
                     sc = int(scan_count)
                 except Exception:
                     sc = 0
             else:
-                explain_method = getattr(frame, "explain", None)
+                explain_method = _safe_frame_attr(frame, "explain", None)
                 if not _is_callable_otel_attr(explain_method):
                     explain_method = None
                 if explain_method is not None:
