@@ -3164,6 +3164,40 @@ class TestDaskIntegration:
         assert result["ok"] is False
         assert result["dask_available"] is True
 
+    def test_validate_dask_integration_handles_hostile_compute_callable_probe(self):
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class DaskWithHostileCompute:
+            compute = _HostileCallableProbe()
+
+        guard = RuntimeGuard()
+        result = validate_dask_integration(guard, module=DaskWithHostileCompute)
+
+        assert result["ok"] is False
+        assert result["dask_available"] is True
+        assert any("dask.compute not found or not callable" in err for err in result["errors"])
+
+    def test_validate_dask_integration_handles_hostile_callback_api_callable_probe(self):
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class DaskWithHostileCallbackAPI(self._DummyDask):
+            class callbacks:
+                Callback = _HostileCallableProbe()
+
+        guard = RuntimeGuard()
+        result = validate_dask_integration(guard, module=DaskWithHostileCallbackAPI)
+
+        assert result["ok"] is True
+        assert result["scheduler_callback_api_present"] is False
+
     def test_collect_dask_integration_evidence_with_hooks_installed(self, monkeypatch):
         guard = RuntimeGuard()
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": None)

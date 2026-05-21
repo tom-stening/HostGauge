@@ -3472,6 +3472,12 @@ def validate_dask_integration(
     methods_wrapped = False
     scheduler_telemetry_counters_present = False
 
+    def _is_callable_dask_validation_attr(candidate: Any) -> bool:
+        try:
+            return callable(candidate)
+        except Exception:
+            return False
+
     try:
         dask_mod = module
         if dask_mod is None:
@@ -3488,7 +3494,7 @@ def validate_dask_integration(
         dask_available = True
 
         compute_fn = getattr(dask_mod, "compute", None)
-        if compute_fn is None or not callable(compute_fn):
+        if compute_fn is None or not _is_callable_dask_validation_attr(compute_fn):
             errors.append("dask.compute not found or not callable")
             return {
                 "ok": False,
@@ -3540,7 +3546,7 @@ def validate_dask_integration(
             "base_module_present": base_mod is not None,
             "base_compute_present": base_compute is not None,
             "base_persist_present": base_persist is not None,
-            "scheduler_callback_api_present": callable(callback_cls),
+            "scheduler_callback_api_present": _is_callable_dask_validation_attr(callback_cls),
             "errors": errors,
         }
     except Exception as exc:  # pragma: no cover
