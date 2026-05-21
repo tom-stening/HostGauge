@@ -4795,7 +4795,25 @@ def validate_ray_integration(
 
         methods_wrapped = bool(getattr(get_fn, "_runtime_guard_wrapped", False))
 
-        actor_cfg = enable_ray_actor_memory_monitoring(guard)
+        actor_cfg_raw = enable_ray_actor_memory_monitoring(guard)
+        actor_cfg: Mapping[str, Any]
+        if isinstance(actor_cfg_raw, Mapping):
+            actor_cfg = actor_cfg_raw
+        else:
+            actor_cfg = {}
+
+        def _safe_actor_cfg_get(name: str) -> Any:
+            try:
+                return actor_cfg.get(name)
+            except Exception:
+                return None
+
+        def _safe_actor_cfg_keys() -> set[str]:
+            try:
+                return {str(k) for k in actor_cfg.keys()}
+            except Exception:
+                return set()
+
         required_actor_keys = {
             "method_decorator",
             "remote_wrapper",
@@ -4807,15 +4825,21 @@ def validate_ray_integration(
             "cluster_summary",
         }
         actor_monitoring_api_available = _is_callable_ray_api_attr(enable_ray_actor_memory_monitoring)
-        actor_monitoring_keys_present = required_actor_keys.issubset(set(actor_cfg.keys()))
+        actor_monitoring_keys_present = required_actor_keys.issubset(_safe_actor_cfg_keys())
         actor_node_telemetry_api_available = all(
-            _is_callable_ray_api_attr(actor_cfg.get(k))
+            _is_callable_ray_api_attr(_safe_actor_cfg_get(k))
             for k in ("node_report", "reset_node_reports", "get_all_node_reports")
         )
-        actor_cluster_summary_api_available = _is_callable_ray_api_attr(actor_cfg.get("cluster_summary"))
+        actor_cluster_summary_api_available = _is_callable_ray_api_attr(
+            _safe_actor_cfg_get("cluster_summary")
+        )
         if actor_cluster_summary_api_available:
             try:
-                summary = actor_cfg["cluster_summary"]()
+                summary_fn = _safe_actor_cfg_get("cluster_summary")
+                if not _is_callable_ray_api_attr(summary_fn):
+                    summary = {}
+                else:
+                    summary = summary_fn()
                 required_hotspot_fields = {
                     "busiest_node",
                     "busiest_node_events",

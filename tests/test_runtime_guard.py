@@ -6092,6 +6092,36 @@ class TestRayIntegration:
         finally:
             restore()
 
+    def test_validate_ray_integration_handles_hostile_actor_config_mapping_accessors(
+        self, monkeypatch
+    ):
+        class _BrokenActorConfig(dict):
+            def keys(self):  # type: ignore[override]
+                raise RuntimeError("broken actor-config keys")
+
+            def get(self, key, default=None):  # type: ignore[override]
+                raise RuntimeError("broken actor-config get")
+
+        guard = RuntimeGuard()
+
+        def _hostile_actor_config(_guard: RuntimeGuard) -> dict[str, Any]:
+            return _BrokenActorConfig()
+
+        monkeypatch.setattr("runtime_guard.enable_ray_actor_memory_monitoring", _hostile_actor_config)
+
+        restore = attach_ray_guard(guard, module=self._DummyRay)
+        try:
+            result = validate_ray_integration(guard, module=self._DummyRay)
+            assert result["ok"] is True
+            assert result["actor_monitoring_api_available"] is True
+            assert result["actor_monitoring_keys_present"] is False
+            assert result["actor_node_telemetry_api_available"] is False
+            assert result["actor_cluster_summary_api_available"] is False
+            assert result["actor_cluster_hotspot_fields_present"] is False
+            assert result["actor_cluster_health_split_fields_present"] is False
+        finally:
+            restore()
+
     def test_collect_ray_integration_evidence_with_hooks_installed(self, monkeypatch):
         guard = RuntimeGuard()
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": None)
