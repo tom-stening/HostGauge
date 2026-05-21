@@ -2634,6 +2634,12 @@ def install_dask_scheduler_callbacks(
     def _extract_worker_alias_value(value: Any, *, _seen_ids: set[int] | None = None) -> Any:
         seen_ids = _seen_ids if _seen_ids is not None else set()
 
+        def _is_callable_alias_candidate(candidate: Any) -> bool:
+            try:
+                return callable(candidate)
+            except Exception:
+                return False
+
         def _safe_get_alias_attr(target: Any, attr: str) -> Any:
             try:
                 return getattr(target, attr, None)
@@ -2662,7 +2668,7 @@ def install_dask_scheduler_callbacks(
                             "address",
                         ):
                             attr_value = _safe_get_alias_attr(item, attr)
-                            if attr_value is not None and not callable(attr_value):
+                            if attr_value is not None and not _is_callable_alias_candidate(attr_value):
                                 has_alias_attr = True
                                 break
                         if not has_alias_attr:
@@ -2700,7 +2706,7 @@ def install_dask_scheduler_callbacks(
                 "address",
             ):
                 candidate = _safe_get_alias_attr(current, attr)
-                if candidate is not None and not callable(candidate):
+                if candidate is not None and not _is_callable_alias_candidate(candidate):
                     next_value = candidate
                     break
 

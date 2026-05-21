@@ -3,14 +3,14 @@
   "env_prefix": "RUNTIME_GUARD",
   "posture": "wsl_dev",
   "provenance": {
-    "artifact_sha256": "1f0897cbd5316888a084258c8683dbe836a6217d3fa391a0b2fde68555c729ea",
-    "generated_at_utc": "2026-05-19T15:42:49Z",
-    "git_commit": "4757610",
+    "artifact_sha256": "bf803984570055d2721ffdb816be5303a84e97e613953fb4f7a5483d0e17385f",
+    "generated_at_utc": "2026-05-21T08:25:03Z",
+    "git_commit": "0b4f2f2",
     "inputs": {
-      "args_digest": "692be261e9ccf4d577b1e560a1333d2c14044b8d84c3135b86c68ad164e5fd36",
+      "args_digest": "d9cfd76641f1b29b43c7950926f06c0ba17cbd2c26936823e9d80228f5e20240",
       "root": "/home/thomas_stening"
     },
-    "run_id": "fb9cedf3-76bb-459f-b0d5-3137288df22e",
+    "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
     "schema_version": 1,
     "script": "/home/thomas_stening/runtime-guard/scripts/enforce_runtime_guard_all_repos.py",
     "signature": {
@@ -19,7 +19,7 @@
       "mode": "unsigned",
       "signature": "",
       "signed_field": "artifact_sha256",
-      "signed_value": "1f0897cbd5316888a084258c8683dbe836a6217d3fa391a0b2fde68555c729ea"
+      "signed_value": "bf803984570055d2721ffdb816be5303a84e97e613953fb4f7a5483d0e17385f"
     },
     "tool": "enforce_runtime_guard_all_repos"
   },
@@ -31,14 +31,6 @@
       "repo_path": "/home/thomas_stening",
       "sitecustomize_path": "/home/thomas_stening/sitecustomize.py",
       "status": "already_enforced"
-    },
-    {
-      "details": "No Python markers detected; cover via runtime_guard_repo_watcher",
-      "is_python_repo": false,
-      "repo_name": "plugins",
-      "repo_path": "/home/thomas_stening/.codex/.tmp/plugins",
-      "sitecustomize_path": null,
-      "status": "watcher_only_candidate"
     },
     {
       "details": "RuntimeGuard-managed sitecustomize.py already present",
@@ -458,17 +450,17 @@
     }
   ],
   "root": "/home/thomas_stening",
-  "run_id": "fb9cedf3-76bb-459f-b0d5-3137288df22e",
+  "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
   "stage": "repo-autostart",
   "summary": {
     "already_enforced": 53,
     "blocked_existing_sitecustomize": 0,
     "dry_run_candidates": 0,
     "enforced": 0,
-    "non_python_repos": 1,
+    "non_python_repos": 0,
     "python_repos": 53,
-    "run_id": "fb9cedf3-76bb-459f-b0d5-3137288df22e",
-    "total_repos": 54,
-    "watcher_only_candidates": 1
+    "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
+    "total_repos": 53,
+    "watcher_only_candidates": 0
   }
 }

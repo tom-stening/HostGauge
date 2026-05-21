@@ -9,7 +9,7 @@
         "--check-budget-api",
         "--check-callback-api",
         "--run-id",
-        "33ea7065-538b-4567-8175-f1b68dd1d4ac"
+        "55ea5b7b-32e2-4691-9abb-ad8bf5649afe"
       ],
       "errors": [],
       "exit_code": 0,
@@ -30,16 +30,16 @@
         "polars_available": false,
         "polars_version": "not-installed",
         "provenance": {
-          "artifact_sha256": "02914f22157ba789aea3ef3bdb2069ca7ecceb3cedaaaf5fba0f9f6e204b2c9e",
-          "generated_at_utc": "2026-05-17T07:15:18Z",
-          "git_commit": "8bc5f7f",
+          "artifact_sha256": "c60dbbdb42a0ac5e82bab97e3d3dce7a3e6b082ccfa2b002eede9ac63c58b41a",
+          "generated_at_utc": "2026-05-21T08:26:07Z",
+          "git_commit": "0b4f2f2",
           "inputs": {
             "check_budget_api": true,
             "check_callback_api": true,
             "require_hooks": false,
             "stage": "polars-collect"
           },
-          "run_id": "33ea7065-538b-4567-8175-f1b68dd1d4ac",
+          "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
           "schema_version": 1,
           "script": "/home/thomas_stening/runtime-guard/scripts/validate_polars_integration.py",
           "signature": {
@@ -48,11 +48,11 @@
             "mode": "unsigned",
             "signature": "",
             "signed_field": "artifact_sha256",
-            "signed_value": "02914f22157ba789aea3ef3bdb2069ca7ecceb3cedaaaf5fba0f9f6e204b2c9e"
+            "signed_value": "c60dbbdb42a0ac5e82bab97e3d3dce7a3e6b082ccfa2b002eede9ac63c58b41a"
           },
           "tool": "validate_polars_integration"
         },
-        "run_id": "33ea7065-538b-4567-8175-f1b68dd1d4ac",
+        "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
         "runtime_guard_version": "unknown",
         "scan_budget_api": {
           "available": true,
@@ -87,33 +87,37 @@
         "--check-guard-api",
         "--check-scheduler-api",
         "--run-id",
-        "33ea7065-538b-4567-8175-f1b68dd1d4ac"
+        "55ea5b7b-32e2-4691-9abb-ad8bf5649afe"
       ],
-      "errors": [],
-      "exit_code": 0,
-      "healthy": true,
+      "errors": [
+        "scheduler_callback_api check failed",
+        "validator exited non-zero: 1"
+      ],
+      "exit_code": 1,
+      "healthy": false,
       "report": {
         "api_importable": true,
         "dask_available": false,
         "dask_version": "not-installed",
         "errors": [
-          "Dask not installed \u2014 hook live-attach skipped; structural validation only"
+          "Dask not installed \u2014 hook live-attach skipped; structural validation only",
+          "Dask callback API unavailable; pass module=<dask module with callbacks.Callback>."
         ],
         "evidence_items": [],
         "hooks_installed": false,
         "milestone": "M1-I02",
-        "ok": true,
+        "ok": false,
         "provenance": {
-          "artifact_sha256": "f320dce0599f85a0016db2e03534e3f40eb7cbe41f3d83fccd2abf4db826c821",
-          "generated_at_utc": "2026-05-17T07:15:19Z",
-          "git_commit": "8bc5f7f",
+          "artifact_sha256": "be7e286ed076a1d505cd8d5d6195f5415c5c615467f668be1edd9ffb94618111",
+          "generated_at_utc": "2026-05-21T08:26:09Z",
+          "git_commit": "0b4f2f2",
           "inputs": {
             "check_guard_api": true,
             "check_scheduler_api": true,
             "require_hooks": false,
             "stage": "dask-compute"
           },
-          "run_id": "33ea7065-538b-4567-8175-f1b68dd1d4ac",
+          "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
           "schema_version": 1,
           "script": "/home/thomas_stening/runtime-guard/scripts/validate_dask_integration.py",
           "signature": {
@@ -122,15 +126,17 @@
             "mode": "unsigned",
             "signature": "",
             "signed_field": "artifact_sha256",
-            "signed_value": "f320dce0599f85a0016db2e03534e3f40eb7cbe41f3d83fccd2abf4db826c821"
+            "signed_value": "be7e286ed076a1d505cd8d5d6195f5415c5c615467f668be1edd9ffb94618111"
           },
           "tool": "validate_dask_integration"
         },
-        "run_id": "33ea7065-538b-4567-8175-f1b68dd1d4ac",
+        "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
         "runtime_guard_version": "unknown",
         "scheduler_callback_api": {
-          "available": true,
-          "errors": [],
+          "available": false,
+          "errors": [
+            "Dask callback API unavailable; pass module=<dask module with callbacks.Callback>."
+          ],
           "telemetry_counters_present": true
         },
         "task_graph_guard_api": {
@@ -147,13 +153,16 @@
           "ok": false
         }
       },
-      "required_check_errors": [],
-      "required_checks_ok": true,
+      "required_check_errors": [
+        "scheduler_callback_api check failed"
+      ],
+      "required_checks_ok": false,
       "source": "live",
       "tool": "dask",
-      "validator_ok": true,
+      "validator_ok": false,
       "warnings": [
-        "Dask not installed \u2014 hook live-attach skipped; structural validation only"
+        "Dask not installed \u2014 hook live-attach skipped; structural validation only",
+        "Dask callback API unavailable; pass module=<dask module with callbacks.Callback>."
       ]
     },
     {
@@ -164,7 +173,7 @@
         "--json",
         "--check-actor-api",
         "--run-id",
-        "33ea7065-538b-4567-8175-f1b68dd1d4ac"
+        "55ea5b7b-32e2-4691-9abb-ad8bf5649afe"
       ],
       "errors": [],
       "exit_code": 0,
@@ -184,15 +193,15 @@
         "milestone": "M1-I03",
         "ok": true,
         "provenance": {
-          "artifact_sha256": "7828362e194dc1ee5f2fb8ae2ba5ed5a78315dc0ae60bfa7730e3f55be703344",
-          "generated_at_utc": "2026-05-17T07:15:20Z",
-          "git_commit": "8bc5f7f",
+          "artifact_sha256": "cb2eb6e72592c4ce76bf58820cef3ea2042ec899275df83f4b68edba1b704e08",
+          "generated_at_utc": "2026-05-21T08:26:12Z",
+          "git_commit": "0b4f2f2",
           "inputs": {
             "check_actor_api": true,
             "require_hooks": false,
             "stage": "ray-get"
           },
-          "run_id": "33ea7065-538b-4567-8175-f1b68dd1d4ac",
+          "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
           "schema_version": 1,
           "script": "/home/thomas_stening/runtime-guard/scripts/validate_ray_integration.py",
           "signature": {
@@ -201,13 +210,13 @@
             "mode": "unsigned",
             "signature": "",
             "signed_field": "artifact_sha256",
-            "signed_value": "7828362e194dc1ee5f2fb8ae2ba5ed5a78315dc0ae60bfa7730e3f55be703344"
+            "signed_value": "cb2eb6e72592c4ce76bf58820cef3ea2042ec899275df83f4b68edba1b704e08"
           },
           "tool": "validate_ray_integration"
         },
         "ray_available": false,
         "ray_version": "not-installed",
-        "run_id": "33ea7065-538b-4567-8175-f1b68dd1d4ac",
+        "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
         "runtime_guard_version": "unknown",
         "tool": "validate_ray_integration",
         "validation": {
@@ -227,6 +236,91 @@
       "warnings": [
         "Ray not installed \u2014 hook live-attach skipped; structural validation only"
       ]
+    },
+    {
+      "api_importable": true,
+      "command": [
+        "/home/thomas_stening/runtime-guard/.venv/bin/python",
+        "/home/thomas_stening/runtime-guard/scripts/validate_otel_integration.py",
+        "--json",
+        "--check-wrapper-markers",
+        "--run-id",
+        "55ea5b7b-32e2-4691-9abb-ad8bf5649afe"
+      ],
+      "errors": [
+        "wrapper_installed check failed",
+        "wrapper_markers_present check failed",
+        "original_delegate_marker_present check failed"
+      ],
+      "exit_code": 0,
+      "healthy": false,
+      "report": {
+        "api_importable": true,
+        "errors": [],
+        "evidence": {
+          "errors": [],
+          "evidence_items": [
+            "otel_exporter_validated",
+            "otel_wrapper_installed",
+            "otel_wrapper_markers_present",
+            "otel_wrapper_delegate_marker_present",
+            "otel_runtime_fallback_mode"
+          ],
+          "include_available": true,
+          "include_rss": true,
+          "include_swap": true,
+          "otel_available": false,
+          "runtime_guard_version": "0.2.0",
+          "service_name": "runtime-guard",
+          "span_name_prefix": "rg.memory",
+          "validation_ok": true,
+          "wrapper_installed": true,
+          "wrapper_markers_present": true
+        },
+        "generated_at_utc": "2026-05-21T08:26:16.415169Z",
+        "milestone": "M1-I05",
+        "provenance": {
+          "artifact_sha256": "14ddaec24a2cab01641a80824b19f84f2535a38246836274538f05584249f289",
+          "generated_at_utc": "2026-05-21T08:26:16.415169Z",
+          "git_commit": "0b4f2f2",
+          "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
+          "script": "scripts/validate_otel_integration.py",
+          "signature": {
+            "algorithm": "",
+            "key_id": "",
+            "mode": "unsigned",
+            "signature": "",
+            "signed_field": "artifact_sha256",
+            "signed_value": "14ddaec24a2cab01641a80824b19f84f2535a38246836274538f05584249f289"
+          },
+          "tool": "validate_otel_integration"
+        },
+        "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
+        "runtime_guard_version": "unknown",
+        "tool": "validate_otel_integration",
+        "validation": {
+          "errors": [],
+          "ok": true,
+          "original_delegate_marker_present": true,
+          "otel_available": false,
+          "wrapper_installed": true,
+          "wrapper_markers_present": true
+        },
+        "wrapper_check": {
+          "available": true,
+          "errors": []
+        }
+      },
+      "required_check_errors": [
+        "wrapper_installed check failed",
+        "wrapper_markers_present check failed",
+        "original_delegate_marker_present check failed"
+      ],
+      "required_checks_ok": false,
+      "source": "live",
+      "tool": "otel",
+      "validator_ok": false,
+      "warnings": []
     }
   ],
   "execution_mode": "live",
@@ -239,9 +333,9 @@
     "pressure_detected": false
   },
   "provenance": {
-    "artifact_sha256": "7ffc3a53ac62d65d4a778c1a80420c71f9a26ec55da1b81730f875777da3cf3d",
-    "generated_at_utc": "2026-05-17T07:15:20Z",
-    "git_commit": "8bc5f7f",
+    "artifact_sha256": "e9ea0a72ed54b4f9550d13ba97da9ed1a5265b1ff21126eceb254c2cb1aab5b7",
+    "generated_at_utc": "2026-05-21T08:26:16Z",
+    "git_commit": "0b4f2f2",
     "inputs": {
       "fallback_on_pressure": false,
       "fallback_report_dir": "/home/thomas_stening/runtime-guard/reports",
@@ -252,12 +346,13 @@
       "source_artifact_hashes": {},
       "validator_script_hashes": {
         "dask": "a10d37e116512a47ffd476c5343d60eb6e0e620e4178429a14ff3acd858005b9",
+        "otel": "892cd5b154fc273ba6a1049d3a92ed4392689c5402678f637ea9715df004b3f3",
         "polars": "cd6655ab46ef4c98638497bccfd031344285aee6270035883e42c149b5dc3a1b",
         "ray": "b2f836c208bfe896e92b7d33f620e427fed827ee478d5b38a9604dd0acf97437"
       },
       "verify_report_input_signatures": false
     },
-    "run_id": "33ea7065-538b-4567-8175-f1b68dd1d4ac",
+    "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
     "schema_version": 1,
     "script": "/home/thomas_stening/runtime-guard/scripts/validate_integration_fleet.py",
     "signature": {
@@ -266,18 +361,18 @@
       "mode": "unsigned",
       "signature": "",
       "signed_field": "artifact_sha256",
-      "signed_value": "7ffc3a53ac62d65d4a778c1a80420c71f9a26ec55da1b81730f875777da3cf3d"
+      "signed_value": "e9ea0a72ed54b4f9550d13ba97da9ed1a5265b1ff21126eceb254c2cb1aab5b7"
     },
     "tool": "validate_integration_fleet"
   },
-  "run_id": "33ea7065-538b-4567-8175-f1b68dd1d4ac",
+  "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe",
   "summary": {
-    "components_healthy": 3,
-    "components_total": 3,
-    "components_unhealthy": 0,
-    "overall_healthy": true,
-    "risk_level": "low",
-    "run_id": "33ea7065-538b-4567-8175-f1b68dd1d4ac"
+    "components_healthy": 2,
+    "components_total": 4,
+    "components_unhealthy": 2,
+    "overall_healthy": false,
+    "risk_level": "high",
+    "run_id": "55ea5b7b-32e2-4691-9abb-ad8bf5649afe"
   },
   "tool": "validate_integration_fleet",
   "warnings": []

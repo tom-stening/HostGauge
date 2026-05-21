@@ -5203,6 +5203,36 @@ class TestDaskSchedulerCallbacks:
         assert worker_report["completed_tasks"] == 1
         assert worker_report["healthy_events"] == 1
 
+    def test_scheduler_callback_static_start_handles_hostile_worker_alias_callable_probe(
+        self, monkeypatch
+    ):
+        from runtime_guard import install_dask_scheduler_callbacks
+
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class _WorkerRef:
+            def __init__(self, workerAddress: Any):
+                self.workerAddress = workerAddress
+
+        guard = RuntimeGuard()
+        monkeypatch.setattr(guard, "check_and_log", lambda *, stage="": None)
+
+        reporter = install_dask_scheduler_callbacks(guard)
+        callback_cls = getattr(reporter, "callback_context_class")
+
+        callback_cls.start("task-1", worker=_WorkerRef(_HostileCallableProbe()))
+        callback_cls.finish("task-1", "ok", worker=_WorkerRef(_HostileCallableProbe()))
+
+        worker_report = reporter("unknown-worker")
+        assert worker_report["worker_id"] == "unknown-worker"
+        assert worker_report["task_count"] == 1
+        assert worker_report["completed_tasks"] == 1
+        assert worker_report["healthy_events"] == 1
+
     def test_scheduler_callback_static_start_accepts_nested_worker_alias_payloads(self, monkeypatch):
         from runtime_guard import install_dask_scheduler_callbacks
 
