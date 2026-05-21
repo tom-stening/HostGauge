@@ -3667,21 +3667,33 @@ def attach_ray_guard(
         except Exception:
             return False
 
+    def _ray_wrapped_marker(candidate: Any) -> bool:
+        try:
+            return bool(getattr(candidate, "_runtime_guard_wrapped", False))
+        except Exception:
+            return False
+
+    def _ray_original_marker(candidate: Any) -> Any:
+        try:
+            return getattr(candidate, "_runtime_guard_original", candidate)
+        except Exception:
+            return candidate
+
     get_fn = getattr(module, "get", None)
     if get_fn is None or not _is_callable_ray_attr(get_fn):
         raise RuntimeError("The provided module does not expose callable ray.get.")
 
     # Idempotent attach to avoid nested wrappers and duplicated checks.
-    if getattr(get_fn, "_runtime_guard_wrapped", False):
-        original_get = getattr(get_fn, "_runtime_guard_original", get_fn)
+    if _ray_wrapped_marker(get_fn):
+        original_get = _ray_original_marker(get_fn)
         wait_fn = getattr(module, "wait", None)
         original_wait = wait_fn
-        if _is_callable_ray_attr(wait_fn) and getattr(wait_fn, "_runtime_guard_wrapped", False):
-            original_wait = getattr(wait_fn, "_runtime_guard_original", wait_fn)
+        if _is_callable_ray_attr(wait_fn) and _ray_wrapped_marker(wait_fn):
+            original_wait = _ray_original_marker(wait_fn)
         put_fn = getattr(module, "put", None)
         original_put = put_fn
-        if _is_callable_ray_attr(put_fn) and getattr(put_fn, "_runtime_guard_wrapped", False):
-            original_put = getattr(put_fn, "_runtime_guard_original", put_fn)
+        if _is_callable_ray_attr(put_fn) and _ray_wrapped_marker(put_fn):
+            original_put = _ray_original_marker(put_fn)
 
         def _restore() -> None:
             setattr(module, "get", original_get)
