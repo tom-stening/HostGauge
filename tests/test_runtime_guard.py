@@ -2010,6 +2010,45 @@ class TestPolarsIntegration:
         with pytest.raises(RuntimeError, match="LazyFrame"):
             attach_polars_guard(RuntimeGuard(), module=NoLazyFrame)
 
+    def test_attach_raises_when_collect_callable_probe_raises(self):
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class HostileCollectPolars:
+            class LazyFrame:
+                collect = _HostileCallableProbe()
+
+        with pytest.raises(RuntimeError, match=r"collect is missing or not callable"):
+            attach_polars_guard(RuntimeGuard(), module=HostileCollectPolars)
+
+    def test_attach_ignores_hostile_future_method_callable_probe(self, monkeypatch):
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class FuturePolars:
+            class LazyFrame:
+                def collect(self):
+                    return "collected"
+
+                sink_future = _HostileCallableProbe()
+
+        guard = RuntimeGuard()
+        calls: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": calls.append(stage))
+
+        restore = attach_polars_guard(guard, stage="polars-hostile-future", module=FuturePolars)
+        try:
+            assert FuturePolars.LazyFrame().collect() == "collected"
+            assert calls == ["polars-hostile-future"]
+        finally:
+            restore()
+
     def test_validate_polars_integration_ok_when_wrapped(self, monkeypatch):
         guard = RuntimeGuard()
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": None)

@@ -1998,8 +1998,14 @@ def attach_polars_guard(
     if lazyframe_cls is None:
         raise RuntimeError("The provided module does not expose polars.LazyFrame.")
 
+    def _is_callable_lazyframe_attr(candidate: Any) -> bool:
+        try:
+            return callable(candidate)
+        except Exception:
+            return False
+
     original_collect = getattr(lazyframe_cls, "collect", None)
-    if original_collect is None or not callable(original_collect):
+    if original_collect is None or not _is_callable_lazyframe_attr(original_collect):
         raise RuntimeError("polars.LazyFrame.collect is missing or not callable.")
 
 
@@ -2014,7 +2020,7 @@ def attach_polars_guard(
         if attr.startswith("__"):
             continue
         fn = getattr(lazyframe_cls, attr, None)
-        if not callable(fn):
+        if not _is_callable_lazyframe_attr(fn):
             continue
         if attr in known_methods or "sink" in attr or "collect" in attr:
             dynamic_methods.add(attr)
@@ -2037,14 +2043,14 @@ def attach_polars_guard(
     if getattr(original_collect, "_runtime_guard_wrapped", False):
         original_unwrapped: dict[str, Any] = {}
         for name, fn in original_methods.items():
-            if callable(fn) and getattr(fn, "_runtime_guard_wrapped", False):
+            if _is_callable_lazyframe_attr(fn) and getattr(fn, "_runtime_guard_wrapped", False):
                 original_unwrapped[name] = getattr(fn, "_runtime_guard_original", fn)
             else:
                 original_unwrapped[name] = fn
 
         def _restore() -> None:
             for name, fn in original_unwrapped.items():
-                if callable(fn):
+                if _is_callable_lazyframe_attr(fn):
                     setattr(lazyframe_cls, name, fn)
 
         return _restore
@@ -2314,12 +2320,12 @@ def attach_polars_guard(
         return _guarded
 
     for name, fn in original_methods.items():
-        if callable(fn):
+        if _is_callable_lazyframe_attr(fn):
             setattr(lazyframe_cls, name, _wrap_lazyframe_method(name, fn))
 
     def _restore() -> None:
         for name, fn in original_methods.items():
-            if callable(fn):
+            if _is_callable_lazyframe_attr(fn):
                 setattr(lazyframe_cls, name, fn)
 
     return _restore
