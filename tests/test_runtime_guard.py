@@ -4089,6 +4089,44 @@ class TestOtelMemoryExporter:
         finally:
             restore()
 
+    def test_install_handles_hostile_otel_wrapped_marker_probe(self, monkeypatch):
+        guard = RuntimeGuard()
+        calls: list[str] = []
+
+        class _HostileMarkerCallable:
+            def __call__(self, stage: str = "") -> dict[str, Any]:
+                calls.append(stage)
+                return {"ok": True, "stage": stage}
+
+            def __getattribute__(self, name: str) -> Any:
+                if name == "_runtime_guard_otel_wrapped":
+                    raise RuntimeError("broken otel marker probe")
+                return super().__getattribute__(name)
+
+        class _MockSpan:
+            def set_attribute(self, key: str, val: object) -> None:
+                pass
+
+            def __enter__(self) -> "_MockSpan":
+                return self
+
+            def __exit__(self, *_: object) -> None:
+                pass
+
+        class _MockTracer:
+            def start_as_current_span(self, name: str) -> _MockSpan:
+                return _MockSpan()
+
+        monkeypatch.setattr(guard, "check_and_log", _HostileMarkerCallable())
+
+        restore = install_otel_memory_exporter(guard, tracer=_MockTracer())
+        try:
+            result = guard.check_and_log(stage="hostile-otel-marker")
+            assert result == {"ok": True, "stage": "hostile-otel-marker"}
+            assert calls == ["hostile-otel-marker"]
+        finally:
+            restore()
+
     def test_wrapper_returns_original_result(self, monkeypatch):
         guard = RuntimeGuard()
 

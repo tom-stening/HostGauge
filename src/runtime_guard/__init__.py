@@ -8086,6 +8086,12 @@ def install_otel_memory_exporter(
 
     original_check_and_log = guard.check_and_log
 
+    def _otel_wrapped_marker(candidate: Any) -> bool:
+        try:
+            return bool(getattr(candidate, _OTEL_ATTR, False))
+        except Exception:
+            return False
+
     # Attempt to resolve a tracer.  Fail gracefully if OTEL is not installed.
     _tracer: Any = None
     _otel_available = False
@@ -8140,7 +8146,7 @@ def install_otel_memory_exporter(
             # If OTEL span creation fails, always fall back to original check.
             return original_check_and_log(stage=stage)
 
-    if getattr(original_check_and_log, _OTEL_ATTR, False):
+    if _otel_wrapped_marker(original_check_and_log):
         # Already wrapped — return a no-op restore.
         return lambda: None
 
