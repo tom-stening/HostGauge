@@ -6323,6 +6323,33 @@ class TestRayIntegration:
         finally:
             restore()
 
+    def test_attach_ignores_hostile_wait_attribute_probe(self, monkeypatch):
+        class _HostileRayMeta(type):
+            def __getattribute__(cls, name: str) -> Any:
+                if name == "wait":
+                    raise RuntimeError("broken wait attribute probe")
+                return super().__getattribute__(name)
+
+        class HostileWaitAttrRay(metaclass=_HostileRayMeta):
+            @staticmethod
+            def get(value: int, add: int = 0) -> int:
+                return value + add
+
+            @staticmethod
+            def put(value: int) -> int:
+                return value
+
+        guard = RuntimeGuard()
+        calls: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": calls.append(stage))
+
+        restore = attach_ray_guard(guard, stage="ray-hostile-wait-attr", module=HostileWaitAttrRay)
+        try:
+            assert HostileWaitAttrRay.get(40, add=2) == 42
+            assert calls == ["ray-hostile-wait-attr"]
+        finally:
+            restore()
+
     def test_attach_ignores_hostile_wrapped_marker_probe_on_get(self, monkeypatch):
         class _HostileMarkerCallable:
             def __call__(self, value: int, add: int = 0) -> int:

@@ -3717,18 +3717,24 @@ def attach_ray_guard(
         except Exception:
             return candidate
 
-    get_fn = getattr(module, "get", None)
+    def _safe_ray_attr(obj: Any, name: str) -> Any:
+        try:
+            return getattr(obj, name, None)
+        except Exception:
+            return None
+
+    get_fn = _safe_ray_attr(module, "get")
     if get_fn is None or not _is_callable_ray_attr(get_fn):
         raise RuntimeError("The provided module does not expose callable ray.get.")
 
     # Idempotent attach to avoid nested wrappers and duplicated checks.
     if _ray_wrapped_marker(get_fn):
         original_get = _ray_original_marker(get_fn)
-        wait_fn = getattr(module, "wait", None)
+        wait_fn = _safe_ray_attr(module, "wait")
         original_wait = wait_fn
         if _is_callable_ray_attr(wait_fn) and _ray_wrapped_marker(wait_fn):
             original_wait = _ray_original_marker(wait_fn)
-        put_fn = getattr(module, "put", None)
+        put_fn = _safe_ray_attr(module, "put")
         original_put = put_fn
         if _is_callable_ray_attr(put_fn) and _ray_wrapped_marker(put_fn):
             original_put = _ray_original_marker(put_fn)
@@ -3743,8 +3749,8 @@ def attach_ray_guard(
         return _restore
 
     original_get = get_fn
-    original_wait = getattr(module, "wait", None)
-    original_put = getattr(module, "put", None)
+    original_wait = _safe_ray_attr(module, "wait")
+    original_put = _safe_ray_attr(module, "put")
 
     def _guarded_get(*args: Any, **kwargs: Any) -> Any:
         guard.check_and_log(stage=stage)
