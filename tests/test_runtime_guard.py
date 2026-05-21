@@ -3853,6 +3853,36 @@ class TestPolarsScanBudget:
         finally:
             restore()
 
+    def test_scan_budget_ignores_hostile_budget_original_marker_probe(self, monkeypatch):
+        guard = RuntimeGuard()
+        logged: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": logged.append(stage))
+
+        class _HostileBudgetCallable:
+            def __call__(self, _frame: Any, multiplier: int = 1) -> int:
+                return 21 * multiplier
+
+            def __getattribute__(self, name: str) -> Any:
+                if name == "_runtime_guard_budget_original":
+                    raise RuntimeError("broken budget marker probe")
+                return super().__getattribute__(name)
+
+        class _BudgetMarkerHostilePolars:
+            class LazyFrame:
+                schema = {"a": "Int64", "b": "Int64", "c": "Int64"}
+                collect = _HostileBudgetCallable()
+
+        restore = install_polars_scan_budget(
+            guard,
+            module=_BudgetMarkerHostilePolars,
+            warn_columns=2,
+        )
+        try:
+            assert _BudgetMarkerHostilePolars.LazyFrame().collect(multiplier=2) == 42
+            assert any("polars-budget:columns:3>2" in s for s in logged)
+        finally:
+            restore()
+
 
 # ---------------------------------------------------------------------------
 # M1-C02 — Dask task-graph size guard
