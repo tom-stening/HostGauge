@@ -5022,6 +5022,18 @@ def validate_polars_integration(
         except Exception:
             return False
 
+    def _safe_polars_marker(candidate: Any, marker: str) -> bool:
+        try:
+            return bool(getattr(candidate, marker, False))
+        except Exception:
+            return False
+
+    def _safe_polars_attr(candidate: Any, name: str, default: Any) -> Any:
+        try:
+            return getattr(candidate, name, default)
+        except Exception:
+            return default
+
     try:
         polars_mod = module
         if polars_mod is None:
@@ -5058,17 +5070,19 @@ def validate_polars_integration(
 
         scan_budget_api_available = _is_callable_polars_validation_attr(install_polars_scan_budget)
         explain_plan_available = _is_callable_polars_validation_attr(explain_method)
-        native_callback_supported = bool(
-            getattr(collect_method, "_runtime_guard_native_callback_supported", False)
+        native_callback_supported = _safe_polars_marker(
+            collect_method, "_runtime_guard_native_callback_supported"
         )
-        native_callback_wrapped = bool(
-            getattr(collect_method, "_runtime_guard_native_callback_wrapped", False)
+        native_callback_wrapped = _safe_polars_marker(
+            collect_method, "_runtime_guard_native_callback_wrapped"
         )
-        native_callback_raw = getattr(collect_method, "_runtime_guard_native_callback_kwargs", ())
+        native_callback_raw = _safe_polars_attr(
+            collect_method, "_runtime_guard_native_callback_kwargs", ()
+        )
         if isinstance(native_callback_raw, tuple):
             native_callback_kwargs = [str(x) for x in native_callback_raw]
 
-        methods_wrapped = bool(getattr(collect_method, "_runtime_guard_wrapped", False))
+        methods_wrapped = _safe_polars_marker(collect_method, "_runtime_guard_wrapped")
 
         wrapped_methods: list[str] = []
         for name, fn in {
@@ -5080,7 +5094,7 @@ def validate_polars_integration(
             "sink_ipc": sink_ipc_method,
             "sink_ndjson": sink_ndjson_method,
         }.items():
-            if bool(getattr(fn, "_runtime_guard_wrapped", False)):
+            if _safe_polars_marker(fn, "_runtime_guard_wrapped"):
                 wrapped_methods.append(name)
 
         return {

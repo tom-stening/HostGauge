@@ -2118,6 +2118,36 @@ class TestPolarsIntegration:
         assert result["ok"] is True
         assert result["scan_budget_api_available"] is False
 
+    def test_validate_polars_integration_handles_hostile_wrapped_marker_probe(self):
+        class _HostileCollect:
+            def __call__(self, *_args: Any, **_kwargs: Any) -> str:
+                return "ok"
+
+            def __getattribute__(self, name: str) -> Any:
+                if name.startswith("_runtime_guard_"):
+                    raise RuntimeError("broken polars marker probe")
+                return super().__getattribute__(name)
+
+        class HostileMarkerPolars:
+            class LazyFrame:
+                collect = _HostileCollect()
+
+                def fetch(self, rows: int = 1) -> int:
+                    return rows
+
+                def collect_async(self) -> str:
+                    return "future"
+
+                def sink_parquet(self, *_args: Any, **_kwargs: Any) -> None:
+                    return None
+
+        guard = RuntimeGuard()
+        result = validate_polars_integration(guard, module=HostileMarkerPolars)
+
+        assert result["ok"] is True
+        assert result["polars_available"] is True
+        assert result["methods_wrapped"] is False
+
     def test_install_polars_scan_budget_ignores_hostile_callable_probe(self, monkeypatch):
         class _HostileCallableProbe:
             def __getattribute__(self, name: str) -> Any:
