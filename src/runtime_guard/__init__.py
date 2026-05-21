@@ -3631,8 +3631,14 @@ def attach_ray_guard(
                 "Ray is not installed. Install ray or pass module=<ray module>."
             ) from exc
 
+    def _is_callable_ray_attr(candidate: Any) -> bool:
+        try:
+            return callable(candidate)
+        except Exception:
+            return False
+
     get_fn = getattr(module, "get", None)
-    if get_fn is None or not callable(get_fn):
+    if get_fn is None or not _is_callable_ray_attr(get_fn):
         raise RuntimeError("The provided module does not expose callable ray.get.")
 
     # Idempotent attach to avoid nested wrappers and duplicated checks.
@@ -3640,18 +3646,18 @@ def attach_ray_guard(
         original_get = getattr(get_fn, "_runtime_guard_original", get_fn)
         wait_fn = getattr(module, "wait", None)
         original_wait = wait_fn
-        if callable(wait_fn) and getattr(wait_fn, "_runtime_guard_wrapped", False):
+        if _is_callable_ray_attr(wait_fn) and getattr(wait_fn, "_runtime_guard_wrapped", False):
             original_wait = getattr(wait_fn, "_runtime_guard_original", wait_fn)
         put_fn = getattr(module, "put", None)
         original_put = put_fn
-        if callable(put_fn) and getattr(put_fn, "_runtime_guard_wrapped", False):
+        if _is_callable_ray_attr(put_fn) and getattr(put_fn, "_runtime_guard_wrapped", False):
             original_put = getattr(put_fn, "_runtime_guard_original", put_fn)
 
         def _restore() -> None:
             setattr(module, "get", original_get)
-            if callable(original_wait):
+            if _is_callable_ray_attr(original_wait):
                 setattr(module, "wait", original_wait)
-            if callable(original_put):
+            if _is_callable_ray_attr(original_put):
                 setattr(module, "put", original_put)
 
         return _restore
@@ -3668,7 +3674,7 @@ def attach_ray_guard(
     setattr(_guarded_get, "_runtime_guard_original", original_get)
     setattr(module, "get", _guarded_get)
 
-    if callable(original_wait):
+    if _is_callable_ray_attr(original_wait):
 
         def _guarded_wait(*args: Any, **kwargs: Any) -> Any:
             guard.check_and_log(stage=stage)
@@ -3678,7 +3684,7 @@ def attach_ray_guard(
         setattr(_guarded_wait, "_runtime_guard_original", original_wait)
         setattr(module, "wait", _guarded_wait)
 
-    if callable(original_put):
+    if _is_callable_ray_attr(original_put):
 
         def _guarded_put(*args: Any, **kwargs: Any) -> Any:
             guard.check_and_log(stage=stage)
@@ -3690,9 +3696,9 @@ def attach_ray_guard(
 
     def _restore() -> None:
         setattr(module, "get", original_get)
-        if callable(original_wait):
+        if _is_callable_ray_attr(original_wait):
             setattr(module, "wait", original_wait)
-        if callable(original_put):
+        if _is_callable_ray_attr(original_put):
             setattr(module, "put", original_put)
 
     return _restore

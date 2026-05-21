@@ -5673,6 +5673,46 @@ class TestRayIntegration:
         with pytest.raises(RuntimeError, match=r"ray\.get"):
             attach_ray_guard(RuntimeGuard(), module=NoGet)
 
+    def test_attach_raises_when_get_callable_probe_raises(self):
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class HostileGet:
+            get = _HostileCallableProbe()
+
+        with pytest.raises(RuntimeError, match=r"ray\.get"):
+            attach_ray_guard(RuntimeGuard(), module=HostileGet)
+
+    def test_attach_ignores_hostile_wait_put_callable_probes(self, monkeypatch):
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class HostileWaitPut:
+            @staticmethod
+            def get(value: int, add: int = 0) -> int:
+                return value + add
+
+            wait = _HostileCallableProbe()
+            put = _HostileCallableProbe()
+
+        guard = RuntimeGuard()
+        calls: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": calls.append(stage))
+
+        restore = attach_ray_guard(guard, stage="ray-get", module=HostileWaitPut)
+        try:
+            result = HostileWaitPut.get(40, add=2)
+            assert result == 42
+            assert calls == ["ray-get"]
+        finally:
+            restore()
+
     def test_validate_ray_integration_ok_when_wrapped(self, monkeypatch):
         guard = RuntimeGuard()
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": None)
