@@ -7908,6 +7908,12 @@ def install_dask_task_graph_guard(
     if compute_fn is None or not callable(compute_fn):
         raise RuntimeError("The provided module does not expose callable dask.compute.")
 
+    def _is_callable_tgraph_attr(candidate: Any) -> bool:
+        try:
+            return callable(candidate)
+        except Exception:
+            return False
+
     base_mod = getattr(module, "base", None)
     original_compute = compute_fn
     original_base_compute = getattr(base_mod, "compute", None) if base_mod is not None else None
@@ -7921,7 +7927,7 @@ def install_dask_task_graph_guard(
         total = 0
         for obj in args:
             graph_fn = getattr(obj, "__dask_graph__", None)
-            if callable(graph_fn):
+            if _is_callable_tgraph_attr(graph_fn):
                 try:
                     g = graph_fn()
                     total += len(g) if g is not None else 0
@@ -7951,7 +7957,7 @@ def install_dask_task_graph_guard(
     setattr(_guarded_compute, "_runtime_guard_tgraph_original", original_compute)
     setattr(module, "compute", _guarded_compute)
 
-    if base_mod is not None and callable(original_base_compute):
+    if base_mod is not None and _is_callable_tgraph_attr(original_base_compute):
 
         def _guarded_base_compute(*args: Any, **kwargs: Any) -> Any:
             _check_graph(*args, label="dask-base-compute")
@@ -7961,7 +7967,7 @@ def install_dask_task_graph_guard(
         setattr(_guarded_base_compute, "_runtime_guard_tgraph_original", original_base_compute)
         setattr(base_mod, "compute", _guarded_base_compute)
 
-    if base_mod is not None and callable(original_base_persist):
+    if base_mod is not None and _is_callable_tgraph_attr(original_base_persist):
 
         def _guarded_base_persist(*args: Any, **kwargs: Any) -> Any:
             _check_graph(*args, label="dask-base-persist")
@@ -7973,9 +7979,9 @@ def install_dask_task_graph_guard(
 
     def _restore() -> None:
         setattr(module, "compute", original_compute)
-        if base_mod is not None and callable(original_base_compute):
+        if base_mod is not None and _is_callable_tgraph_attr(original_base_compute):
             setattr(base_mod, "compute", original_base_compute)
-        if base_mod is not None and callable(original_base_persist):
+        if base_mod is not None and _is_callable_tgraph_attr(original_base_persist):
             setattr(base_mod, "persist", original_base_persist)
 
     return _restore

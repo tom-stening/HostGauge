@@ -3813,6 +3813,36 @@ class TestDaskTaskGraphGuard:
         finally:
             restore()
 
+    def test_install_dask_task_graph_guard_ignores_hostile_persist_callable_probe(self, monkeypatch):
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class DaskWithHostilePersist:
+            @staticmethod
+            def compute(*args: object, **kwargs: object) -> tuple[object, ...]:
+                return args
+
+            persist = _HostileCallableProbe()
+
+        guard = RuntimeGuard()
+        logged: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": logged.append(stage))
+
+        restore = install_dask_task_graph_guard(
+            guard,
+            module=DaskWithHostilePersist,
+            warn_tasks=1,
+        )
+        try:
+            assert DaskWithHostilePersist.compute(42) == (42,)
+            assert logged == []
+            assert isinstance(DaskWithHostilePersist.persist, _HostileCallableProbe)
+        finally:
+            restore()
+
     def test_restore_removes_guard(self):
         guard = RuntimeGuard()
         original = self._DummyDask.compute
