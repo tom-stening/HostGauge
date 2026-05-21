@@ -3293,6 +3293,32 @@ class TestDaskIntegration:
         finally:
             restore()
 
+    def test_attach_ignores_hostile_future_method_attribute_probe(self, monkeypatch):
+        class _HostileDaskMeta(type):
+            def __getattribute__(cls, name: str) -> Any:
+                if name == "submit":
+                    raise RuntimeError("broken future attribute probe")
+                return super().__getattribute__(name)
+
+            def __dir__(cls) -> list[str]:
+                return sorted(list(set(super().__dir__()) | {"submit"}))
+
+        class FutureAttrDask(metaclass=_HostileDaskMeta):
+            @staticmethod
+            def compute(value: int, add: int = 0) -> int:
+                return value + add
+
+        guard = RuntimeGuard()
+        calls: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": calls.append(stage))
+
+        restore = attach_dask_guard(guard, stage="dask-hostile-future-attr", module=FutureAttrDask)
+        try:
+            assert FutureAttrDask.compute(40, add=2) == 42
+            assert calls == ["dask-hostile-future-attr"]
+        finally:
+            restore()
+
     def test_attach_ignores_hostile_wrapped_marker_probe_on_compute(self, monkeypatch):
         class _HostileCompute:
             def __call__(self, value: int, add: int = 0) -> int:

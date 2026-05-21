@@ -2410,7 +2410,13 @@ def attach_dask_guard(
         except Exception:
             return candidate
 
-    compute_fn = getattr(module, "compute", None)
+    def _safe_dask_attr(obj: Any, name: str) -> Any:
+        try:
+            return getattr(obj, name, None)
+        except Exception:
+            return None
+
+    compute_fn = _safe_dask_attr(module, "compute")
     if compute_fn is None or not _is_callable_dask_attr(compute_fn):
         raise RuntimeError("The provided module does not expose callable dask.compute.")
 
@@ -2419,17 +2425,17 @@ def attach_dask_guard(
     for attr in dir(module):
         if attr.startswith("__") or attr in ("compute", "persist"):
             continue
-        fn = getattr(module, attr, None)
+        fn = _safe_dask_attr(module, attr)
         if _is_callable_dask_attr(fn) and ("compute" in attr or "submit" in attr):
             extra_methods.append(attr)
 
-    base_mod = getattr(module, "base", None)
-    base_compute_fn = getattr(base_mod, "compute", None) if base_mod is not None else None
-    base_persist_fn = getattr(base_mod, "persist", None) if base_mod is not None else None
+    base_mod = _safe_dask_attr(module, "base")
+    base_compute_fn = _safe_dask_attr(base_mod, "compute") if base_mod is not None else None
+    base_persist_fn = _safe_dask_attr(base_mod, "persist") if base_mod is not None else None
     # Idempotent attach to avoid nested wrappers and duplicated checks.
     if _dask_wrapped_marker(compute_fn):
         original_compute = _dask_original_marker(compute_fn)
-        persist_fn = getattr(module, "persist", None)
+        persist_fn = _safe_dask_attr(module, "persist")
         original_persist = persist_fn
         if _is_callable_dask_attr(persist_fn) and _dask_wrapped_marker(persist_fn):
             original_persist = _dask_original_marker(persist_fn)
@@ -2444,7 +2450,7 @@ def attach_dask_guard(
 
         original_extra_methods = {}
         for name in extra_methods:
-            method = getattr(module, name, None)
+            method = _safe_dask_attr(module, name)
             if _is_callable_dask_attr(method) and _dask_wrapped_marker(method):
                 method = _dask_original_marker(method)
             if _is_callable_dask_attr(method):
@@ -2464,7 +2470,7 @@ def attach_dask_guard(
         return _restore
 
     original_compute = compute_fn
-    original_persist = getattr(module, "persist", None)
+    original_persist = _safe_dask_attr(module, "persist")
     original_base_compute = base_compute_fn
     original_base_persist = base_persist_fn
 
