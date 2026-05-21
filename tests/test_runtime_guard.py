@@ -2048,6 +2048,32 @@ class TestPolarsIntegration:
         finally:
             restore()
 
+    def test_attach_ignores_hostile_future_method_attribute_probe(self, monkeypatch):
+        class _HostileLazyFrameMeta(type):
+            def __getattribute__(cls, name: str) -> Any:
+                if name == "sink_future":
+                    raise RuntimeError("broken future attribute probe")
+                return super().__getattribute__(name)
+
+            def __dir__(cls) -> list[str]:
+                return sorted(list(set(super().__dir__()) | {"sink_future"}))
+
+        class FuturePolars:
+            class LazyFrame(metaclass=_HostileLazyFrameMeta):
+                def collect(self):
+                    return "collected"
+
+        guard = RuntimeGuard()
+        calls: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": calls.append(stage))
+
+        restore = attach_polars_guard(guard, stage="polars-hostile-future-attr", module=FuturePolars)
+        try:
+            assert FuturePolars.LazyFrame().collect() == "collected"
+            assert calls == ["polars-hostile-future-attr"]
+        finally:
+            restore()
+
     def test_attach_ignores_hostile_wrapped_marker_probe_on_collect(self, monkeypatch):
         class _HostileCollect:
             def __call__(self, _lazyframe: Any, multiplier: int = 1) -> int:

@@ -2022,7 +2022,13 @@ def attach_polars_guard(
         except Exception:
             return candidate
 
-    original_collect = getattr(lazyframe_cls, "collect", None)
+    def _safe_lazyframe_attr(name: str) -> Any:
+        try:
+            return getattr(lazyframe_cls, name, None)
+        except Exception:
+            return None
+
+    original_collect = _safe_lazyframe_attr("collect")
     if original_collect is None or not _is_callable_lazyframe_attr(original_collect):
         raise RuntimeError("polars.LazyFrame.collect is missing or not callable.")
 
@@ -2037,7 +2043,7 @@ def attach_polars_guard(
     for attr in dir(lazyframe_cls):
         if attr.startswith("__"):
             continue
-        fn = getattr(lazyframe_cls, attr, None)
+        fn = _safe_lazyframe_attr(attr)
         if not _is_callable_lazyframe_attr(fn):
             continue
         if attr in known_methods or "sink" in attr or "collect" in attr:
@@ -2054,7 +2060,7 @@ def attach_polars_guard(
             continue
     candidate_methods = sorted(dynamic_methods)
     original_methods: dict[str, Any] = {
-        name: getattr(lazyframe_cls, name, None) for name in candidate_methods
+        name: _safe_lazyframe_attr(name) for name in candidate_methods
     }
 
     # Idempotent attach to avoid nested wrappers and duplicated checks.
