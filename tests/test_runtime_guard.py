@@ -2082,6 +2082,43 @@ class TestPolarsIntegration:
         # polars_available is True because the module is provided, but LazyFrame is missing
         assert result["polars_available"] is True
 
+    def test_validate_polars_integration_handles_hostile_explain_callable_probe(self):
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        class ExplainHostilePolars:
+            class LazyFrame:
+                def collect(self):
+                    return "ok"
+
+                explain = _HostileCallableProbe()
+
+        guard = RuntimeGuard()
+        result = validate_polars_integration(guard, module=ExplainHostilePolars)
+
+        assert result["ok"] is True
+        assert result["explain_plan_available"] is False
+
+    def test_validate_polars_integration_handles_hostile_scan_budget_callable_probe(
+        self, monkeypatch
+    ):
+        class _HostileCallableProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__call__":
+                    raise RuntimeError("broken callable probe")
+                return super().__getattribute__(name)
+
+        guard = RuntimeGuard()
+        monkeypatch.setattr("runtime_guard.install_polars_scan_budget", _HostileCallableProbe())
+
+        result = validate_polars_integration(guard, module=self._DummyPolars)
+
+        assert result["ok"] is True
+        assert result["scan_budget_api_available"] is False
+
     def test_collect_polars_integration_evidence_with_hooks_installed(self, monkeypatch):
         guard = RuntimeGuard()
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": None)

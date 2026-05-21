@@ -4956,6 +4956,12 @@ def validate_polars_integration(
     native_callback_wrapped = False
     native_callback_kwargs: list[str] = []
 
+    def _is_callable_polars_validation_attr(candidate: Any) -> bool:
+        try:
+            return callable(candidate)
+        except Exception:
+            return False
+
     try:
         polars_mod = module
         if polars_mod is None:
@@ -4990,8 +4996,8 @@ def validate_polars_integration(
         sink_ndjson_method = getattr(lazyframe_cls, "sink_ndjson", None)
         explain_method = getattr(lazyframe_cls, "explain", None)
 
-        scan_budget_api_available = callable(install_polars_scan_budget)
-        explain_plan_available = callable(explain_method)
+        scan_budget_api_available = _is_callable_polars_validation_attr(install_polars_scan_budget)
+        explain_plan_available = _is_callable_polars_validation_attr(explain_method)
         native_callback_supported = bool(
             getattr(collect_method, "_runtime_guard_native_callback_supported", False)
         )
