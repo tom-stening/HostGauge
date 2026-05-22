@@ -102,3 +102,46 @@ def test_normalize_records_strict_rejects_non_string_team() -> None:
         assert "team/name must be a string" in str(exc)
     else:
         assert False, "Expected ValueError for non-string team"
+
+
+def test_main_returns_two_when_input_file_missing(tmp_path, monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    class _Args:
+        input = str(tmp_path / "missing.json")
+        output = None
+        strict = False
+        success_stage = "production"
+
+    monkeypatch.setattr(module.argparse.ArgumentParser, "parse_args", lambda self: _Args())
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 2
+    assert "error: adoption scorecard I/O failed:" in captured.err
+
+
+def test_main_returns_one_when_scorecard_build_raises(tmp_path, monkeypatch, capsys) -> None:
+    module = _load_module()
+    input_path = tmp_path / "records.json"
+    input_path.write_text("[]\n", encoding="utf-8")
+
+    class _Args:
+        input = str(input_path)
+        output = None
+        strict = False
+        success_stage = "production"
+
+    monkeypatch.setattr(module.argparse.ArgumentParser, "parse_args", lambda self: _Args())
+    monkeypatch.setattr(
+        module,
+        "build_adoption_scorecard",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("scorecard boom")),
+    )
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 1
+    assert "error: adoption scorecard failed: scorecard boom" in captured.err

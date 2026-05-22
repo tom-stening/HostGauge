@@ -128,49 +128,56 @@ def _validate_cli_configuration(args: argparse.Namespace) -> list[str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build runtime-guard adoption scorecard")
-    parser.add_argument("--input", required=True, help="Path to JSON array of team records")
-    parser.add_argument("--output", help="Optional path to write scorecard JSON")
-    parser.add_argument(
-        "--strict",
-        action="store_true",
-        help="Fail on malformed records (missing team/name or invalid evidence type)",
-    )
-    parser.add_argument(
-        "--success-stage",
-        default="production",
-        help="Stage counted as adopted (default: production)",
-    )
-    args = parser.parse_args()
-
-    config_errors = _validate_cli_configuration(args)
-    if config_errors:
-        for row in config_errors:
-            print(f"error: {row}", file=sys.stderr)
-        return 2
-
     try:
-        records = _load_records(Path(args.input))
-        records, warnings = _normalize_records(records, strict=args.strict)
-    except ValueError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        parser = argparse.ArgumentParser(description="Build runtime-guard adoption scorecard")
+        parser.add_argument("--input", required=True, help="Path to JSON array of team records")
+        parser.add_argument("--output", help="Optional path to write scorecard JSON")
+        parser.add_argument(
+            "--strict",
+            action="store_true",
+            help="Fail on malformed records (missing team/name or invalid evidence type)",
+        )
+        parser.add_argument(
+            "--success-stage",
+            default="production",
+            help="Stage counted as adopted (default: production)",
+        )
+        args = parser.parse_args()
+
+        config_errors = _validate_cli_configuration(args)
+        if config_errors:
+            for row in config_errors:
+                print(f"error: {row}", file=sys.stderr)
+            return 2
+
+        try:
+            records = _load_records(Path(args.input))
+            records, warnings = _normalize_records(records, strict=args.strict)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+
+        if warnings:
+            for msg in warnings:
+                print(f"warning: {msg}", file=sys.stderr)
+
+        scorecard = build_adoption_scorecard(records, success_stage=args.success_stage)
+        scorecard["input_records"] = len(records)
+        scorecard["validation_warnings"] = list(warnings)
+        rendered = json.dumps(scorecard, indent=2, sort_keys=True)
+
+        if args.output:
+            Path(args.output).write_text(rendered + "\n", encoding="utf-8")
+        else:
+            print(rendered)
+
+        return 0
+    except OSError as exc:
+        print(f"error: adoption scorecard I/O failed: {exc}", file=sys.stderr)
         return 2
-
-    if warnings:
-        for msg in warnings:
-            print(f"warning: {msg}", file=sys.stderr)
-
-    scorecard = build_adoption_scorecard(records, success_stage=args.success_stage)
-    scorecard["input_records"] = len(records)
-    scorecard["validation_warnings"] = list(warnings)
-    rendered = json.dumps(scorecard, indent=2, sort_keys=True)
-
-    if args.output:
-        Path(args.output).write_text(rendered + "\n", encoding="utf-8")
-    else:
-        print(rendered)
-
-    return 0
+    except Exception as exc:
+        print(f"error: adoption scorecard failed: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":
