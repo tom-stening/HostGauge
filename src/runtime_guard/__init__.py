@@ -435,6 +435,12 @@ class _GuardPhaseContext:
         except Exception:
             return False
 
+    def _safe_phase_check_and_log(self, stage: str) -> None:
+        try:
+            self._guard.check_and_log(stage=stage)
+        except Exception:
+            return
+
     def __enter__(self) -> "_GuardPhaseContext":
         # Create a child span for the phase (advanced span-linking C08)
         if self._emit_phase_traces:
@@ -447,7 +453,7 @@ class _GuardPhaseContext:
                 module=self._trace_module,
             )
         if self._check_on_enter:
-            self._guard.check_and_log(stage=f"{self._stage}:enter")
+            self._safe_phase_check_and_log(stage=f"{self._stage}:enter")
         return self
 
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> bool:
@@ -461,7 +467,7 @@ class _GuardPhaseContext:
                 attributes=attrs,
             )
         if self._check_on_exit:
-            self._guard.check_and_log(stage=f"{self._stage}:exit")
+            self._safe_phase_check_and_log(stage=f"{self._stage}:exit")
         
         # Close the phase span with final memory snapshot (C08 advanced linking)
         if self._emit_phase_traces:
@@ -480,7 +486,7 @@ class _GuardPhaseContext:
                 module=self._trace_module,
             )
         if self._check_on_enter:
-            self._guard.check_and_log(stage=f"{self._stage}:enter")
+            self._safe_phase_check_and_log(stage=f"{self._stage}:enter")
         return self
 
     async def __aexit__(self, exc_type: Any, exc: Any, tb: Any) -> bool:
@@ -494,7 +500,7 @@ class _GuardPhaseContext:
                 attributes=attrs,
             )
         if self._check_on_exit:
-            self._guard.check_and_log(stage=f"{self._stage}:exit")
+            self._safe_phase_check_and_log(stage=f"{self._stage}:exit")
         
         # Close the phase span with final memory snapshot (C08 advanced linking)
         if self._emit_phase_traces:

@@ -8795,6 +8795,31 @@ class TestPhaseContextManager:
         asyncio.run(_run())
         assert calls == ["async-stage:enter", "async-stage:exit"]
 
+    def test_sync_phase_ignores_raising_check_and_log(self, monkeypatch):
+        guard = RuntimeGuard()
+
+        def _raise_check_and_log(stage: str = "") -> None:
+            raise RuntimeError(f"broken check_and_log:{stage}")
+
+        monkeypatch.setattr(guard, "check_and_log", _raise_check_and_log)
+
+        with guard.phase("sync-fail-open"):
+            pass
+
+    def test_async_phase_ignores_raising_check_and_log(self, monkeypatch):
+        guard = RuntimeGuard()
+
+        def _raise_check_and_log(stage: str = "") -> None:
+            raise RuntimeError(f"broken check_and_log:{stage}")
+
+        monkeypatch.setattr(guard, "check_and_log", _raise_check_and_log)
+
+        async def _run() -> None:
+            async with guard.phase("async-fail-open"):
+                return None
+
+        asyncio.run(_run())
+
     def test_phase_emits_otel_lifecycle_events(self, monkeypatch):
         guard = RuntimeGuard()
 
