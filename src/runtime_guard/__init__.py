@@ -6231,7 +6231,10 @@ def attach_signal_recovery(
 
     def _restore() -> None:
         for sig, prev in previous_handlers.items():
-            signal_func(sig, prev)
+            try:
+                signal_func(sig, prev)
+            except Exception:
+                pass
 
     return _restore
 

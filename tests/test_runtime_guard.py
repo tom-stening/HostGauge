@@ -9412,6 +9412,30 @@ class TestSignalRecovery:
 
         assert calls == [f"prev:{sigmod.SIGINT}"]
 
+    def test_restore_ignores_raising_signal_restore_and_continues(self):
+        guard = RuntimeGuard()
+        calls: list[tuple[int, object]] = []
+
+        class _RestoreFailSignalModule(self._DummySignalModule):
+            def signal(self, signum: int, handler: object) -> object:
+                calls.append((signum, handler))
+                if handler is self.SIG_DFL and signum == self.SIGINT:
+                    raise RuntimeError("broken restore")
+                return super().signal(signum, handler)
+
+        sigmod = _RestoreFailSignalModule()
+        restore = attach_signal_recovery(
+            guard,
+            module=sigmod,
+            signals_to_handle=[sigmod.SIGINT, sigmod.SIGTERM],
+        )
+
+        restore()
+
+        assert sigmod.handlers[sigmod.SIGTERM] is sigmod.SIG_DFL
+        assert any(signum == sigmod.SIGINT and handler is sigmod.SIG_DFL for signum, handler in calls)
+        assert any(signum == sigmod.SIGTERM and handler is sigmod.SIG_DFL for signum, handler in calls)
+
     def test_attach_signal_recovery_rejects_hostile_signal_callable_probe(self):
         guard = RuntimeGuard()
 
