@@ -2386,3 +2386,19 @@ def test_main_returns_2_when_repo_root_resolution_fails(
     assert result_code == 2
     assert payload.get("ok") is False
     assert any("lineage verification I/O failed: bad path" in row for row in payload.get("errors", []))
+
+
+def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) -> None:
+    module = _load_module()
+    monkeypatch.setattr(
+        module,
+        "_build_parser",
+        lambda: (_ for _ in ()).throw(OSError("bad parser")),
+    )
+
+    result_code = module.main()
+    output = capsys.readouterr().out
+
+    assert result_code == 2
+    assert "FAIL" in output
+    assert "lineage verification I/O failed: bad parser" in output

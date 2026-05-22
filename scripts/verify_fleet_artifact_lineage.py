@@ -1033,27 +1033,28 @@ def _build_result(
 
 
 def main() -> int:
-    args = _build_parser().parse_args()
-
-    configuration_errors = _validate_cli_configuration(args)
-    if configuration_errors:
-        result = {
-            "ok": False,
-            "errors": configuration_errors,
-            "run_id": "",
-            "run_ids": {},
-            "artifacts": {},
-            "runtime_expected_source_hashes": {},
-        }
-        if args.json:
-            print(json.dumps(result, indent=2, sort_keys=True))
-        else:
-            print("FAIL")
-            for row in configuration_errors:
-                print(f"- {row}")
-        return 1
-
+    args: argparse.Namespace | None = None
     try:
+        args = _build_parser().parse_args()
+
+        configuration_errors = _validate_cli_configuration(args)
+        if configuration_errors:
+            result = {
+                "ok": False,
+                "errors": configuration_errors,
+                "run_id": "",
+                "run_ids": {},
+                "artifacts": {},
+                "runtime_expected_source_hashes": {},
+            }
+            if args.json:
+                print(json.dumps(result, indent=2, sort_keys=True))
+            else:
+                print("FAIL")
+                for row in configuration_errors:
+                    print(f"- {row}")
+            return 1
+
         repo_root = Path(__file__).resolve().parent.parent
         enforcement_path = Path(args.enforcement_report)
         if not enforcement_path.is_absolute():
@@ -1096,7 +1097,8 @@ def main() -> int:
 
         return 0 if ok else 1
     except OSError as exc:
-        if args.json:
+        json_mode = bool(getattr(args, "json", False))
+        if json_mode:
             print(
                 json.dumps(
                     {
@@ -1116,7 +1118,8 @@ def main() -> int:
             print(f"- lineage verification I/O failed: {exc}")
         return 2
     except Exception as exc:
-        if args.json:
+        json_mode = bool(getattr(args, "json", False))
+        if json_mode:
             print(
                 json.dumps(
                     {
