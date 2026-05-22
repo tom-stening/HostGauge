@@ -62,37 +62,43 @@ def _validate_cli_configuration(args: argparse.Namespace) -> list[str]:
 
 
 def main() -> int:
-    args = _parse_args()
+    try:
+        args = _parse_args()
 
-    config_errors = _validate_cli_configuration(args)
-    if config_errors:
-        for row in config_errors:
-            print(f"error: {row}", file=sys.stderr)
-        return 2
+        config_errors = _validate_cli_configuration(args)
+        if config_errors:
+            for row in config_errors:
+                print(f"error: {row}", file=sys.stderr)
+            return 2
 
-    repo_path = Path(args.repo_path).expanduser().resolve()
-    if not repo_path.is_dir():
-        raise SystemExit(f"error: repo path does not exist: {repo_path}")
+        repo_path = Path(args.repo_path).expanduser().resolve()
+        if not repo_path.is_dir():
+            print(f"error: repo path does not exist: {repo_path}", file=sys.stderr)
+            return 2
 
-    out_path = repo_path / "sitecustomize.py"
-    if out_path.exists() and not args.force:
-        raise SystemExit(f"error: {out_path} already exists (use --force to overwrite)")
+        out_path = repo_path / "sitecustomize.py"
+        if out_path.exists() and not args.force:
+            print(f"error: {out_path} already exists (use --force to overwrite)", file=sys.stderr)
+            return 2
 
-    content = make_sitecustomize_content(
-        repo_name=repo_path.name,
-        stage=args.stage,
-        interval_s=args.interval_s,
-        cooldown_s=args.cooldown_s,
-        env_prefix=args.env_prefix,
-    )
-    out_path.write_text(content, encoding="utf-8")
+        content = make_sitecustomize_content(
+            repo_name=repo_path.name,
+            stage=args.stage,
+            interval_s=args.interval_s,
+            cooldown_s=args.cooldown_s,
+            env_prefix=args.env_prefix,
+        )
+        out_path.write_text(content, encoding="utf-8")
 
-    print(f"wrote: {out_path}")
-    print("next steps:")
-    print(f"  1) cd {repo_path}")
-    print("  2) ensure runtime_guard is installed in the active environment")
-    print(f"  3) optional disable toggle: export {args.env_prefix}_AUTOSTART=0")
-    return 0
+        print(f"wrote: {out_path}")
+        print("next steps:")
+        print(f"  1) cd {repo_path}")
+        print("  2) ensure runtime_guard is installed in the active environment")
+        print(f"  3) optional disable toggle: export {args.env_prefix}_AUTOSTART=0")
+        return 0
+    except Exception as exc:
+        print(f"error: repo autostart seeding failed: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

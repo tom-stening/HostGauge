@@ -77,3 +77,50 @@ def test_validate_cli_configuration_accepts_valid_values() -> None:
         force = True
 
     assert module._validate_cli_configuration(_Args()) == []
+
+
+def test_main_returns_2_when_repo_path_does_not_exist(monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    class _Args:
+        repo_path = "/tmp/does-not-exist"
+        stage = "repo-autostart"
+        interval_s = 30.0
+        cooldown_s = 30.0
+        env_prefix = "RUNTIME_GUARD"
+        force = False
+
+    monkeypatch.setattr(module, "_parse_args", lambda: _Args())
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 2
+    assert "error: repo path does not exist" in captured.err
+
+
+def test_main_returns_1_when_content_generation_raises(monkeypatch, tmp_path, capsys) -> None:
+    module = _load_module()
+
+    class _Args:
+        repo_path = str(tmp_path)
+        stage = "repo-autostart"
+        interval_s = 30.0
+        cooldown_s = 30.0
+        env_prefix = "RUNTIME_GUARD"
+        force = True
+
+    monkeypatch.setattr(module, "_parse_args", lambda: _Args())
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(
+        module,
+        "make_sitecustomize_content",
+        lambda **_kwargs: (_ for _ in ()).throw(RuntimeError("content boom")),
+    )
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 1
+    assert "error: repo autostart seeding failed: content boom" in captured.err
