@@ -82,3 +82,38 @@ def test_validate_cli_configuration_accepts_valid_values() -> None:
         once = True
 
     assert module._validate_cli_configuration(_Args()) == []
+
+
+def test_main_once_active_ignores_raising_check_and_log(monkeypatch) -> None:
+    module = _load_module()
+
+    class _Args:
+        repo_path = "/tmp/repo"
+        stage = "repo-background"
+        interval_active = 15.0
+        interval_idle = 60.0
+        cooldown_s = 30.0
+        log_tag = ""
+        once = True
+
+    class _GuardRaises:
+        def __init__(self) -> None:
+            self.calls: list[str] = []
+
+        def check_and_log(self, stage: str = "") -> None:
+            self.calls.append(stage)
+            raise RuntimeError("broken check_and_log")
+
+    guard = _GuardRaises()
+
+    monkeypatch.setattr(module, "_STOP", False)
+    monkeypatch.setattr(module, "_parse_args", lambda: _Args())
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(module.os.path, "isdir", lambda _path: True)
+    monkeypatch.setattr(module, "_is_linux_proc_available", lambda: True)
+    monkeypatch.setattr(module.signal, "signal", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(module, "repo_has_activity", lambda _repo: True)
+    monkeypatch.setattr(module, "RuntimeGuard", lambda **_kwargs: guard)
+
+    assert module.main() == 0
+    assert guard.calls == ["repo-background"]

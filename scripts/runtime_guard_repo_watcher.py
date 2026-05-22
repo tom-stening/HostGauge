@@ -139,7 +139,10 @@ def main() -> int:
     while not _STOP:
         active = repo_has_activity(repo)
         if active:
-            guard.check_and_log(stage=args.stage)
+            try:
+                guard.check_and_log(stage=args.stage)
+            except Exception:
+                pass
             if args.once:
                 return 0
             time.sleep(max(1.0, args.interval_active))
