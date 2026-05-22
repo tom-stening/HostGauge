@@ -327,7 +327,11 @@ def main() -> int:
         print("error: --dry-run flag must be boolean", file=sys.stderr)
         return 2
 
-    root = Path(args.root).expanduser().resolve()
+    try:
+        root = Path(args.root).expanduser().resolve()
+    except OSError as exc:
+        print(f"error: enforcement I/O failed: {exc}", file=sys.stderr)
+        return 2
     if not root.is_dir():
         raise SystemExit(f"error: root path does not exist: {root}")
 
@@ -414,6 +418,9 @@ def main() -> int:
         print(json.dumps(payload["summary"], indent=2, sort_keys=True))
         print(f"report: {report_path}")
         return 0
+    except OSError as exc:
+        print(f"error: enforcement I/O failed: {exc}", file=sys.stderr)
+        return 2
     except Exception as exc:
         print(f"error: enforcement failed: {exc}", file=sys.stderr)
         return 1

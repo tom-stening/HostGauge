@@ -386,3 +386,31 @@ def test_main_returns_1_when_enforce_sitecustomize_raises(
     captured = capsys.readouterr()
     assert code == 1
     assert "error: enforcement failed" in captured.err
+
+
+def test_main_returns_2_when_root_resolution_fails(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    module = _load_module()
+
+    class _Args:
+        root = str(tmp_path)
+        report_path = str(tmp_path / "report.json")
+        stage = "repo-autostart"
+        interval_s = 30.0
+        cooldown_s = 30.0
+        env_prefix = "RUNTIME_GUARD"
+        posture = "wsl_dev"
+        enforce_all_repos = False
+        force_runtime_guard_sitecustomize = False
+        run_id = ""
+        dry_run = False
+
+    monkeypatch.setattr(module, "_parse_args", lambda: _Args())
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path")))
+
+    code = module.main()
+    captured = capsys.readouterr()
+    assert code == 2
+    assert "error: enforcement I/O failed: bad path" in captured.err
