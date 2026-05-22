@@ -178,3 +178,31 @@ def test_cli_scripts_keep_top_level_error_classification_contract() -> None:
         assert "return 1" in content.split("except Exception as exc:", 1)[1], (
             f"{script_name} Exception branch missing return 1"
         )
+
+
+def test_json_capable_clis_keep_import_failure_json_stderr_parity_regressions() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+
+    expected_parity_tests: dict[str, str] = {
+        "tests/test_benchmark_runtime_guard_cli.py": "benchmark failed: missing runtime_guard",
+        "tests/test_stress_runtime_guard.py": "stress test failed: runtime_guard import failed",
+        "tests/test_validate_ray_integration_script.py": "runtime_guard import failed",
+        "tests/test_validate_dask_integration_script.py": "runtime_guard import failed",
+        "tests/test_validate_polars_integration_script.py": "runtime_guard import failed",
+        "tests/test_validate_otel_integration_script.py": "runtime_guard import failed",
+    }
+
+    for rel_path, import_error_marker in expected_parity_tests.items():
+        path = repo_root / rel_path
+        assert path.exists(), f"missing expected test file: {rel_path}"
+        content = path.read_text(encoding="utf-8")
+
+        assert "json = True" in content, (
+            f"{rel_path} missing JSON-mode import-failure regression"
+        )
+        assert "json = False" in content, (
+            f"{rel_path} missing stderr-mode import-failure regression"
+        )
+        assert import_error_marker in content, (
+            f"{rel_path} missing import-failure assertion marker"
+        )
