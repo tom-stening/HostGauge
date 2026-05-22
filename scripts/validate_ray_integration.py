@@ -292,13 +292,23 @@ def main() -> int:
         ray_mod = None  # structural validation only
 
     # ---- 3. Structural validation (works without real Ray) ----------------
-    guard = rg.RuntimeGuard()
-    validation = validate_ray_integration(guard, stage=args.stage, module=ray_mod)
-    report["validation"] = validation
+    try:
+        guard = rg.RuntimeGuard()
+        validation = validate_ray_integration(guard, stage=args.stage, module=ray_mod)
+        report["validation"] = validation
 
-    # ---- 4. Evidence collection -------------------------------------------
-    evidence = collect_ray_integration_evidence(guard, stage=args.stage, module=ray_mod)
-    report["evidence_items"] = evidence.get("evidence_items", [])
+        # ---- 4. Evidence collection -------------------------------------------
+        evidence = collect_ray_integration_evidence(guard, stage=args.stage, module=ray_mod)
+        report["evidence_items"] = evidence.get("evidence_items", [])
+    except Exception as exc:
+        report["validation"] = {}
+        report["evidence_items"] = []
+        report["errors"].append(f"runtime guard validation failed: {exc}")
+        if args.json:
+            print(json.dumps(report, sort_keys=True))
+        else:
+            print(f"[FAIL] runtime guard validation failed: {exc}", file=sys.stderr)
+        return 1
 
     # ---- 5. Hook installation check (optional live attach) ----------------
     hooks_installed = False

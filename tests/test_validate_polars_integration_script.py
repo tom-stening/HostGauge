@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
+import types
 from pathlib import Path
 
 
@@ -132,3 +134,42 @@ def test_main_rejects_non_boolean_flags_even_if_prevalidation_is_bypassed(
     captured = capsys.readouterr()
     assert result_code == 2
     assert "--json flag must be boolean" in captured.err
+
+
+def test_main_returns_structured_error_when_runtime_guard_constructor_raises(
+    monkeypatch, capsys
+) -> None:
+    module = _load_module()
+
+    class _Args:
+        json = True
+        require_hooks = False
+        check_budget_api = False
+        check_callback_api = False
+        stage = "polars-collect"
+        run_id = ""
+
+    fake_runtime_guard = types.ModuleType("runtime_guard")
+
+    class _BrokenGuard:
+        def __init__(self, *args, **kwargs) -> None:
+            raise RuntimeError("broken RuntimeGuard")
+
+    fake_runtime_guard.RuntimeGuard = _BrokenGuard  # type: ignore[attr-defined]
+    fake_runtime_guard.__version__ = "test"
+    fake_runtime_guard.attach_polars_guard = lambda *a, **k: (lambda: None)  # type: ignore[attr-defined]
+    fake_runtime_guard.collect_polars_integration_evidence = lambda *a, **k: {}  # type: ignore[attr-defined]
+    fake_runtime_guard.validate_polars_integration = lambda *a, **k: {}  # type: ignore[attr-defined]
+
+    monkeypatch.setitem(sys.modules, "runtime_guard", fake_runtime_guard)
+    monkeypatch.setattr(
+        module,
+        "_build_parser",
+        lambda: type("_P", (), {"parse_args": lambda self: _Args()})(),
+    )
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+
+    result_code = module.main()
+    payload = json.loads(capsys.readouterr().out)
+    assert result_code == 1
+    assert any("runtime guard validation failed" in row for row in payload.get("errors", []))

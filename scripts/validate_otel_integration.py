@@ -194,10 +194,19 @@ def main() -> int:
             print(f"[FAIL] runtime_guard not importable: {exc}", file=sys.stderr)
         return 1
 
-    guard = rg.RuntimeGuard()
-
-    validation = validate_otel_integration(guard, tracer=None)
-    evidence = collect_otel_integration_evidence(guard, tracer=None)
+    try:
+        guard = rg.RuntimeGuard()
+        validation = validate_otel_integration(guard, tracer=None)
+        evidence = collect_otel_integration_evidence(guard, tracer=None)
+    except Exception as exc:
+        report["validation"] = {}
+        report["evidence"] = {}
+        report["errors"].append(f"runtime guard validation failed: {exc}")
+        if args.json:
+            print(json.dumps(report, sort_keys=True))
+        else:
+            print(f"[FAIL] runtime guard validation failed: {exc}", file=sys.stderr)
+        return 1
 
     report["validation"] = validation
     report["evidence"] = evidence
