@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import sys
 from pathlib import Path
@@ -59,3 +60,48 @@ def test_validate_cli_configuration_accepts_valid_values() -> None:
         fail_on_gaps = True
 
     assert module._validate_cli_configuration(_Args()) == []
+
+
+def test_main_returns_two_when_attendees_file_missing(tmp_path, monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    args = argparse.Namespace(
+        attendees=str(tmp_path / "missing.json"),
+        required_labs=5,
+        min_score=80.0,
+        output=None,
+        fail_on_gaps=False,
+    )
+    monkeypatch.setattr(module.argparse.ArgumentParser, "parse_args", lambda self: args)
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 2
+    assert "error: training certification report I/O failed:" in captured.err
+
+
+def test_main_returns_one_when_report_rendering_raises(tmp_path, monkeypatch, capsys) -> None:
+    module = _load_module()
+    attendees = tmp_path / "attendees.json"
+    attendees.write_text("[]\n", encoding="utf-8")
+
+    args = argparse.Namespace(
+        attendees=str(attendees),
+        required_labs=5,
+        min_score=80.0,
+        output=None,
+        fail_on_gaps=False,
+    )
+    monkeypatch.setattr(module.argparse.ArgumentParser, "parse_args", lambda self: args)
+    monkeypatch.setattr(
+        module.json,
+        "dumps",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("render boom")),
+    )
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 1
+    assert "error: training certification report failed: render boom" in captured.err
