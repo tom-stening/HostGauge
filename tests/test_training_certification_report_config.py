@@ -105,3 +105,18 @@ def test_main_returns_one_when_report_rendering_raises(tmp_path, monkeypatch, ca
 
     assert code == 1
     assert "error: training certification report failed: render boom" in captured.err
+
+
+def test_main_returns_two_when_parser_setup_raises_oserror(monkeypatch, capsys) -> None:
+    module = _load_module()
+    monkeypatch.setattr(
+        module.argparse.ArgumentParser,
+        "parse_args",
+        lambda self: (_ for _ in ()).throw(OSError("bad parser")),
+    )
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 2
+    assert "error: training certification report I/O failed: bad parser" in captured.err

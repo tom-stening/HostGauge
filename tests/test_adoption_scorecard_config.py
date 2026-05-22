@@ -170,3 +170,19 @@ def test_main_returns_one_when_runtime_guard_import_unavailable(tmp_path, monkey
         "error: adoption scorecard failed: runtime_guard import failed: missing runtime_guard"
         in captured.err
     )
+
+
+def test_main_returns_two_when_parser_setup_raises_oserror(monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    monkeypatch.setattr(
+        module.argparse.ArgumentParser,
+        "parse_args",
+        lambda self: (_ for _ in ()).throw(OSError("bad parser")),
+    )
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 2
+    assert "error: adoption scorecard I/O failed: bad parser" in captured.err
