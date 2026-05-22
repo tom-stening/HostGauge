@@ -546,6 +546,21 @@ def test_returns_1_when_runtime_guard_import_unavailable(monkeypatch, tmp_path, 
     )
 
 
+def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) -> None:
+    module = _load_module()
+    monkeypatch.setattr(
+        module.argparse,
+        "ArgumentParser",
+        lambda *args, **kwargs: (_ for _ in ()).throw(OSError("bad parser")),
+    )
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 2
+    assert "error: aggregate worker reports I/O failed: bad parser" in captured.err
+
+
 def test_returns_2_when_output_write_fails(monkeypatch, tmp_path, capsys) -> None:
     module = _load_module()
     input_path = tmp_path / "dummy.jsonl"
