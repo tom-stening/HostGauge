@@ -2011,7 +2011,13 @@ def attach_polars_guard(
                 "Polars is not installed. Install polars or pass module=<polars module>."
             ) from exc
 
-    lazyframe_cls = getattr(module, "LazyFrame", None)
+    def _safe_budget_attr(obj: Any, name: str, default: Any = None) -> Any:
+        try:
+            return getattr(obj, name, default)
+        except Exception:
+            return default
+
+    lazyframe_cls = _safe_budget_attr(module, "LazyFrame", None)
     if lazyframe_cls is None:
         raise RuntimeError("The provided module does not expose polars.LazyFrame.")
 
@@ -7900,7 +7906,13 @@ def install_polars_scan_budget(
                 "Polars is not installed. Install polars or pass module=<polars module>."
             ) from exc
 
-    lazyframe_cls = getattr(module, "LazyFrame", None)
+    def _safe_budget_attr(obj: Any, name: str, default: Any = None) -> Any:
+        try:
+            return getattr(obj, name, default)
+        except Exception:
+            return default
+
+    lazyframe_cls = _safe_budget_attr(module, "LazyFrame", None)
     if lazyframe_cls is None:
         raise RuntimeError("The provided module does not expose polars.LazyFrame.")
 
@@ -7914,17 +7926,14 @@ def install_polars_scan_budget(
         "sink_ndjson",
     )
     original_methods: dict[str, Any] = {
-        name: getattr(lazyframe_cls, name, None) for name in candidate_methods
+        name: _safe_budget_attr(lazyframe_cls, name, None) for name in candidate_methods
     }
 
     # Idempotent: if already budget-wrapped, replace in-place.
     _BUDGET_ATTR = "_runtime_guard_budget_wrapped"
 
     def _safe_frame_attr(frame: Any, name: str, default: Any = None) -> Any:
-        try:
-            return getattr(frame, name, default)
-        except Exception:
-            return default
+        return _safe_budget_attr(frame, name, default)
 
     def _check_budget(frame: Any) -> None:
         """Check column/scan budget and warn or raise."""

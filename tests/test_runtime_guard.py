@@ -3928,6 +3928,50 @@ class TestPolarsScanBudget:
         with pytest.raises(RuntimeError, match="LazyFrame"):
             install_polars_scan_budget(guard, module=Empty)
 
+    def test_raises_when_lazyframe_attribute_probe_is_hostile(self):
+        guard = RuntimeGuard()
+
+        class _HostileModuleMeta(type):
+            def __getattribute__(cls, name: str) -> Any:
+                if name == "LazyFrame":
+                    raise RuntimeError("broken LazyFrame attribute probe")
+                return super().__getattribute__(name)
+
+        class HostileLazyFrameModule(metaclass=_HostileModuleMeta):
+            pass
+
+        with pytest.raises(RuntimeError, match="LazyFrame"):
+            install_polars_scan_budget(guard, module=HostileLazyFrameModule)
+
+    def test_scan_budget_install_ignores_hostile_lazyframe_method_probe(self, monkeypatch):
+        guard = RuntimeGuard()
+        logged: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": logged.append(stage))
+
+        class _HostileMethodMeta(type):
+            def __getattribute__(cls, name: str) -> Any:
+                if name == "fetch":
+                    raise RuntimeError("broken fetch attribute probe")
+                return super().__getattribute__(name)
+
+        class _HostileMethodPolars:
+            class LazyFrame(metaclass=_HostileMethodMeta):
+                schema = {"a": "Int64", "b": "Int64", "c": "Int64"}
+
+                def collect(self, multiplier: int = 1) -> int:
+                    return 21 * multiplier
+
+        restore = install_polars_scan_budget(
+            guard,
+            module=_HostileMethodPolars,
+            warn_columns=2,
+        )
+        try:
+            assert _HostileMethodPolars.LazyFrame().collect(multiplier=2) == 42
+            assert any("polars-budget:columns:3>2" in s for s in logged)
+        finally:
+            restore()
+
     def test_budget_wraps_fetch_and_sink_parquet(self, monkeypatch):
         guard = RuntimeGuard()
         logged: list[str] = []
