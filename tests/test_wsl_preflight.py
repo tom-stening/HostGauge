@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import pathlib
+from types import SimpleNamespace
 from unittest import mock
 
 
@@ -198,3 +199,76 @@ def test_validate_cli_configuration_rejects_empty_label_and_env_prefix():
     errors = wsl_preflight._validate_cli_configuration(_Args())
     assert any("--label must be a non-empty string" in row for row in errors)
     assert any("--env-prefix must be a non-empty string" in row for row in errors)
+
+
+def test_main_returns_error_when_memory_snapshot_raises(monkeypatch, capsys):
+    args = SimpleNamespace(
+        label="subprocess",
+        min_mb=500,
+        env_prefix="RUNTIME_GUARD",
+        stage="",
+        json=False,
+        check_memory_before_start=False,
+        diagnose_crash=False,
+        fail_on_risk="none",
+    )
+
+    class _Parser:
+        def parse_args(self):
+            return args
+
+    class _Guard:
+        def __init__(self, env_prefix: str = "RUNTIME_GUARD") -> None:
+            self.env_prefix = env_prefix
+
+        def memory_snapshot_mb(self):
+            raise RuntimeError("broken memory snapshot")
+
+    monkeypatch.setattr(wsl_preflight, "_build_parser", lambda: _Parser())
+    monkeypatch.setattr(wsl_preflight, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(wsl_preflight, "_check_wslconfig_cap", lambda: (True, ""))
+    monkeypatch.setattr(wsl_preflight, "RuntimeGuard", _Guard)
+
+    rc = wsl_preflight.main()
+    captured = capsys.readouterr()
+
+    assert rc == 2
+    assert "failed to read memory snapshot" in captured.err
+
+
+def test_main_returns_error_when_subprocess_safe_raises(monkeypatch, capsys):
+    args = SimpleNamespace(
+        label="subprocess",
+        min_mb=500,
+        env_prefix="RUNTIME_GUARD",
+        stage="",
+        json=False,
+        check_memory_before_start=False,
+        diagnose_crash=False,
+        fail_on_risk="none",
+    )
+
+    class _Parser:
+        def parse_args(self):
+            return args
+
+    class _Guard:
+        def __init__(self, env_prefix: str = "RUNTIME_GUARD") -> None:
+            self.env_prefix = env_prefix
+
+        def memory_snapshot_mb(self):
+            return (1024, 8192, 10)
+
+        def subprocess_safe(self, label: str, min_mb: int = 500, stage: str = ""):
+            raise RuntimeError("broken subprocess_safe")
+
+    monkeypatch.setattr(wsl_preflight, "_build_parser", lambda: _Parser())
+    monkeypatch.setattr(wsl_preflight, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(wsl_preflight, "_check_wslconfig_cap", lambda: (True, ""))
+    monkeypatch.setattr(wsl_preflight, "RuntimeGuard", _Guard)
+
+    rc = wsl_preflight.main()
+    captured = capsys.readouterr()
+
+    assert rc == 2
+    assert "failed to evaluate subprocess safety" in captured.err

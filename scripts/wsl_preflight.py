@@ -425,7 +425,11 @@ def main() -> int:
     guard = RuntimeGuard(env_prefix=args.env_prefix)
 
     cap_ok, cap_warning = _check_wslconfig_cap()
-    available_mb, total_mb, swap_used_pct = guard.memory_snapshot_mb()
+    try:
+        available_mb, total_mb, swap_used_pct = guard.memory_snapshot_mb()
+    except Exception as exc:
+        print(f"error: failed to read memory snapshot: {exc}", file=sys.stderr)
+        return 2
 
     if args.diagnose_crash:
         payload = collect_wsl_crash_diagnostics()
@@ -489,11 +493,15 @@ def main() -> int:
                 print(f"  {cap_warning}")
         return 0 if cap_ok else 1
 
-    safe, reason = guard.subprocess_safe(
-        args.label,
-        min_mb=args.min_mb,
-        stage=args.stage,
-    )
+    try:
+        safe, reason = guard.subprocess_safe(
+            args.label,
+            min_mb=args.min_mb,
+            stage=args.stage,
+        )
+    except Exception as exc:
+        print(f"error: failed to evaluate subprocess safety: {exc}", file=sys.stderr)
+        return 2
 
     payload = {
         "safe": safe,
