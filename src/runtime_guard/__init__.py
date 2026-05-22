@@ -2661,7 +2661,14 @@ def install_dask_scheduler_callbacks(
                 return ""
         if not isinstance(raw_key, str):
             return ""
-        return "".join(ch for ch in raw_key.lower() if ch.isalnum())
+        try:
+            lowered = raw_key.lower()
+        except Exception:
+            return ""
+        try:
+            return "".join(ch for ch in lowered if ch.isalnum())
+        except Exception:
+            return ""
 
     def _find_worker_alias_in_mapping(mapping: Mapping[Any, Any]) -> Any:
         preferred_keys = {
