@@ -16,7 +16,12 @@ import sys
 import time
 from pathlib import Path
 
-from runtime_guard import RuntimeGuard
+try:
+    from runtime_guard import RuntimeGuard
+    _RUNTIME_GUARD_IMPORT_ERROR = ""
+except Exception as _exc:
+    RuntimeGuard = None  # type: ignore[assignment]
+    _RUNTIME_GUARD_IMPORT_ERROR = str(_exc)
 
 
 _STOP = False
@@ -139,6 +144,10 @@ def main() -> int:
         signal.signal(signal.SIGINT, _on_stop)
 
         tag = args.log_tag.strip() or os.path.basename(repo)
+        if RuntimeGuard is None:
+            reason = _RUNTIME_GUARD_IMPORT_ERROR or "runtime_guard import failed"
+            print(f"error: watcher failed: runtime_guard import failed: {reason}", file=sys.stderr)
+            return 1
         guard = RuntimeGuard(log_tag=tag, cooldown_s=args.cooldown_s)
 
         while not _STOP:

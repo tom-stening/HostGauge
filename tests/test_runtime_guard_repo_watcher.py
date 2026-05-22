@@ -199,3 +199,31 @@ def test_main_returns_2_when_repo_path_resolution_fails(monkeypatch, capsys) -> 
 
     assert module.main() == 2
     assert "error: watcher I/O failed: bad path" in capsys.readouterr().err
+
+
+def test_main_returns_1_when_runtime_guard_import_unavailable(monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    class _Args:
+        repo_path = "/tmp/repo"
+        stage = "repo-background"
+        interval_active = 15.0
+        interval_idle = 60.0
+        cooldown_s = 30.0
+        log_tag = ""
+        once = True
+
+    monkeypatch.setattr(module, "_STOP", False)
+    monkeypatch.setattr(module, "_parse_args", lambda: _Args())
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(module.os.path, "isdir", lambda _path: True)
+    monkeypatch.setattr(module, "_is_linux_proc_available", lambda: True)
+    monkeypatch.setattr(module.signal, "signal", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(module, "RuntimeGuard", None)
+    monkeypatch.setattr(module, "_RUNTIME_GUARD_IMPORT_ERROR", "missing dependency")
+
+    assert module.main() == 1
+    assert (
+        "error: watcher failed: runtime_guard import failed: missing dependency"
+        in capsys.readouterr().err
+    )
