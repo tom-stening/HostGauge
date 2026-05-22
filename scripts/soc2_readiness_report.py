@@ -44,32 +44,32 @@ def _validate_cli_configuration(args: argparse.Namespace) -> list[str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build runtime-guard SOC2 readiness report")
-    parser.add_argument("--controls", required=True, help="Path to JSON object of control statuses")
-    parser.add_argument(
-        "--required-controls",
-        help="Optional path to JSON object of required controls (id -> description)",
-    )
-    parser.add_argument(
-        "--evidence",
-        required=True,
-        help="Path to JSON object mapping control IDs to evidence artifact lists",
-    )
-    parser.add_argument("--output", help="Optional path to write readiness JSON")
-    parser.add_argument(
-        "--fail-on-gaps",
-        action="store_true",
-        help="Exit 1 when report status is not ready",
-    )
-    args = parser.parse_args()
-
-    config_errors = _validate_cli_configuration(args)
-    if config_errors:
-        for row in config_errors:
-            print(f"error: {row}", file=sys.stderr)
-        return 2
-
     try:
+        parser = argparse.ArgumentParser(description="Build runtime-guard SOC2 readiness report")
+        parser.add_argument("--controls", required=True, help="Path to JSON object of control statuses")
+        parser.add_argument(
+            "--required-controls",
+            help="Optional path to JSON object of required controls (id -> description)",
+        )
+        parser.add_argument(
+            "--evidence",
+            required=True,
+            help="Path to JSON object mapping control IDs to evidence artifact lists",
+        )
+        parser.add_argument("--output", help="Optional path to write readiness JSON")
+        parser.add_argument(
+            "--fail-on-gaps",
+            action="store_true",
+            help="Exit 1 when report status is not ready",
+        )
+        args = parser.parse_args()
+
+        config_errors = _validate_cli_configuration(args)
+        if config_errors:
+            for row in config_errors:
+                print(f"error: {row}", file=sys.stderr)
+            return 2
+
         controls = _load_json(Path(args.controls), expected="controls")
         evidence = _load_json(Path(args.evidence), expected="evidence")
         required_controls = (
@@ -77,31 +77,34 @@ def main() -> int:
             if args.required_controls
             else None
         )
-    except ValueError as exc:
+
+        report = soc2_readiness_report(
+            controls,
+            evidence_state=evidence,
+            required_controls=required_controls,
+        )
+        rendered = json.dumps(report, indent=2, sort_keys=True)
+
+        if args.output:
+            Path(args.output).write_text(rendered + "\n", encoding="utf-8")
+        else:
+            print(rendered)
+
+        if args.fail_on_gaps:
+            status = report.get("status", "")
+            if not isinstance(status, str):
+                print("error: report status must be a string", file=sys.stderr)
+                return 2
+            if status.strip().lower() != "ready":
+                return 1
+
+        return 0
+    except (ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-
-    report = soc2_readiness_report(
-        controls,
-        evidence_state=evidence,
-        required_controls=required_controls,
-    )
-    rendered = json.dumps(report, indent=2, sort_keys=True)
-
-    if args.output:
-        Path(args.output).write_text(rendered + "\n", encoding="utf-8")
-    else:
-        print(rendered)
-
-    if args.fail_on_gaps:
-        status = report.get("status", "")
-        if not isinstance(status, str):
-            print("error: report status must be a string", file=sys.stderr)
-            return 2
-        if status.strip().lower() != "ready":
-            return 1
-
-    return 0
+    except Exception as exc:
+        print(f"error: soc2 readiness report failed: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

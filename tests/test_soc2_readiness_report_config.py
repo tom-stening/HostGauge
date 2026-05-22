@@ -108,3 +108,54 @@ def test_main_returns_one_when_status_not_ready(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(module, "soc2_readiness_report", lambda *_args, **_kwargs: {"status": "needs-work"})
 
     assert module.main() == 1
+
+
+def test_main_returns_two_when_controls_file_missing(tmp_path, monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    args = argparse.Namespace(
+        controls=str(tmp_path / "missing-controls.json"),
+        required_controls=None,
+        evidence=str(tmp_path / "evidence.json"),
+        output=None,
+        fail_on_gaps=False,
+    )
+    (tmp_path / "evidence.json").write_text("{}\n", encoding="utf-8")
+
+    monkeypatch.setattr(module.argparse.ArgumentParser, "parse_args", lambda self: args)
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 2
+    assert "error:" in captured.err
+
+
+def test_main_returns_one_when_soc2_readiness_report_raises(tmp_path, monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    controls = tmp_path / "controls.json"
+    evidence = tmp_path / "evidence.json"
+    controls.write_text("{}\n", encoding="utf-8")
+    evidence.write_text("{}\n", encoding="utf-8")
+
+    args = argparse.Namespace(
+        controls=str(controls),
+        required_controls=None,
+        evidence=str(evidence),
+        output=None,
+        fail_on_gaps=False,
+    )
+
+    monkeypatch.setattr(module.argparse.ArgumentParser, "parse_args", lambda self: args)
+    monkeypatch.setattr(
+        module,
+        "soc2_readiness_report",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("soc2 boom")),
+    )
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 1
+    assert "error: soc2 readiness report failed: soc2 boom" in captured.err
