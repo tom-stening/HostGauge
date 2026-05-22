@@ -1770,6 +1770,18 @@ def _top_memory_processes(n: int = 5) -> str:
 
 def _top_memory_process_details(n: int = 5) -> list[dict[str, Any]]:
     """Return structured details for the top *n* RSS consumers."""
+
+    def _truncate_command(command: str, max_len: int = 220) -> str:
+        if len(command) <= max_len:
+            return command
+        if max_len <= 3:
+            return command[:max_len]
+        head_len = max_len // 2
+        tail_len = max_len - head_len - 3
+        if tail_len <= 0:
+            return command[: max_len - 3] + "..."
+        return command[:head_len] + "..." + command[-tail_len:]
+
     try:
         result = subprocess.run(
             ["ps", "axo", "pid,rss,args", "--no-headers", "--sort=-rss"],
@@ -1788,8 +1800,7 @@ def _top_memory_process_details(n: int = 5) -> list[dict[str, Any]]:
             except ValueError:
                 continue
             command = parts[2].strip()
-            if len(command) > 220:
-                command = command[:220] + "..."
+            command = _truncate_command(command)
             rows.append({"pid": pid, "rss_mb": rss_mb, "command": command})
             if len(rows) >= n:
                 break

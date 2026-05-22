@@ -1246,6 +1246,30 @@ class TestTopMemoryProcesses:
             {"pid": 456, "rss_mb": 100, "command": "node /vscode/server.js"},
         ]
 
+    def test_top_memory_process_details_preserves_extension_host_suffix_when_truncated(
+        self, monkeypatch
+    ):
+        from runtime_guard import _top_memory_process_details
+
+        long_command = (
+            "/home/u/.vscode-server/bin/hash/node --dns-result-order=ipv4first "
+            + "/very/long/path" * 20
+            + " /home/u/.vscode-server/bin/hash/out/bootstrap-fork --type=extensionHost --transformURIs --useHostProxy=true"
+        )
+
+        monkeypatch.setattr(
+            "subprocess.run",
+            mock.Mock(return_value=mock.Mock(stdout=f"123 204800 {long_command}\n")),
+        )
+
+        rows = _top_memory_process_details(1)
+
+        assert rows[0]["pid"] == 123
+        assert rows[0]["rss_mb"] == 200
+        assert "extensionHost" in rows[0]["command"]
+        assert rows[0]["command"].startswith("/home/u/.vscode-server/bin/hash/node")
+        assert len(rows[0]["command"]) <= 220
+
 
 class TestWslRuntimeContext:
     def test_read_wsl_running_distros_parses_running_rows(self, monkeypatch):

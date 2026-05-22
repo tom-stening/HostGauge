@@ -9,7 +9,7 @@
         "--check-budget-api",
         "--check-callback-api",
         "--run-id",
-        "ae8226df-dce8-45d3-bdf3-a90cfe26e89b"
+        "c52ec097-615d-463b-8ccc-89f294144937"
       ],
       "errors": [],
       "exit_code": 0,
@@ -30,16 +30,16 @@
         "polars_available": false,
         "polars_version": "not-installed",
         "provenance": {
-          "artifact_sha256": "b9fb89d86df17fa72f859179b585bbaa76fa926c655d49a5dc54d3503baf17c0",
-          "generated_at_utc": "2026-05-22T08:41:18Z",
-          "git_commit": "bdaeba1",
+          "artifact_sha256": "09d283aa5a1bb2a2ca7425e9f78656ee5bbc6e02f59cebb8d25dc8c8e8ebf937",
+          "generated_at_utc": "2026-05-22T08:49:42Z",
+          "git_commit": "266c5a8",
           "inputs": {
             "check_budget_api": true,
             "check_callback_api": true,
             "require_hooks": false,
             "stage": "polars-collect"
           },
-          "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
+          "run_id": "c52ec097-615d-463b-8ccc-89f294144937",
           "schema_version": 1,
           "script": "/home/thomas_stening/runtime-guard/scripts/validate_polars_integration.py",
           "signature": {
@@ -48,11 +48,11 @@
             "mode": "unsigned",
             "signature": "",
             "signed_field": "artifact_sha256",
-            "signed_value": "b9fb89d86df17fa72f859179b585bbaa76fa926c655d49a5dc54d3503baf17c0"
+            "signed_value": "09d283aa5a1bb2a2ca7425e9f78656ee5bbc6e02f59cebb8d25dc8c8e8ebf937"
           },
           "tool": "validate_polars_integration"
         },
-        "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
+        "run_id": "c52ec097-615d-463b-8ccc-89f294144937",
         "runtime_guard_version": "unknown",
         "scan_budget_api": {
           "available": true,
@@ -87,7 +87,7 @@
         "--check-guard-api",
         "--check-scheduler-api",
         "--run-id",
-        "ae8226df-dce8-45d3-bdf3-a90cfe26e89b"
+        "c52ec097-615d-463b-8ccc-89f294144937"
       ],
       "errors": [],
       "exit_code": 0,
@@ -104,16 +104,16 @@
         "milestone": "M1-I02",
         "ok": true,
         "provenance": {
-          "artifact_sha256": "edf39e36830295a75b68d5cde1cb8c9841f237c483e90c5ad338bc0f32bb7211",
-          "generated_at_utc": "2026-05-22T08:41:19Z",
-          "git_commit": "bdaeba1",
+          "artifact_sha256": "dab581054ddde478d3d5b8ef67a1e331fd97d1e8941f9cef4bf66a0f06b686bc",
+          "generated_at_utc": "2026-05-22T08:49:43Z",
+          "git_commit": "266c5a8",
           "inputs": {
             "check_guard_api": true,
             "check_scheduler_api": true,
             "require_hooks": false,
             "stage": "dask-compute"
           },
-          "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
+          "run_id": "c52ec097-615d-463b-8ccc-89f294144937",
           "schema_version": 1,
           "script": "/home/thomas_stening/runtime-guard/scripts/validate_dask_integration.py",
           "signature": {
@@ -122,11 +122,11 @@
             "mode": "unsigned",
             "signature": "",
             "signed_field": "artifact_sha256",
-            "signed_value": "edf39e36830295a75b68d5cde1cb8c9841f237c483e90c5ad338bc0f32bb7211"
+            "signed_value": "dab581054ddde478d3d5b8ef67a1e331fd97d1e8941f9cef4bf66a0f06b686bc"
           },
           "tool": "validate_dask_integration"
         },
-        "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
+        "run_id": "c52ec097-615d-463b-8ccc-89f294144937",
         "runtime_guard_version": "unknown",
         "scheduler_callback_api": {
           "available": true,
@@ -164,7 +164,7 @@
         "--json",
         "--check-actor-api",
         "--run-id",
-        "ae8226df-dce8-45d3-bdf3-a90cfe26e89b"
+        "c52ec097-615d-463b-8ccc-89f294144937"
       ],
       "errors": [],
       "exit_code": 0,
@@ -184,15 +184,15 @@
         "milestone": "M1-I03",
         "ok": true,
         "provenance": {
-          "artifact_sha256": "32c7486873ed00af2f56a00614d5039ab2351946a16eb2cc1dd7d0729870689a",
-          "generated_at_utc": "2026-05-22T08:41:20Z",
-          "git_commit": "bdaeba1",
+          "artifact_sha256": "b7d36dd80b63b8eb72d37537a73912630f9ffbd32a7ea347126b033f8ef3989a",
+          "generated_at_utc": "2026-05-22T08:49:44Z",
+          "git_commit": "266c5a8",
           "inputs": {
             "check_actor_api": true,
             "require_hooks": false,
             "stage": "ray-get"
           },
-          "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
+          "run_id": "c52ec097-615d-463b-8ccc-89f294144937",
           "schema_version": 1,
           "script": "/home/thomas_stening/runtime-guard/scripts/validate_ray_integration.py",
           "signature": {
@@ -201,13 +201,13 @@
             "mode": "unsigned",
             "signature": "",
             "signed_field": "artifact_sha256",
-            "signed_value": "32c7486873ed00af2f56a00614d5039ab2351946a16eb2cc1dd7d0729870689a"
+            "signed_value": "b7d36dd80b63b8eb72d37537a73912630f9ffbd32a7ea347126b033f8ef3989a"
           },
           "tool": "validate_ray_integration"
         },
         "ray_available": false,
         "ray_version": "not-installed",
-        "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
+        "run_id": "c52ec097-615d-463b-8ccc-89f294144937",
         "runtime_guard_version": "unknown",
         "tool": "validate_ray_integration",
         "validation": {
@@ -236,7 +236,7 @@
         "--json",
         "--check-wrapper-markers",
         "--run-id",
-        "ae8226df-dce8-45d3-bdf3-a90cfe26e89b"
+        "c52ec097-615d-463b-8ccc-89f294144937"
       ],
       "errors": [],
       "exit_code": 0,
@@ -264,13 +264,13 @@
           "wrapper_installed": true,
           "wrapper_markers_present": true
         },
-        "generated_at_utc": "2026-05-22T08:41:22.452900Z",
+        "generated_at_utc": "2026-05-22T08:49:47.401342Z",
         "milestone": "M1-I05",
         "provenance": {
-          "artifact_sha256": "39fb5ee1f5f78f69fc86d5e58d65791cd1bd85049dbe01f6f744ab24aba2183d",
-          "generated_at_utc": "2026-05-22T08:41:22.452900Z",
-          "git_commit": "bdaeba1",
-          "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
+          "artifact_sha256": "8f124ef8d258e6810191fc809f43f0bfc0ee992a1917677136ff78fa78e5f2df",
+          "generated_at_utc": "2026-05-22T08:49:47.401342Z",
+          "git_commit": "266c5a8",
+          "run_id": "c52ec097-615d-463b-8ccc-89f294144937",
           "script": "scripts/validate_otel_integration.py",
           "signature": {
             "algorithm": "",
@@ -278,11 +278,11 @@
             "mode": "unsigned",
             "signature": "",
             "signed_field": "artifact_sha256",
-            "signed_value": "39fb5ee1f5f78f69fc86d5e58d65791cd1bd85049dbe01f6f744ab24aba2183d"
+            "signed_value": "8f124ef8d258e6810191fc809f43f0bfc0ee992a1917677136ff78fa78e5f2df"
           },
           "tool": "validate_otel_integration"
         },
-        "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
+        "run_id": "c52ec097-615d-463b-8ccc-89f294144937",
         "runtime_guard_version": "unknown",
         "tool": "validate_otel_integration",
         "validation": {
@@ -316,9 +316,9 @@
     "pressure_detected": false
   },
   "provenance": {
-    "artifact_sha256": "a0ad2a7c5991627abd9d925d328372367bd6d5abf9677eaa183c0db4c07001b6",
-    "generated_at_utc": "2026-05-22T08:41:22Z",
-    "git_commit": "bdaeba1",
+    "artifact_sha256": "e2f6b074d5ebe1f82281079c7c549b7d0a46955fd5e0bde7746d7c5371f40f14",
+    "generated_at_utc": "2026-05-22T08:49:47Z",
+    "git_commit": "266c5a8",
     "inputs": {
       "fallback_on_pressure": false,
       "fallback_report_dir": "/home/thomas_stening/runtime-guard/reports",
@@ -335,7 +335,7 @@
       },
       "verify_report_input_signatures": false
     },
-    "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
+    "run_id": "c52ec097-615d-463b-8ccc-89f294144937",
     "schema_version": 1,
     "script": "/home/thomas_stening/runtime-guard/scripts/validate_integration_fleet.py",
     "signature": {
@@ -344,18 +344,18 @@
       "mode": "unsigned",
       "signature": "",
       "signed_field": "artifact_sha256",
-      "signed_value": "a0ad2a7c5991627abd9d925d328372367bd6d5abf9677eaa183c0db4c07001b6"
+      "signed_value": "e2f6b074d5ebe1f82281079c7c549b7d0a46955fd5e0bde7746d7c5371f40f14"
     },
     "tool": "validate_integration_fleet"
   },
-  "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
+  "run_id": "c52ec097-615d-463b-8ccc-89f294144937",
   "summary": {
     "components_healthy": 4,
     "components_total": 4,
     "components_unhealthy": 0,
     "overall_healthy": true,
     "risk_level": "low",
-    "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b"
+    "run_id": "c52ec097-615d-463b-8ccc-89f294144937"
   },
   "tool": "validate_integration_fleet",
   "warnings": []
