@@ -414,124 +414,128 @@ def collect_wsl_crash_diagnostics() -> dict[str, Any]:
 
 
 def main() -> int:
-    args = _build_parser().parse_args()
-
-    config_errors = _validate_cli_configuration(args)
-    if config_errors:
-        for row in config_errors:
-            print(f"error: {row}", file=sys.stderr)
-        return 2
-
-    guard = RuntimeGuard(env_prefix=args.env_prefix)
-
-    cap_ok, cap_warning = _check_wslconfig_cap()
     try:
-        available_mb, total_mb, swap_used_pct = guard.memory_snapshot_mb()
-    except Exception as exc:
-        print(f"error: failed to read memory snapshot: {exc}", file=sys.stderr)
-        return 2
+        args = _build_parser().parse_args()
 
-    if args.diagnose_crash:
-        payload = collect_wsl_crash_diagnostics()
-        payload["wslconfig_cap_ok"] = cap_ok
-        payload["wslconfig_cap_warning"] = cap_warning
+        config_errors = _validate_cli_configuration(args)
+        if config_errors:
+            for row in config_errors:
+                print(f"error: {row}", file=sys.stderr)
+            return 2
 
-        if args.json:
-            print(json.dumps(payload, sort_keys=True))
-        else:
-            print(
-                "[WSL diagnose] "
-                f"risk={payload['risk_level']} score={payload['risk_score']} "
-                f"guest_mem_available={payload['guest_mem_available_mb']}MB "
-                f"guest_swap_used={payload['guest_swap_used_pct']}%"
+        guard = RuntimeGuard(env_prefix=args.env_prefix)
+
+        cap_ok, cap_warning = _check_wslconfig_cap()
+        try:
+            available_mb, total_mb, swap_used_pct = guard.memory_snapshot_mb()
+        except Exception as exc:
+            print(f"error: failed to read memory snapshot: {exc}", file=sys.stderr)
+            return 2
+
+        if args.diagnose_crash:
+            payload = collect_wsl_crash_diagnostics()
+            payload["wslconfig_cap_ok"] = cap_ok
+            payload["wslconfig_cap_warning"] = cap_warning
+
+            if args.json:
+                print(json.dumps(payload, sort_keys=True))
+            else:
+                print(
+                    "[WSL diagnose] "
+                    f"risk={payload['risk_level']} score={payload['risk_score']} "
+                    f"guest_mem_available={payload['guest_mem_available_mb']}MB "
+                    f"guest_swap_used={payload['guest_swap_used_pct']}%"
+                )
+                if payload.get("host_mem_total_mb"):
+                    print(
+                        "  host: "
+                        f"mem_free={payload['host_mem_free_mb']}MB "
+                        f"vm_used={payload['host_vm_used_pct']}%"
+                    )
+                    print(
+                        "  drift: "
+                        f"mem_available={payload['drift_mem_available_mb']}MB "
+                        f"mem_total={payload['drift_mem_total_mb']}MB"
+                    )
+                if payload["likely_causes"]:
+                    print("  likely causes:")
+                    for cause in payload["likely_causes"]:
+                        print(f"    - {cause}")
+                print("  prevention actions:")
+                for action in payload["prevention_actions"]:
+                    print(f"    - {action}")
+                if not cap_ok and cap_warning:
+                    print(f"  [WARN] {cap_warning}")
+
+            if args.fail_on_risk == "critical":
+                return 1 if payload["risk_level"] == "critical" else 0
+            if args.fail_on_risk == "high":
+                return 1 if payload["risk_level"] in {"high", "critical"} else 0
+            return 0
+
+        if args.check_memory_before_start:
+            # Startup-only check: report .wslconfig cap + current memory, no subprocess gate
+            payload = {
+                "wslconfig_cap_ok": cap_ok,
+                "wslconfig_cap_warning": cap_warning,
+                "mem_available_mb": available_mb,
+                "mem_total_mb": total_mb,
+                "swap_used_pct": swap_used_pct,
+            }
+            if args.json:
+                print(json.dumps(payload, sort_keys=True))
+            else:
+                cap_status = "OK" if cap_ok else "WARN"
+                print(
+                    f"[{cap_status}] wslconfig cap | "
+                    f"MemAvailable={available_mb}MB SwapUsed={swap_used_pct}%"
+                )
+                if not cap_ok:
+                    print(f"  {cap_warning}")
+            return 0 if cap_ok else 1
+
+        try:
+            safe, reason = guard.subprocess_safe(
+                args.label,
+                min_mb=args.min_mb,
+                stage=args.stage,
             )
-            if payload.get("host_mem_total_mb"):
-                print(
-                    "  host: "
-                    f"mem_free={payload['host_mem_free_mb']}MB "
-                    f"vm_used={payload['host_vm_used_pct']}%"
-                )
-                print(
-                    "  drift: "
-                    f"mem_available={payload['drift_mem_available_mb']}MB "
-                    f"mem_total={payload['drift_mem_total_mb']}MB"
-                )
-            if payload["likely_causes"]:
-                print("  likely causes:")
-                for cause in payload["likely_causes"]:
-                    print(f"    - {cause}")
-            print("  prevention actions:")
-            for action in payload["prevention_actions"]:
-                print(f"    - {action}")
-            if not cap_ok and cap_warning:
-                print(f"  [WARN] {cap_warning}")
+        except Exception as exc:
+            print(f"error: failed to evaluate subprocess safety: {exc}", file=sys.stderr)
+            return 2
 
-        if args.fail_on_risk == "critical":
-            return 1 if payload["risk_level"] == "critical" else 0
-        if args.fail_on_risk == "high":
-            return 1 if payload["risk_level"] in {"high", "critical"} else 0
-        return 0
-
-    if args.check_memory_before_start:
-        # Startup-only check: report .wslconfig cap + current memory, no subprocess gate
         payload = {
-            "wslconfig_cap_ok": cap_ok,
-            "wslconfig_cap_warning": cap_warning,
+            "safe": safe,
+            "label": args.label,
+            "reason": reason,
             "mem_available_mb": available_mb,
             "mem_total_mb": total_mb,
             "swap_used_pct": swap_used_pct,
+            "min_required_mb": args.min_mb,
+            "env_prefix": args.env_prefix,
         }
+
+        cap_ok, cap_warning = _check_wslconfig_cap()
+
         if args.json:
+            payload["wslconfig_cap_ok"] = cap_ok
+            payload["wslconfig_cap_warning"] = cap_warning
             print(json.dumps(payload, sort_keys=True))
         else:
-            cap_status = "OK" if cap_ok else "WARN"
+            status = "SAFE" if safe else "BLOCK"
             print(
-                f"[{cap_status}] wslconfig cap | "
-                f"MemAvailable={available_mb}MB SwapUsed={swap_used_pct}%"
+                f"[{status}] {args.label}: MemAvailable={available_mb}MB "
+                f"SwapUsed={swap_used_pct}% Required={args.min_mb}MB"
             )
+            if reason:
+                print(reason)
             if not cap_ok:
-                print(f"  {cap_warning}")
-        return 0 if cap_ok else 1
+                print(f"[WARN] {cap_warning}")
 
-    try:
-        safe, reason = guard.subprocess_safe(
-            args.label,
-            min_mb=args.min_mb,
-            stage=args.stage,
-        )
+        return 0 if safe else 2
     except Exception as exc:
-        print(f"error: failed to evaluate subprocess safety: {exc}", file=sys.stderr)
-        return 2
-
-    payload = {
-        "safe": safe,
-        "label": args.label,
-        "reason": reason,
-        "mem_available_mb": available_mb,
-        "mem_total_mb": total_mb,
-        "swap_used_pct": swap_used_pct,
-        "min_required_mb": args.min_mb,
-        "env_prefix": args.env_prefix,
-    }
-
-    cap_ok, cap_warning = _check_wslconfig_cap()
-
-    if args.json:
-        payload["wslconfig_cap_ok"] = cap_ok
-        payload["wslconfig_cap_warning"] = cap_warning
-        print(json.dumps(payload, sort_keys=True))
-    else:
-        status = "SAFE" if safe else "BLOCK"
-        print(
-            f"[{status}] {args.label}: MemAvailable={available_mb}MB "
-            f"SwapUsed={swap_used_pct}% Required={args.min_mb}MB"
-        )
-        if reason:
-            print(reason)
-        if not cap_ok:
-            print(f"[WARN] {cap_warning}")
-
-    return 0 if safe else 2
+        print(f"error: wsl preflight failed: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

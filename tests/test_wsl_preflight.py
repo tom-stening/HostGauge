@@ -272,3 +272,43 @@ def test_main_returns_error_when_subprocess_safe_raises(monkeypatch, capsys):
 
     assert rc == 2
     assert "failed to evaluate subprocess safety" in captured.err
+
+
+def test_main_returns_error_when_diagnose_crash_raises(monkeypatch, capsys):
+    args = SimpleNamespace(
+        label="subprocess",
+        min_mb=500,
+        env_prefix="RUNTIME_GUARD",
+        stage="",
+        json=False,
+        check_memory_before_start=False,
+        diagnose_crash=True,
+        fail_on_risk="none",
+    )
+
+    class _Parser:
+        def parse_args(self):
+            return args
+
+    class _Guard:
+        def __init__(self, env_prefix: str = "RUNTIME_GUARD") -> None:
+            self.env_prefix = env_prefix
+
+        def memory_snapshot_mb(self):
+            return (1024, 8192, 10)
+
+    monkeypatch.setattr(wsl_preflight, "_build_parser", lambda: _Parser())
+    monkeypatch.setattr(wsl_preflight, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(wsl_preflight, "_check_wslconfig_cap", lambda: (True, ""))
+    monkeypatch.setattr(wsl_preflight, "RuntimeGuard", _Guard)
+    monkeypatch.setattr(
+        wsl_preflight,
+        "collect_wsl_crash_diagnostics",
+        lambda: (_ for _ in ()).throw(RuntimeError("diagnose boom")),
+    )
+
+    rc = wsl_preflight.main()
+    captured = capsys.readouterr()
+
+    assert rc == 1
+    assert "error: wsl preflight failed: diagnose boom" in captured.err
