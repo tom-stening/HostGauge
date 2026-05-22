@@ -3974,6 +3974,21 @@ class TestPolarsScanBudget:
         finally:
             restore()
 
+    def test_warn_columns_ignores_raising_check_and_log(self, monkeypatch):
+        guard = RuntimeGuard()
+
+        def _raise_check_and_log(stage: str = "") -> None:
+            raise RuntimeError(f"broken check_and_log:{stage}")
+
+        monkeypatch.setattr(guard, "check_and_log", _raise_check_and_log)
+        restore = install_polars_scan_budget(
+            guard, module=self._DummyPolars, warn_columns=2
+        )
+        try:
+            assert self._DummyPolars.LazyFrame().collect() == [1, 2, 3]
+        finally:
+            restore()
+
     def test_max_columns_raises_runtime_error(self):
         guard = RuntimeGuard()
         restore = install_polars_scan_budget(
@@ -3995,6 +4010,21 @@ class TestPolarsScanBudget:
         try:
             self._DummyPolars.LazyFrame().collect()
             assert any("scans" in s for s in logged)
+        finally:
+            restore()
+
+    def test_warn_scans_ignores_raising_check_and_log(self, monkeypatch):
+        guard = RuntimeGuard()
+
+        def _raise_check_and_log(stage: str = "") -> None:
+            raise RuntimeError(f"broken check_and_log:{stage}")
+
+        monkeypatch.setattr(guard, "check_and_log", _raise_check_and_log)
+        restore = install_polars_scan_budget(
+            guard, module=self._DummyPolars, warn_scans=1
+        )
+        try:
+            assert self._DummyPolars.LazyFrame().collect() == [1, 2, 3]
         finally:
             restore()
 
@@ -4302,6 +4332,26 @@ class TestDaskTaskGraphGuard:
             self._DummyDask.compute(_BigGraph())
             assert len(logged) == 1
             assert "tasks" in logged[0]
+        finally:
+            restore()
+
+    def test_warn_tasks_ignores_raising_check_and_log(self, monkeypatch):
+        guard = RuntimeGuard()
+
+        def _raise_check_and_log(stage: str = "") -> None:
+            raise RuntimeError(f"broken check_and_log:{stage}")
+
+        monkeypatch.setattr(guard, "check_and_log", _raise_check_and_log)
+
+        class _BigGraph:
+            def __dask_graph__(self) -> dict[str, int]:
+                return {f"k{i}": i for i in range(100)}
+
+        restore = install_dask_task_graph_guard(
+            guard, module=self._DummyDask, warn_tasks=10
+        )
+        try:
+            assert self._DummyDask.compute(_BigGraph())
         finally:
             restore()
 

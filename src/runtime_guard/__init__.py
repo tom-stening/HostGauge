@@ -8090,9 +8090,12 @@ def install_polars_scan_budget(
                     "Narrow your select() or projection before collecting."
                 )
             if warn_columns is not None and col_count > warn_columns:
-                guard.check_and_log(
-                    stage=f"polars-budget:columns:{col_count}>{warn_columns}"
-                )
+                try:
+                    guard.check_and_log(
+                        stage=f"polars-budget:columns:{col_count}>{warn_columns}"
+                    )
+                except Exception:
+                    pass
 
         sc = 0
         if scan_count_fn is not None:
@@ -8127,7 +8130,10 @@ def install_polars_scan_budget(
                     "Reduce scan sources or use streaming."
                 )
             if warn_scans is not None and sc > warn_scans:
-                guard.check_and_log(stage=f"polars-budget:scans:{sc}>{warn_scans}")
+                try:
+                    guard.check_and_log(stage=f"polars-budget:scans:{sc}>{warn_scans}")
+                except Exception:
+                    pass
 
     def _wrap_with_budget(name: str, fn: Any) -> Any:
         def _budgeted(self: Any, *args: Any, **kwargs: Any) -> Any:
@@ -8266,7 +8272,10 @@ def install_dask_task_graph_guard(
                 "or increase max_tasks."
             )
         if warn_tasks is not None and count > warn_tasks:
-            guard.check_and_log(stage=f"{label}:tasks:{count}>{warn_tasks}")
+            try:
+                guard.check_and_log(stage=f"{label}:tasks:{count}>{warn_tasks}")
+            except Exception:
+                pass
 
     def _guarded_compute(*args: Any, **kwargs: Any) -> Any:
         _check_graph(*args, label="dask-compute")
