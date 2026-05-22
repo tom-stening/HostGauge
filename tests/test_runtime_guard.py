@@ -282,6 +282,27 @@ class TestConftestContent:
 
         scope["pytest_runtest_setup"](item)
 
+    def test_conftest_pytest_configure_ignores_raising_startup_guard_calls(self):
+        text = make_conftest_content(repo_name="myrepo")
+        scope: dict[str, Any] = {}
+        exec(text, scope)
+
+        class _Guard:
+            def oom_protect(self) -> None:
+                raise RuntimeError("broken oom_protect")
+
+            def preflight_check(self, abort_on_critical: bool = False, auto_intervene: bool = False) -> None:
+                raise RuntimeError("broken preflight_check")
+
+            def start_background_check(self, interval_s: float = 30.0) -> None:
+                raise RuntimeError("broken start_background_check")
+
+        scope["_GUARD_AVAILABLE"] = True
+        scope["_GUARD"] = _Guard()
+
+        config = type("_Config", (), {})()
+        scope["pytest_configure"](config)
+
 
 # ---------------------------------------------------------------------------
 # Structured JSON events
