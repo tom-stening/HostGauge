@@ -1053,7 +1053,7 @@ def main() -> int:
                 print("FAIL")
                 for row in configuration_errors:
                     print(f"- {row}")
-            return 1
+            return 2
 
         repo_root = Path(__file__).resolve().parent.parent
         enforcement_path = Path(args.enforcement_report)
