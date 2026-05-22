@@ -2180,7 +2180,10 @@ def attach_polars_guard(
 
         def _chain_native_callback(user_callback: Any | None = None) -> Callable[..., Any]:
             def _wrapped_callback(*cb_args: Any, **cb_kwargs: Any) -> Any:
-                guard.check_and_log(stage=native_callback_stage)
+                try:
+                    guard.check_and_log(stage=native_callback_stage)
+                except Exception:
+                    pass
                 if _is_callable_value(user_callback):
                     return user_callback(*cb_args, **cb_kwargs)
                 return None
@@ -2234,7 +2237,10 @@ def attach_polars_guard(
             return value, False
 
         def _guarded(self: Any, *args: Any, **kwargs: Any) -> Any:
-            guard.check_and_log(stage=stage)
+            try:
+                guard.check_and_log(stage=stage)
+            except Exception:
+                pass
             positional_callback_alias_values: dict[str, Any] = {}
             if callback_kw_names:
                 callback_kw_names_set = set(callback_kw_names)

@@ -2459,6 +2459,38 @@ class TestPolarsIntegration:
         finally:
             restore()
 
+    def test_attach_ignores_raising_check_and_still_runs_native_callback(self):
+        class CallbackPolars:
+            class LazyFrame:
+                def collect(
+                    self,
+                    multiplier: int = 1,
+                    post_opt_callback: Any | None = None,
+                ) -> int:
+                    if callable(post_opt_callback):
+                        post_opt_callback("plan")
+                    return 21 * multiplier
+
+        guard = RuntimeGuard()
+
+        def _raise_check_and_log(stage: str = "") -> None:
+            raise RuntimeError("broken check_and_log")
+
+        monkeypatch = pytest.MonkeyPatch()
+        monkeypatch.setattr(guard, "check_and_log", _raise_check_and_log)
+        restore = attach_polars_guard(guard, stage="polars-native", module=CallbackPolars)
+        try:
+            callback_calls: list[str] = []
+            result = CallbackPolars.LazyFrame().collect(
+                multiplier=2,
+                post_opt_callback=lambda plan: callback_calls.append(plan),
+            )
+            assert result == 42
+            assert callback_calls == ["plan"]
+        finally:
+            restore()
+            monkeypatch.undo()
+
     def test_collect_polars_evidence_includes_native_callback_markers(self, monkeypatch):
         class CallbackPolars:
             class LazyFrame:
