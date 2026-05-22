@@ -4704,6 +4704,26 @@ class TestDaskSchedulerCallbacks:
         with pytest.raises(RuntimeError, match="callback API unavailable"):
             create_ctx()
 
+    def test_scheduler_callback_adapter_handles_hostile_callbacks_attribute_probe(self):
+        from runtime_guard import install_dask_scheduler_callbacks
+
+        class _HostileCallbacksMeta(type):
+            def __getattribute__(cls, name: str) -> Any:
+                if name == "callbacks":
+                    raise RuntimeError("broken callbacks attribute probe")
+                return super().__getattribute__(name)
+
+        class _FakeDaskHostileCallbacks(metaclass=_HostileCallbacksMeta):
+            pass
+
+        guard = RuntimeGuard()
+        reporter = install_dask_scheduler_callbacks(guard, module=_FakeDaskHostileCallbacks)
+
+        assert getattr(reporter, "callback_api_available", True) is False
+        create_ctx = getattr(reporter, "create_callback_context")
+        with pytest.raises(RuntimeError, match="callback API unavailable"):
+            create_ctx()
+
     def test_scheduler_callback_counts_healthy_tasks(self, monkeypatch):
         from runtime_guard import install_dask_scheduler_callbacks
 

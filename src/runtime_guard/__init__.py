@@ -3448,8 +3448,14 @@ def install_dask_scheduler_callbacks(
     callback_api_available = False
     callback_context_cls: Any = _SchedulerCallback
 
-    callbacks_mod = getattr(module, "callbacks", None) if module is not None else None
-    callback_base = getattr(callbacks_mod, "Callback", None) if callbacks_mod is not None else None
+    def _safe_scheduler_attr(obj: Any, name: str) -> Any:
+        try:
+            return getattr(obj, name, None)
+        except Exception:
+            return None
+
+    callbacks_mod = _safe_scheduler_attr(module, "callbacks") if module is not None else None
+    callback_base = _safe_scheduler_attr(callbacks_mod, "Callback") if callbacks_mod is not None else None
 
     def _is_callable_callback_api_attr(candidate: Any) -> bool:
         try:
@@ -3458,8 +3464,8 @@ def install_dask_scheduler_callbacks(
             return False
 
     if isinstance(callback_base, type):
-        base_enter = getattr(callback_base, "__enter__", None)
-        base_exit = getattr(callback_base, "__exit__", None)
+        base_enter = _safe_scheduler_attr(callback_base, "__enter__")
+        base_exit = _safe_scheduler_attr(callback_base, "__exit__")
         callback_api_available = _is_callable_callback_api_attr(base_enter) and _is_callable_callback_api_attr(base_exit)
 
         if callback_api_available:
