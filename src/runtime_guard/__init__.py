@@ -6174,9 +6174,15 @@ def attach_signal_recovery(
         return f"sig{signum}"
 
     def _handler(signum: int, frame: Any) -> None:
-        report = guard.check(stage=f"{stage_prefix}:{_stage_name(signum)}")
+        try:
+            report = guard.check(stage=f"{stage_prefix}:{_stage_name(signum)}")
+        except Exception:
+            report = None
         if report is not None:
-            guard.log(report)
+            try:
+                guard.log(report)
+            except Exception:
+                pass
 
             def _safe_report_attr(name: str, default: Any = None) -> Any:
                 try:
@@ -6192,7 +6198,10 @@ def attach_signal_recovery(
 
             should_intervene = report_is_critical or intervene_on_key == "any"
             if auto_intervene and should_intervene:
-                guard.intervene(report, kill_hogs_above_mb=kill_hogs_above_mb)
+                try:
+                    guard.intervene(report, kill_hogs_above_mb=kill_hogs_above_mb)
+                except Exception:
+                    pass
 
             if audit_log_path is not None:
                 _severity = "critical" if report_is_critical else "warning"

@@ -9466,6 +9466,76 @@ class TestSignalRecovery:
             for signum, handler in calls
         )
 
+    def test_handler_ignores_raising_check_and_still_chains_previous(self, monkeypatch):
+        guard = RuntimeGuard()
+        sigmod = self._DummySignalModule()
+        chained: list[int] = []
+
+        def _previous(signum: int, frame: object) -> None:
+            chained.append(signum)
+
+        sigmod.handlers[sigmod.SIGINT] = _previous
+
+        def _raise_check(stage: str = "") -> PressureReport | None:
+            raise RuntimeError("broken check")
+
+        monkeypatch.setattr(guard, "check", _raise_check)
+        restore = attach_signal_recovery(
+            guard,
+            module=sigmod,
+            signals_to_handle=[sigmod.SIGINT],
+            chain_previous=True,
+        )
+        try:
+            handler = sigmod.handlers[sigmod.SIGINT]
+            assert callable(handler)
+            handler(sigmod.SIGINT, None)
+        finally:
+            restore()
+
+        assert chained == [sigmod.SIGINT]
+
+    def test_handler_ignores_raising_log_and_intervene(self, monkeypatch):
+        guard = RuntimeGuard()
+        sigmod = self._DummySignalModule()
+        chained: list[int] = []
+        calls: list[str] = []
+
+        def _previous(signum: int, frame: object) -> None:
+            chained.append(signum)
+
+        sigmod.handlers[sigmod.SIGINT] = _previous
+
+        monkeypatch.setattr(guard, "check", lambda stage="": _make_report(stage=stage))
+
+        def _raise_log(report: PressureReport) -> None:
+            calls.append("log")
+            raise RuntimeError("broken log")
+
+        def _raise_intervene(report: PressureReport, **kwargs: Any) -> None:
+            calls.append("intervene")
+            raise RuntimeError("broken intervene")
+
+        monkeypatch.setattr(guard, "log", _raise_log)
+        monkeypatch.setattr(guard, "intervene", _raise_intervene)
+        restore = attach_signal_recovery(
+            guard,
+            module=sigmod,
+            signals_to_handle=[sigmod.SIGINT],
+            auto_intervene=True,
+            intervene_on="any",
+            chain_previous=True,
+        )
+        try:
+            handler = sigmod.handlers[sigmod.SIGINT]
+            assert callable(handler)
+            handler(sigmod.SIGINT, None)
+        finally:
+            restore()
+
+        assert calls == ["log", "intervene"]
+        assert chained == [sigmod.SIGINT]
+
     def test_attach_signal_recovery_rejects_hostile_signal_callable_probe(self):
         guard = RuntimeGuard()
 
