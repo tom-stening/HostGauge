@@ -303,6 +303,24 @@ class TestConftestContent:
         config = type("_Config", (), {})()
         scope["pytest_configure"](config)
 
+    def test_conftest_pytest_sessionfinish_ignores_raising_teardown_calls(self):
+        text = make_conftest_content(repo_name="myrepo")
+        scope: dict[str, Any] = {}
+        exec(text, scope)
+
+        class _Guard:
+            def stop_background_check(self) -> None:
+                raise RuntimeError("broken stop_background_check")
+
+            def memory_snapshot_mb(self) -> tuple[int, int, int]:
+                raise RuntimeError("broken memory_snapshot_mb")
+
+        scope["_GUARD_AVAILABLE"] = True
+        scope["_GUARD"] = _Guard()
+
+        session = type("_Session", (), {})()
+        scope["pytest_sessionfinish"](session, 0)
+
 
 # ---------------------------------------------------------------------------
 # Structured JSON events
