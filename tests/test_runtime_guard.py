@@ -2136,6 +2136,24 @@ class TestPolarsIntegration:
         # polars_available is True because the module is provided, but LazyFrame is missing
         assert result["polars_available"] is True
 
+    def test_validate_polars_integration_handles_hostile_module_attribute_probe(self):
+        class _HostilePolarsMeta(type):
+            def __getattribute__(cls, name: str) -> Any:
+                if name == "LazyFrame":
+                    raise RuntimeError("broken LazyFrame attribute probe")
+                return super().__getattribute__(name)
+
+        class HostilePolarsModule(metaclass=_HostilePolarsMeta):
+            pass
+
+        guard = RuntimeGuard()
+        result = validate_polars_integration(guard, module=HostilePolarsModule)
+
+        assert result["ok"] is False
+        assert result["polars_available"] is True
+        assert result["methods_wrapped"] is False
+        assert result["errors"] == ["LazyFrame class not found"]
+
     def test_validate_polars_integration_handles_hostile_explain_callable_probe(self):
         class _HostileCallableProbe:
             def __getattribute__(self, name: str) -> Any:

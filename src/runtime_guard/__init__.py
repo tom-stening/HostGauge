@@ -5122,7 +5122,7 @@ def validate_polars_integration(
                 }
         polars_available = True
 
-        lazyframe_cls = getattr(polars_mod, "LazyFrame", None)
+        lazyframe_cls = _safe_polars_attr(polars_mod, "LazyFrame", None)
         if lazyframe_cls is None:
             errors.append("LazyFrame class not found")
             return {
@@ -5132,14 +5132,14 @@ def validate_polars_integration(
                 "errors": errors,
             }
 
-        collect_method = getattr(lazyframe_cls, "collect", None)
-        fetch_method = getattr(lazyframe_cls, "fetch", None)
-        collect_async_method = getattr(lazyframe_cls, "collect_async", None)
-        sink_parquet_method = getattr(lazyframe_cls, "sink_parquet", None)
-        sink_csv_method = getattr(lazyframe_cls, "sink_csv", None)
-        sink_ipc_method = getattr(lazyframe_cls, "sink_ipc", None)
-        sink_ndjson_method = getattr(lazyframe_cls, "sink_ndjson", None)
-        explain_method = getattr(lazyframe_cls, "explain", None)
+        collect_method = _safe_polars_attr(lazyframe_cls, "collect", None)
+        fetch_method = _safe_polars_attr(lazyframe_cls, "fetch", None)
+        collect_async_method = _safe_polars_attr(lazyframe_cls, "collect_async", None)
+        sink_parquet_method = _safe_polars_attr(lazyframe_cls, "sink_parquet", None)
+        sink_csv_method = _safe_polars_attr(lazyframe_cls, "sink_csv", None)
+        sink_ipc_method = _safe_polars_attr(lazyframe_cls, "sink_ipc", None)
+        sink_ndjson_method = _safe_polars_attr(lazyframe_cls, "sink_ndjson", None)
+        explain_method = _safe_polars_attr(lazyframe_cls, "explain", None)
 
         scan_budget_api_available = _is_callable_polars_validation_attr(install_polars_scan_budget)
         explain_plan_available = _is_callable_polars_validation_attr(explain_method)
