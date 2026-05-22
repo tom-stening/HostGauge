@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import json
 import subprocess
 import sys
@@ -8,6 +9,17 @@ from pathlib import Path
 
 def _script_path() -> Path:
     return Path(__file__).resolve().parents[1] / "scripts" / "soc2_audit_initiation_bundle.py"
+
+
+def _load_module():
+    script_path = _script_path()
+    spec = importlib.util.spec_from_file_location("soc2_audit_initiation_bundle", script_path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 def test_soc2_audit_initiation_bundle_writes_outputs(tmp_path: Path):
@@ -131,3 +143,18 @@ def test_soc2_audit_initiation_bundle_rejects_bad_cli_types(tmp_path: Path):
     assert proc.returncode == 2
     assert "--audit-firm must be a non-empty string" in proc.stderr
     assert "--engagement-owner must be a non-empty string" in proc.stderr
+
+
+def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) -> None:
+    module = _load_module()
+    monkeypatch.setattr(
+        module.argparse.ArgumentParser,
+        "parse_args",
+        lambda self: (_ for _ in ()).throw(OSError("bad parser")),
+    )
+
+    result_code = module.main()
+    captured = capsys.readouterr()
+
+    assert result_code == 2
+    assert "error: audit initiation bundle I/O failed: bad parser" in captured.err

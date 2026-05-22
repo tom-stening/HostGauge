@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import json
 import subprocess
 import sys
@@ -8,6 +9,17 @@ from pathlib import Path
 
 def _script_path() -> Path:
     return Path(__file__).resolve().parents[1] / "scripts" / "adoption_tracker_report.py"
+
+
+def _load_module():
+    script_path = _script_path()
+    spec = importlib.util.spec_from_file_location("adoption_tracker_report", script_path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 def test_tracker_report_detects_gap_when_fewer_than_five_success_teams(tmp_path: Path):
@@ -129,3 +141,18 @@ def test_tracker_report_returns_2_when_tracker_file_missing(tmp_path: Path):
 
     assert proc.returncode == 2
     assert "error: tracker report I/O failed:" in proc.stderr
+
+
+def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) -> None:
+    module = _load_module()
+    monkeypatch.setattr(
+        module.argparse.ArgumentParser,
+        "parse_args",
+        lambda self: (_ for _ in ()).throw(OSError("bad parser")),
+    )
+
+    result_code = module.main()
+    captured = capsys.readouterr()
+
+    assert result_code == 2
+    assert "error: tracker report I/O failed: bad parser" in captured.err

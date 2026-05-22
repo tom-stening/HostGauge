@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import json
 import subprocess
 import sys
@@ -8,6 +9,17 @@ from pathlib import Path
 
 def _script_path() -> Path:
     return Path(__file__).resolve().parents[1] / "scripts" / "soc2_readiness_report.py"
+
+
+def _load_module():
+    script_path = _script_path()
+    spec = importlib.util.spec_from_file_location("soc2_readiness_report", script_path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 def test_soc2_cli_fail_on_gaps_exits_1(tmp_path: Path):
@@ -82,3 +94,18 @@ def test_soc2_cli_ready_with_required_controls_scope_exits_0(tmp_path: Path):
     payload = json.loads(proc.stdout)
     assert payload["status"] == "ready"
     assert payload["missing_required_controls"] == []
+
+
+def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) -> None:
+    module = _load_module()
+    monkeypatch.setattr(
+        module.argparse.ArgumentParser,
+        "parse_args",
+        lambda self: (_ for _ in ()).throw(OSError("bad parser")),
+    )
+
+    result_code = module.main()
+    captured = capsys.readouterr()
+
+    assert result_code == 2
+    assert "error: soc2 readiness report I/O failed: bad parser" in captured.err

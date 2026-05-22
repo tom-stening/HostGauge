@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import json
 import subprocess
 import sys
@@ -8,6 +9,17 @@ from pathlib import Path
 
 def _script_path() -> Path:
     return Path(__file__).resolve().parents[1] / "scripts" / "training_certification_report.py"
+
+
+def _load_module():
+    script_path = _script_path()
+    spec = importlib.util.spec_from_file_location("training_certification_report", script_path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 def test_training_report_fail_on_gaps_exits_1(tmp_path: Path):
@@ -213,3 +225,18 @@ def test_training_report_fails_closed_on_non_string_attendee_identity(tmp_path: 
     assert row["name"] == "attendee-1"
     assert row["passed"] is False
     assert any("name/id must be a non-empty string" in err for err in row["validation_errors"])
+
+
+def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) -> None:
+    module = _load_module()
+    monkeypatch.setattr(
+        module.argparse.ArgumentParser,
+        "parse_args",
+        lambda self: (_ for _ in ()).throw(OSError("bad parser")),
+    )
+
+    result_code = module.main()
+    captured = capsys.readouterr()
+
+    assert result_code == 2
+    assert "error: training certification report I/O failed: bad parser" in captured.err
