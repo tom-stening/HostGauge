@@ -31,7 +31,8 @@ For a quick status read, jump straight to the milestone table that matches the a
 - Worker aggregation/reporting CLIs now classify top-level failures into I/O (`2`) versus runtime (`1`) to preserve machine-verifiable CI behavior under setup and parser faults.
 - Parser/setup OSError regressions were expanded across remaining CLI and config suites (including benchmark and watcher paths), closing remaining parser-fault contract gaps under `main()`.
 - Integration validator CLIs now also assert deterministic `runtime_guard` import-unavailable behavior with structured failure payloads (Ray/Dask/Polars/OTEL + benchmark runtime import path).
-- Regression tests were added for each hardening slice and full-suite stability remains green in the `1129+` passing range after each wave.
+- JSON and stderr failure-path parity for import-unavailable handling is now covered across integration validators and benchmark/stress benchmark-style CLIs.
+- Regression tests were added for each hardening slice and full-suite stability remains green in the `1135+` passing range after each wave.
 
 ## Core Principle
 
