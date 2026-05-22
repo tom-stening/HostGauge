@@ -65,3 +65,65 @@ def test_guarded_cli_scripts_have_import_failure_regressions() -> None:
             f"{script_name} missing runtime_guard import-failure regression "
             f"in expected tests: {', '.join(test_paths)}"
         )
+
+
+def test_cli_scripts_have_parser_setup_oserror_regressions() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+
+    expected_parser_tests: dict[str, list[str]] = {
+        "adoption_scorecard": [
+            "tests/test_adoption_scorecard_cli.py",
+            "tests/test_adoption_scorecard_config.py",
+        ],
+        "adoption_tracker_report": [
+            "tests/test_adoption_tracker_report_cli.py",
+            "tests/test_adoption_tracker_report_config.py",
+        ],
+        "aggregate_worker_reports": ["tests/test_aggregate_worker_reports.py"],
+        "aggregate_workers": ["tests/test_aggregate_workers_cli.py"],
+        "benchmark_runtime_guard": ["tests/test_benchmark_runtime_guard_cli.py"],
+        "enforce_runtime_guard_all_repos": ["tests/test_enforce_runtime_guard_all_repos.py"],
+        "repo_guard_fleet_report": ["tests/test_repo_guard_fleet_report.py"],
+        "run_fleet_guard_cycle": ["tests/test_run_fleet_guard_cycle.py"],
+        "runtime_guard_repo_watcher": ["tests/test_runtime_guard_repo_watcher.py"],
+        "seed_repo_autorun": ["tests/test_seed_repo_autorun.py"],
+        "soc2_audit_initiation_bundle": [
+            "tests/test_soc2_audit_initiation_bundle_cli.py",
+            "tests/test_soc2_audit_initiation_bundle_config.py",
+        ],
+        "soc2_audit_kickoff_pack": [
+            "tests/test_soc2_audit_kickoff_pack_cli.py",
+            "tests/test_soc2_audit_kickoff_pack_config.py",
+        ],
+        "soc2_readiness_report": [
+            "tests/test_soc2_readiness_report_cli.py",
+            "tests/test_soc2_readiness_report_config.py",
+        ],
+        "stress_test_runtime_guard": ["tests/test_stress_runtime_guard.py"],
+        "training_certification_report": [
+            "tests/test_training_certification_report_cli.py",
+            "tests/test_training_certification_report_config.py",
+        ],
+        "validate_dask_integration": ["tests/test_validate_dask_integration_script.py"],
+        "validate_integration_fleet": ["tests/test_validate_integration_fleet.py"],
+        "validate_otel_integration": ["tests/test_validate_otel_integration_script.py"],
+        "validate_polars_integration": ["tests/test_validate_polars_integration_script.py"],
+        "validate_ray_integration": ["tests/test_validate_ray_integration_script.py"],
+        "verify_fleet_artifact_lineage": ["tests/test_verify_fleet_artifact_lineage.py"],
+        "wsl_preflight": ["tests/test_wsl_preflight.py"],
+    }
+
+    for script_name, test_paths in expected_parser_tests.items():
+        found = False
+        for rel_path in test_paths:
+            path = repo_root / rel_path
+            assert path.exists(), f"missing expected test file: {rel_path}"
+            content = path.read_text(encoding="utf-8")
+            if "bad parser" in content or "parser setup" in content:
+                found = True
+                break
+
+        assert found, (
+            f"{script_name} missing parser/setup OSError regression "
+            f"in expected tests: {', '.join(test_paths)}"
+        )
