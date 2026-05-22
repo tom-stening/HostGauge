@@ -7464,6 +7464,36 @@ class TestRayActorMemoryMonitoring:
         assert report["ok"] is True
         assert report["events"] >= 1
 
+    def test_actor_method_decorator_handles_hostile_method_name_lookup(self, monkeypatch):
+        from runtime_guard import enable_ray_actor_memory_monitoring
+
+        class _CallableMethod:
+            def __call__(self, actor: Any, value: int) -> int:
+                return value + 1
+
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__name__":
+                    raise RuntimeError("broken method name lookup")
+                return super().__getattribute__(name)
+
+        guard = RuntimeGuard()
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": None)
+        config = enable_ray_actor_memory_monitoring(guard, check_on_entry=True, check_on_exit=False)
+
+        wrapped = config["method_decorator"](_CallableMethod())
+
+        class _Actor:
+            _runtime_guard_node_id = "node-a"
+            _runtime_guard_actor_id = "actor-a"
+
+        out = wrapped(_Actor(), 41)
+        assert out == 42
+
+        report = config["get_actor_report"](node_id="node-a", actor_id="actor-a")
+        assert report["ok"] is True
+        assert report["events"] == 1
+        assert report["methods"].get("actor_method", 0) == 1
+
     def test_remote_wrapper_tracks_positional_node_and_actor_ids(self, monkeypatch):
         from runtime_guard import enable_ray_actor_memory_monitoring
 

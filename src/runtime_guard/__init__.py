@@ -4665,8 +4665,18 @@ def enable_ray_actor_memory_monitoring(
             except Exception:
                 return fallback
 
+        def _safe_method_name(default: str = "actor_method") -> str:
+            try:
+                candidate = getattr(method, "__name__", default)
+            except Exception:
+                return default
+            if not isinstance(candidate, str) or not candidate:
+                return default
+            return candidate
+
         def _wrapper(self: Any, *args: Any, **kwargs: Any) -> Any:
-            stage = f"{stage_prefix}::{method.__name__}"
+            method_name = _safe_method_name()
+            stage = f"{stage_prefix}::{method_name}"
             node_id = _normalize_key(
                 _safe_actor_identity_attr(self, "_runtime_guard_node_id", "unknown-node"),
                 fallback="unknown-node",
@@ -4689,7 +4699,7 @@ def enable_ray_actor_memory_monitoring(
                 _record_actor_event(
                     node_id=node_id,
                     actor_id=actor_id,
-                    method_name=method.__name__,
+                    method_name=method_name,
                     event_type="entry",
                     pressure_detected=report is not None,
                 )
@@ -4701,7 +4711,7 @@ def enable_ray_actor_memory_monitoring(
                     _record_actor_event(
                         node_id=node_id,
                         actor_id=actor_id,
-                        method_name=method.__name__,
+                        method_name=method_name,
                         event_type="exit",
                         pressure_detected=report is not None,
                     )
