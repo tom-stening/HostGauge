@@ -228,3 +228,41 @@ def test_json_capable_clis_keep_import_failure_json_stderr_parity_regressions() 
         assert import_error_marker in content, (
             f"{rel_path} missing import-failure assertion marker"
         )
+
+
+def test_critical_cli_scripts_keep_io_failure_marker_contract() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    scripts_dir = repo_root / "scripts"
+
+    expected_scripts = [
+        "adoption_scorecard.py",
+        "adoption_tracker_report.py",
+        "aggregate_worker_reports.py",
+        "aggregate_workers.py",
+        "benchmark_runtime_guard.py",
+        "enforce_runtime_guard_all_repos.py",
+        "repo_guard_fleet_report.py",
+        "run_fleet_guard_cycle.py",
+        "runtime_guard_repo_watcher.py",
+        "seed_repo_autorun.py",
+        "soc2_audit_initiation_bundle.py",
+        "soc2_audit_kickoff_pack.py",
+        "soc2_readiness_report.py",
+        "stress_test_runtime_guard.py",
+        "training_certification_report.py",
+        "validate_dask_integration.py",
+        "validate_integration_fleet.py",
+        "validate_otel_integration.py",
+        "validate_polars_integration.py",
+        "validate_ray_integration.py",
+        "verify_fleet_artifact_lineage.py",
+        "wsl_preflight.py",
+    ]
+
+    for script_name in expected_scripts:
+        path = scripts_dir / script_name
+        assert path.exists(), f"missing expected script: {script_name}"
+        content = path.read_text(encoding="utf-8")
+        assert "I/O failed" in content, (
+            f"{script_name} missing explicit I/O failure marker"
+        )
