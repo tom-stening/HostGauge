@@ -1034,7 +1034,6 @@ def _build_result(
 
 def main() -> int:
     args = _build_parser().parse_args()
-    repo_root = Path(__file__).resolve().parent.parent
 
     configuration_errors = _validate_cli_configuration(args)
     if configuration_errors:
@@ -1055,6 +1054,7 @@ def main() -> int:
         return 1
 
     try:
+        repo_root = Path(__file__).resolve().parent.parent
         enforcement_path = Path(args.enforcement_report)
         if not enforcement_path.is_absolute():
             enforcement_path = repo_root / enforcement_path
@@ -1095,6 +1095,26 @@ def main() -> int:
                     print(f"- {row}")
 
         return 0 if ok else 1
+    except OSError as exc:
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "ok": False,
+                        "errors": [f"lineage verification I/O failed: {exc}"],
+                        "run_id": "",
+                        "run_ids": {},
+                        "artifacts": {},
+                        "runtime_expected_source_hashes": {},
+                    },
+                    indent=2,
+                    sort_keys=True,
+                )
+            )
+        else:
+            print("FAIL")
+            print(f"- lineage verification I/O failed: {exc}")
+        return 2
     except Exception as exc:
         if args.json:
             print(

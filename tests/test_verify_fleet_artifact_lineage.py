@@ -2350,3 +2350,39 @@ def test_main_returns_1_with_text_output_when_build_result_raises(
     assert result_code == 1
     assert "FAIL" in output
     assert "lineage verification failed" in output
+
+
+def test_main_returns_2_when_repo_root_resolution_fails(
+    monkeypatch, capsys
+) -> None:
+    module = _load_module()
+
+    class _Args:
+        enforcement_report = "reports/repo_guard_enforcement.json"
+        integration_report = "reports/integration_fleet_status.json"
+        runtime_report = "reports/repo_guard_runtime_status.json"
+        strict = True
+        require_signed = False
+        verify_signatures = False
+        signature_public_key = ""
+        allowed_key_id: list[str] = []
+        max_signature_age_hours = 0
+        expected_require_signed_report_inputs = False
+        expected_verify_report_input_signatures = False
+        expected_report_allowed_key_id: list[str] = []
+        expected_max_report_signature_age_hours = 0
+        json = True
+
+    monkeypatch.setattr(
+        module,
+        "_build_parser",
+        lambda: type("_P", (), {"parse_args": lambda self: _Args()})(),
+    )
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path")))
+
+    result_code = module.main()
+    payload = json.loads(capsys.readouterr().out)
+    assert result_code == 2
+    assert payload.get("ok") is False
+    assert any("lineage verification I/O failed: bad path" in row for row in payload.get("errors", []))
