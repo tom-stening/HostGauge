@@ -745,7 +745,8 @@ def main() -> int:
     if not enforcement_path.is_absolute():
         enforcement_path = Path.cwd() / enforcement_path
     if not enforcement_path.exists():
-        raise SystemExit(f"error: enforcement report not found: {enforcement_path}")
+        print(f"error: enforcement report not found: {enforcement_path}", file=sys.stderr)
+        return 2
 
     enforcement, enforcement_error = _load_json(enforcement_path)
     if enforcement_error is not None or not isinstance(enforcement, dict):

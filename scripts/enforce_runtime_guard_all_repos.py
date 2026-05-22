@@ -346,7 +346,8 @@ def main() -> int:
         print(f"error: enforcement I/O failed: {exc}", file=sys.stderr)
         return 2
     if not root.is_dir():
-        raise SystemExit(f"error: root path does not exist: {root}")
+        print(f"error: root path does not exist: {root}", file=sys.stderr)
+        return 2
 
     try:
         repos = _discover_git_repos(root)

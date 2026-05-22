@@ -307,6 +307,35 @@ def test_main_returns_1_when_runtime_guard_import_unavailable_for_wsl_diagnosis(
     )
 
 
+def test_main_returns_2_when_enforcement_report_missing(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    module = _load_module()
+
+    class _Args:
+        enforcement_report = str(tmp_path / "missing-enforcement.json")
+        output = str(tmp_path / "runtime.json")
+        integration_report = str(tmp_path / "integration.json")
+        run_id = ""
+        no_proc_scan = True
+        include_wsl_diagnosis = False
+        fail_on_unenforced = False
+        fail_on_integration_unhealthy = False
+        fail_on_run_id_mismatch = False
+        fail_on_wsl_risk = None
+        fail_on_extension_total_rss_mb = 0
+        fail_on_extension_rss: list[str] = []
+
+    monkeypatch.setattr(module, "_parse_args", lambda: _Args())
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 2
+    assert "error: enforcement report not found:" in captured.err
+
+
 def test_extract_signature_artifact_sha256_rejects_non_string() -> None:
     module = _load_module()
     value, ok = module._extract_signature_artifact_sha256({"artifact_sha256": 123})
