@@ -214,6 +214,51 @@ class TestStressRuntimeGuardCli:
         assert result_code == 1
         assert "stress test failed" in captured.err
 
+    def test_main_returns_2_when_artifact_write_fails(
+        self, monkeypatch, capsys
+    ) -> None:
+        module = _load_module()
+
+        class _Args:
+            workers = 1
+            duration_s = 1.0
+            json = False
+            out = "reports/stress.json"
+            stage = "stress"
+            fail_on_p99_ms = -1.0
+            fail_on_peak_kib = -1
+
+        payload = {
+            "benchmarks": {
+                "check": {
+                    "p99_ms": 0.1,
+                    "peak_traced_kib": 10,
+                    "current_traced_kib": 10,
+                    "p50_ms": 0.1,
+                    "call_count": 1,
+                }
+            },
+            "config": {"workers": 1, "duration_s": 1.0},
+        }
+
+        monkeypatch.setattr(
+            module,
+            "_build_parser",
+            lambda: type("_P", (), {"parse_args": lambda self: _Args()})(),
+        )
+        monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+        monkeypatch.setattr(module, "run_stress_test", lambda _args: payload)
+        monkeypatch.setattr(
+            module.Path,
+            "write_text",
+            lambda *args, **kwargs: (_ for _ in ()).throw(OSError("disk full")),
+        )
+
+        result_code = module.main()
+        captured = capsys.readouterr()
+        assert result_code == 2
+        assert "stress test I/O failed: disk full" in captured.err
+
 
 class TestStressReportStructure:
     """Validate stress test report structure and metrics."""
