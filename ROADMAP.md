@@ -11,6 +11,19 @@
 
 ---
 
+## Roadmap At A Glance
+
+This file keeps the full milestone detail below, but the shortest way to scan progress is:
+
+| Area | Current state | What to look at first |
+|---|---|---|
+| Milestone 0 | Done | Core pilot work and the first internal adoption proof. |
+| Milestone 1 | Active | Framework integrations, especially Polars, Dask, Ray, OTEL, and the fleet gates that tie them together. |
+| Milestone 2 | Mostly done | Enterprise hardening, SOC2 prep, audit workflows, and runtime safety automation. |
+| WSL stabilization | Done | The crash triage playbook and the preflight/reporting paths that keep WSL sessions stable. |
+
+For a quick status read, jump straight to the milestone table that matches the area you care about. The long notes stay in place for traceability, but the summary above should make the document much easier to navigate.
+
 ## Core Principle
 
 **Attribution-aware diagnostics over generic alerts.**
