@@ -110,49 +110,53 @@ def _validate_cli_configuration(args: argparse.Namespace) -> list[str]:
 
 
 def main() -> int:
-    args = _parse_args()
+    try:
+        args = _parse_args()
 
-    config_errors = _validate_cli_configuration(args)
-    if config_errors:
-        for row in config_errors:
-            print(f"error: {row}", file=sys.stderr)
-        return 2
+        config_errors = _validate_cli_configuration(args)
+        if config_errors:
+            for row in config_errors:
+                print(f"error: {row}", file=sys.stderr)
+            return 2
 
-    repo = str(Path(args.repo_path).expanduser().resolve())
+        repo = str(Path(args.repo_path).expanduser().resolve())
 
-    if not os.path.isdir(repo):
-        print(f"error: repo path does not exist: {repo}", file=sys.stderr)
-        return 2
+        if not os.path.isdir(repo):
+            print(f"error: repo path does not exist: {repo}", file=sys.stderr)
+            return 2
 
-    if not _is_linux_proc_available():
-        print(
-            "error: this watcher currently supports Linux /proc environments only", file=sys.stderr
-        )
-        return 2
+        if not _is_linux_proc_available():
+            print(
+                "error: this watcher currently supports Linux /proc environments only", file=sys.stderr
+            )
+            return 2
 
-    signal.signal(signal.SIGTERM, _on_stop)
-    signal.signal(signal.SIGINT, _on_stop)
+        signal.signal(signal.SIGTERM, _on_stop)
+        signal.signal(signal.SIGINT, _on_stop)
 
-    tag = args.log_tag.strip() or os.path.basename(repo)
-    guard = RuntimeGuard(log_tag=tag, cooldown_s=args.cooldown_s)
+        tag = args.log_tag.strip() or os.path.basename(repo)
+        guard = RuntimeGuard(log_tag=tag, cooldown_s=args.cooldown_s)
 
-    while not _STOP:
-        active = repo_has_activity(repo)
-        if active:
-            try:
-                guard.check_and_log(stage=args.stage)
-            except Exception:
-                pass
+        while not _STOP:
+            active = repo_has_activity(repo)
+            if active:
+                try:
+                    guard.check_and_log(stage=args.stage)
+                except Exception:
+                    pass
+                if args.once:
+                    return 0
+                time.sleep(max(1.0, args.interval_active))
+                continue
+
             if args.once:
                 return 0
-            time.sleep(max(1.0, args.interval_active))
-            continue
+            time.sleep(max(1.0, args.interval_idle))
 
-        if args.once:
-            return 0
-        time.sleep(max(1.0, args.interval_idle))
-
-    return 0
+        return 0
+    except Exception as exc:
+        print(f"error: watcher failed: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":
