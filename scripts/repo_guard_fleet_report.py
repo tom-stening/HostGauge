@@ -22,7 +22,12 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from runtime_guard import diagnose_wsl_crash
+try:
+    from runtime_guard import diagnose_wsl_crash
+    _RUNTIME_GUARD_IMPORT_ERROR = ""
+except Exception as _exc:
+    diagnose_wsl_crash = None  # type: ignore[assignment]
+    _RUNTIME_GUARD_IMPORT_ERROR = str(_exc)
 
 
 _ENFORCED_STATES = {"enforced", "already_enforced"}
@@ -772,6 +777,14 @@ def main() -> int:
             )
 
     try:
+        if args.include_wsl_diagnosis and diagnose_wsl_crash is None:
+            reason = _RUNTIME_GUARD_IMPORT_ERROR or "runtime_guard import failed"
+            print(
+                f"error: runtime report generation failed: runtime_guard import failed: {reason}",
+                file=sys.stderr,
+            )
+            return 1
+
         payload = _build_payload(
             enforcement,
             include_proc_scan=not args.no_proc_scan,

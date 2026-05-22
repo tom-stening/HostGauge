@@ -414,3 +414,32 @@ def test_main_returns_2_when_root_resolution_fails(
     captured = capsys.readouterr()
     assert code == 2
     assert "error: enforcement I/O failed: bad path" in captured.err
+
+
+def test_main_returns_1_when_runtime_guard_import_unavailable(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    module = _load_module()
+
+    class _Args:
+        root = str(tmp_path)
+        report_path = str(tmp_path / "report.json")
+        stage = "repo-autostart"
+        interval_s = 30.0
+        cooldown_s = 30.0
+        env_prefix = "RUNTIME_GUARD"
+        posture = "wsl_dev"
+        enforce_all_repos = False
+        force_runtime_guard_sitecustomize = False
+        run_id = ""
+        dry_run = False
+
+    monkeypatch.setattr(module, "_parse_args", lambda: _Args())
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(module, "make_sitecustomize_content", None)
+    monkeypatch.setattr(module, "_RUNTIME_GUARD_IMPORT_ERROR", "missing runtime_guard")
+
+    code = module.main()
+    captured = capsys.readouterr()
+    assert code == 1
+    assert "error: enforcement failed: runtime_guard import failed: missing runtime_guard" in captured.err

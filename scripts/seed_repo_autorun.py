@@ -11,7 +11,12 @@ import argparse
 import sys
 from pathlib import Path
 
-from runtime_guard import make_sitecustomize_content
+try:
+    from runtime_guard import make_sitecustomize_content
+    _RUNTIME_GUARD_IMPORT_ERROR = ""
+except Exception as _exc:
+    make_sitecustomize_content = None  # type: ignore[assignment]
+    _RUNTIME_GUARD_IMPORT_ERROR = str(_exc)
 
 
 def _parse_args() -> argparse.Namespace:
@@ -80,6 +85,14 @@ def main() -> int:
         if out_path.exists() and not args.force:
             print(f"error: {out_path} already exists (use --force to overwrite)", file=sys.stderr)
             return 2
+
+        if make_sitecustomize_content is None:
+            reason = _RUNTIME_GUARD_IMPORT_ERROR or "runtime_guard import failed"
+            print(
+                f"error: repo autostart seeding failed: runtime_guard import failed: {reason}",
+                file=sys.stderr,
+            )
+            return 1
 
         content = make_sitecustomize_content(
             repo_name=repo_path.name,

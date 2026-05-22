@@ -257,6 +257,56 @@ def test_validate_cli_configuration_rejects_invalid_wsl_threshold_type() -> None
     assert any("--fail-on-wsl-risk must be one of: moderate, high, critical" in row for row in errors)
 
 
+def test_main_returns_1_when_runtime_guard_import_unavailable_for_wsl_diagnosis(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    module = _load_module()
+
+    enforcement_path = tmp_path / "enforcement.json"
+    enforcement_path.write_text(
+        json.dumps(
+            {
+                "repos": [
+                    {
+                        "repo_path": "/tmp/repo-a",
+                        "repo_name": "repo-a",
+                        "status": "already_enforced",
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    class _Args:
+        enforcement_report = str(enforcement_path)
+        output = str(tmp_path / "runtime.json")
+        integration_report = str(tmp_path / "integration.json")
+        run_id = ""
+        no_proc_scan = True
+        include_wsl_diagnosis = True
+        fail_on_unenforced = False
+        fail_on_integration_unhealthy = False
+        fail_on_run_id_mismatch = False
+        fail_on_wsl_risk = None
+        fail_on_extension_total_rss_mb = 0
+        fail_on_extension_rss: list[str] = []
+
+    monkeypatch.setattr(module, "_parse_args", lambda: _Args())
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(module, "diagnose_wsl_crash", None)
+    monkeypatch.setattr(module, "_RUNTIME_GUARD_IMPORT_ERROR", "missing runtime_guard")
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 1
+    assert (
+        "error: runtime report generation failed: runtime_guard import failed: missing runtime_guard"
+        in captured.err
+    )
+
+
 def test_extract_signature_artifact_sha256_rejects_non_string() -> None:
     module = _load_module()
     value, ok = module._extract_signature_artifact_sha256({"artifact_sha256": 123})

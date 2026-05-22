@@ -8,7 +8,12 @@ import json
 import sys
 from pathlib import Path
 
-from runtime_guard import aggregate_worker_reports_jsonl
+try:
+    from runtime_guard import aggregate_worker_reports_jsonl
+    _RUNTIME_GUARD_IMPORT_ERROR = ""
+except Exception as _exc:
+    aggregate_worker_reports_jsonl = None  # type: ignore[assignment]
+    _RUNTIME_GUARD_IMPORT_ERROR = str(_exc)
 
 
 def _strict_non_negative_int(value: object) -> tuple[int, bool]:
@@ -135,6 +140,14 @@ def main() -> int:
     if not input_path.exists():
         print(f"error: input file not found: {input_path}", file=sys.stderr)
         return 2
+
+    if aggregate_worker_reports_jsonl is None:
+        reason = _RUNTIME_GUARD_IMPORT_ERROR or "runtime_guard import failed"
+        print(
+            f"error: aggregate worker reports failed: runtime_guard import failed: {reason}",
+            file=sys.stderr,
+        )
+        return 1
 
     try:
         summary = aggregate_worker_reports_jsonl(str(input_path))

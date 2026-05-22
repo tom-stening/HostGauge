@@ -20,7 +20,12 @@ import tracemalloc
 from pathlib import Path
 from typing import Any, Callable
 
-import runtime_guard as rg
+try:
+    import runtime_guard as rg
+    _RUNTIME_GUARD_IMPORT_ERROR = ""
+except Exception as _exc:
+    rg = None  # type: ignore[assignment]
+    _RUNTIME_GUARD_IMPORT_ERROR = str(_exc)
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -285,6 +290,15 @@ def main() -> int:
         if not isinstance(args.json, bool):
             print("--json flag must be boolean", file=sys.stderr)
             return 2
+
+        if rg is None:
+            reason = _RUNTIME_GUARD_IMPORT_ERROR or "runtime_guard import failed"
+            msg = f"stress test failed: runtime_guard import failed: {reason}"
+            if args.json:
+                print(json.dumps({"ok": False, "errors": [msg]}, indent=2, sort_keys=True))
+            else:
+                print(msg, file=sys.stderr)
+            return 1
 
         try:
             payload = run_stress_test(args)

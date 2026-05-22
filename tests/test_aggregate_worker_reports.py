@@ -523,6 +523,29 @@ def test_writes_output_when_parent_directory_missing(monkeypatch, tmp_path) -> N
     assert output_path.exists()
 
 
+def test_returns_1_when_runtime_guard_import_unavailable(monkeypatch, tmp_path, capsys) -> None:
+    module = _load_module()
+    input_path = tmp_path / "dummy.jsonl"
+    input_path.write_text("{}\n", encoding="utf-8")
+
+    monkeypatch.setattr(module, "aggregate_worker_reports_jsonl", None)
+    monkeypatch.setattr(module, "_RUNTIME_GUARD_IMPORT_ERROR", "missing runtime_guard")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["aggregate_worker_reports.py", "--input", str(input_path)],
+    )
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 1
+    assert (
+        "error: aggregate worker reports failed: runtime_guard import failed: missing runtime_guard"
+        in captured.err
+    )
+
+
 def test_returns_2_when_output_write_fails(monkeypatch, tmp_path, capsys) -> None:
     module = _load_module()
     input_path = tmp_path / "dummy.jsonl"
