@@ -112,8 +112,11 @@ def main() -> int:
                 return 1
 
         return 0
-    except (ValueError, OSError) as exc:
+    except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except OSError as exc:
+        print(f"error: soc2 readiness report I/O failed: {exc}", file=sys.stderr)
         return 2
     except Exception as exc:
         print(f"error: soc2 readiness report failed: {exc}", file=sys.stderr)

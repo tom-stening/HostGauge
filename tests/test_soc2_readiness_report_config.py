@@ -131,6 +131,21 @@ def test_main_returns_two_when_controls_file_missing(tmp_path, monkeypatch, caps
     assert "error:" in captured.err
 
 
+def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) -> None:
+    module = _load_module()
+    monkeypatch.setattr(
+        module.argparse,
+        "ArgumentParser",
+        lambda *args, **kwargs: (_ for _ in ()).throw(OSError("bad parser")),
+    )
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 2
+    assert "error: soc2 readiness report I/O failed: bad parser" in captured.err
+
+
 def test_main_returns_one_when_soc2_readiness_report_raises(tmp_path, monkeypatch, capsys) -> None:
     module = _load_module()
 
