@@ -16,6 +16,7 @@ import logging
 import asyncio
 import os
 import sys
+import types
 import time
 import unittest.mock as mock
 from pathlib import Path
@@ -320,6 +321,23 @@ class TestConftestContent:
 
         session = type("_Session", (), {})()
         scope["pytest_sessionfinish"](session, 0)
+
+    def test_conftest_bootstrap_ignores_raising_make_pytest_guard(self, monkeypatch):
+        text = make_conftest_content(repo_name="myrepo")
+
+        fake_runtime_guard = types.ModuleType("runtime_guard")
+
+        def _raise_make_pytest_guard(**kwargs: Any) -> Any:
+            raise RuntimeError("broken make_pytest_guard")
+
+        fake_runtime_guard.make_pytest_guard = _raise_make_pytest_guard  # type: ignore[attr-defined]
+        monkeypatch.setitem(sys.modules, "runtime_guard", fake_runtime_guard)
+
+        scope: dict[str, Any] = {}
+        exec(text, scope)
+
+        assert scope["_GUARD_AVAILABLE"] is False
+        assert scope["_GUARD"] is None
 
 
 # ---------------------------------------------------------------------------

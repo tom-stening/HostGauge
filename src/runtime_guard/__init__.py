@@ -9486,7 +9486,7 @@ def make_conftest_content(
         f"        posture={posture_repr},",
         "    )",
         "    _GUARD_AVAILABLE = True",
-        "except ImportError:",
+        "except Exception:",
         "    _GUARD_AVAILABLE = False",
         "    _GUARD = None  # type: ignore[assignment]",
         "",
