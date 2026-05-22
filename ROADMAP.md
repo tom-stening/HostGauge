@@ -37,7 +37,8 @@ For a quick status read, jump straight to the milestone table that matches the a
 - The guardrail suite now enforces top-level CLI error-classification parity (`OSError -> 2`, unexpected `Exception -> 1`) across critical entrypoints.
 - JSON-capable reliability CLIs now have guardrail enforcement for import-failure parity across both structured JSON and stderr output modes.
 - Guardrail coverage now explicitly enforces import-unavailable return-code behavior (`return 1`) for guarded CLI paths to preserve machine-verifiable failure semantics.
-- Regression tests were added for each hardening slice and full-suite stability remains green in the `1141+` passing range after each wave.
+- Guardrail checks now also enforce explicit `I/O failed` messaging markers across critical CLI OSError branches for consistent operator and CI diagnostics.
+- Regression tests were added for each hardening slice and full-suite stability remains green in the `1142+` passing range after each wave.
 
 ## Core Principle
 
