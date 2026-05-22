@@ -8950,6 +8950,24 @@ class TestPhaseContextManager:
 
         assert calls == ["hostile-get-tracer:enter", "hostile-get-tracer:exit"]
 
+    def test_phase_tracing_handles_raising_get_tracer_lookup(self):
+        guard = RuntimeGuard()
+        calls: list[str] = []
+        guard.check_and_log = lambda stage="": calls.append(stage)  # type: ignore[method-assign]
+
+        class _BadTraceMod:
+            get_current_span = staticmethod(lambda: None)
+
+            def __getattribute__(self, name: str) -> Any:
+                if name == "get_tracer":
+                    raise RuntimeError("broken get_tracer lookup")
+                return super().__getattribute__(name)
+
+        with guard.phase("raising-get-tracer", emit_phase_traces=True, trace_module=_BadTraceMod()):
+            pass
+
+        assert calls == ["raising-get-tracer:enter", "raising-get-tracer:exit"]
+
     def test_phase_tracing_handles_hostile_close_callable_probes(self):
         guard = RuntimeGuard()
 
@@ -9000,6 +9018,61 @@ class TestPhaseContextManager:
 
         with guard.phase("hostile-close", emit_phase_traces=True, trace_module=trace_mod):
             pass
+
+    def test_phase_tracing_handles_raising_close_attribute_lookups(self):
+        guard = RuntimeGuard()
+        calls: list[str] = []
+        guard.check_and_log = lambda stage="": calls.append(stage)  # type: ignore[method-assign]
+
+        class _Span:
+            def set_attribute(self, key: str, value: Any) -> None:
+                pass
+
+            def is_recording(self) -> bool:
+                return True
+
+            def add_event(self, name: str, attributes: dict[str, Any] | None = None) -> None:
+                pass
+
+            def get_span_context(self) -> Any:
+                class _Ctx:
+                    trace_id = 0x1
+                    span_id = 0x2
+                    trace_flags = type("_Flags", (), {"sampled": True})()
+
+                return _Ctx()
+
+            def __getattribute__(self, name: str) -> Any:
+                if name == "end":
+                    raise RuntimeError("broken end lookup")
+                return super().__getattribute__(name)
+
+        class _SpanContext:
+            def __enter__(self) -> _Span:
+                return _Span()
+
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__exit__":
+                    raise RuntimeError("broken __exit__ lookup")
+                return super().__getattribute__(name)
+
+        class _Tracer:
+            def start_as_current_span(self, name: str) -> _SpanContext:
+                return _SpanContext()
+
+        trace_mod = type(
+            "_TraceMod",
+            (),
+            {
+                "get_current_span": lambda self=None: None,
+                "get_tracer": lambda self=None, name="": _Tracer(),
+            },
+        )()
+
+        with guard.phase("raising-close-lookup", emit_phase_traces=True, trace_module=trace_mod):
+            pass
+
+        assert calls == ["raising-close-lookup:enter", "raising-close-lookup:exit"]
 
 
 

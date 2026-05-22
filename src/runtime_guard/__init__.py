@@ -507,18 +507,18 @@ class _GuardPhaseContext:
                 from opentelemetry import trace as trace_mod  # type: ignore
             except Exception:
                 return
-        
-        tracer_factory = getattr(trace_mod, "get_tracer", None)
+
+        tracer_factory = _safe_attr_value(trace_mod, "get_tracer", None)
         if not self._is_callable_phase_attr(tracer_factory):
             return
-        
+
         try:
             tracer = tracer_factory(__name__)
-            start_as_current = getattr(tracer, "start_as_current_span", None)
+            start_as_current = _safe_attr_value(tracer, "start_as_current_span", None)
             if self._is_callable_phase_attr(start_as_current):
                 span_name = f"runtime_guard.phase.{self._stage}"
                 span_or_ctx = start_as_current(span_name)
-                enter = getattr(span_or_ctx, "__enter__", None)
+                enter = _safe_attr_value(span_or_ctx, "__enter__", None)
                 if self._is_callable_phase_attr(enter):
                     self._phase_span_ctx = span_or_ctx
                     self._phase_span = enter()
@@ -544,7 +544,7 @@ class _GuardPhaseContext:
             except Exception:
                 final_snap = None
 
-            set_attr = getattr(self._phase_span, "set_attribute", None)
+            set_attr = _safe_attr_value(self._phase_span, "set_attribute", None)
             if self._is_callable_phase_attr(set_attr) and final_snap is not None:
                 for key, value in (
                     ("runtime_guard.final_mem_available_mb", final_snap.mem_available_mb),
@@ -558,7 +558,7 @@ class _GuardPhaseContext:
 
             # Set final span status if error occurred.
             if with_error:
-                set_status = getattr(self._phase_span, "set_status", None)
+                set_status = _safe_attr_value(self._phase_span, "set_status", None)
                 if self._is_callable_phase_attr(set_status):
                     try:
                         from opentelemetry.trace import Status, StatusCode
@@ -572,7 +572,7 @@ class _GuardPhaseContext:
             # Prefer context-manager close when available; otherwise end the span directly.
             exited_with_ctx = False
             if self._phase_span_ctx is not None:
-                exit_fn = getattr(self._phase_span_ctx, "__exit__", None)
+                exit_fn = _safe_attr_value(self._phase_span_ctx, "__exit__", None)
                 if self._is_callable_phase_attr(exit_fn):
                     try:
                         exit_fn(None, None, None)
@@ -581,7 +581,7 @@ class _GuardPhaseContext:
                         exited_with_ctx = False
 
             if not exited_with_ctx:
-                end = getattr(self._phase_span, "end", None)
+                end = _safe_attr_value(self._phase_span, "end", None)
                 if self._is_callable_phase_attr(end):
                     try:
                         end()
