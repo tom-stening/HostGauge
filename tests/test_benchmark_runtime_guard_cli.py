@@ -215,3 +215,39 @@ def test_main_returns_1_with_stderr_when_benchmark_runtime_fails(
     captured = capsys.readouterr()
     assert result_code == 1
     assert "benchmark failed" in captured.err
+
+
+def test_main_returns_2_when_artifact_write_fails(monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    class _Args:
+        json = False
+        disable_top_procs = False
+        out = "reports/bench.json"
+        iterations = 100
+        warmup = 10
+        stage = "benchmark"
+        fail_on_check_p99_ms = -1.0
+        fail_on_snapshot_p99_ms = -1.0
+        fail_on_peak_kib = -1
+
+    payload = {
+        "benchmarks": {
+            "check": {"p99_ms": 0.1, "peak_traced_kib": 10, "current_traced_kib": 10, "p50_ms": 0.1},
+            "snapshot": {"p99_ms": 0.1, "p50_ms": 0.1},
+        }
+    }
+
+    monkeypatch.setattr(
+        module,
+        "_build_parser",
+        lambda: type("_P", (), {"parse_args": lambda self: _Args()})(),
+    )
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(module, "run_benchmark", lambda _args: payload)
+    monkeypatch.setattr(module.Path, "write_text", lambda *args, **kwargs: (_ for _ in ()).throw(OSError("disk full")))
+
+    result_code = module.main()
+    captured = capsys.readouterr()
+    assert result_code == 2
+    assert "benchmark I/O failed: disk full" in captured.err

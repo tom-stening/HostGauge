@@ -301,50 +301,57 @@ def _write_artifact(payload: dict[str, Any], path_text: str) -> None:
 
 
 def main() -> int:
-    args = _build_parser().parse_args()
-
-    errors = _validate_cli_configuration(args)
-    if errors:
-        for err in errors:
-            print(err, file=sys.stderr)
-        return 2
-
-    # Defense in depth for parser-bypass usage.
-    if not isinstance(args.json, bool):
-        print("--json flag must be boolean", file=sys.stderr)
-        return 2
-    if not isinstance(args.disable_top_procs, bool):
-        print("--disable-top-procs flag must be boolean", file=sys.stderr)
-        return 2
-
     try:
-        payload = run_benchmark(args)
+        args = _build_parser().parse_args()
+
+        errors = _validate_cli_configuration(args)
+        if errors:
+            for err in errors:
+                print(err, file=sys.stderr)
+            return 2
+
+        # Defense in depth for parser-bypass usage.
+        if not isinstance(args.json, bool):
+            print("--json flag must be boolean", file=sys.stderr)
+            return 2
+        if not isinstance(args.disable_top_procs, bool):
+            print("--disable-top-procs flag must be boolean", file=sys.stderr)
+            return 2
+
+        try:
+            payload = run_benchmark(args)
+        except Exception as exc:
+            msg = f"benchmark failed: {exc}"
+            if args.json:
+                print(json.dumps({"ok": False, "errors": [msg]}, indent=2, sort_keys=True))
+            else:
+                print(msg, file=sys.stderr)
+            return 1
+
+        failure_reasons = _build_failure_reasons(payload, args)
+        payload["gates"] = {
+            "healthy": not failure_reasons,
+            "failure_count": len(failure_reasons),
+            "failure_reasons": failure_reasons,
+        }
+
+        if isinstance(args.out, str) and args.out.strip():
+            _write_artifact(payload, args.out)
+
+        _emit_output(payload, args)
+
+        if failure_reasons:
+            for reason in failure_reasons:
+                print(reason, file=sys.stderr)
+            return 1
+
+        return 0
+    except OSError as exc:
+        print(f"benchmark I/O failed: {exc}", file=sys.stderr)
+        return 2
     except Exception as exc:
-        msg = f"benchmark failed: {exc}"
-        if args.json:
-            print(json.dumps({"ok": False, "errors": [msg]}, indent=2, sort_keys=True))
-        else:
-            print(msg, file=sys.stderr)
+        print(f"benchmark runtime failed: {exc}", file=sys.stderr)
         return 1
-
-    failure_reasons = _build_failure_reasons(payload, args)
-    payload["gates"] = {
-        "healthy": not failure_reasons,
-        "failure_count": len(failure_reasons),
-        "failure_reasons": failure_reasons,
-    }
-
-    if isinstance(args.out, str) and args.out.strip():
-        _write_artifact(payload, args.out)
-
-    _emit_output(payload, args)
-
-    if failure_reasons:
-        for reason in failure_reasons:
-            print(reason, file=sys.stderr)
-        return 1
-
-    return 0
 
 
 if __name__ == "__main__":
