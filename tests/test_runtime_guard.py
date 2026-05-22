@@ -6477,6 +6477,30 @@ class TestRayIntegration:
         assert result["ok"] is False
         assert result["ray_available"] is True
 
+    def test_validate_ray_integration_handles_hostile_module_attribute_probe(self):
+        class _HostileRayMeta(type):
+            def __getattribute__(cls, name: str) -> Any:
+                if name == "get":
+                    raise RuntimeError("broken ray.get attribute probe")
+                return super().__getattribute__(name)
+
+        class HostileRayModule(metaclass=_HostileRayMeta):
+            @staticmethod
+            def wait(items: list[int], *, num_returns: int = 1) -> tuple[list[int], list[int]]:
+                return items[:num_returns], items[num_returns:]
+
+            @staticmethod
+            def put(value: object) -> str:
+                return f"obj:{value}"
+
+        guard = RuntimeGuard()
+        result = validate_ray_integration(guard, module=HostileRayModule)
+
+        assert result["ok"] is False
+        assert result["ray_available"] is True
+        assert result["methods_wrapped"] is False
+        assert result["errors"] == ["ray.get not found or not callable"]
+
     def test_validate_ray_integration_handles_hostile_actor_api_callable_probes(self, monkeypatch):
         class _HostileCallableProbe:
             def __getattribute__(self, name: str) -> Any:

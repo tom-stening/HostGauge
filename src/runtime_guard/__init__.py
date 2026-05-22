@@ -4856,6 +4856,12 @@ def validate_ray_integration(
         except Exception:
             return False
 
+    def _safe_ray_attr(obj: Any, name: str) -> Any:
+        try:
+            return getattr(obj, name, None)
+        except Exception:
+            return None
+
     try:
         ray_mod = module
         if ray_mod is None:
@@ -4871,7 +4877,7 @@ def validate_ray_integration(
                 }
         ray_available = True
 
-        get_fn = getattr(ray_mod, "get", None)
+        get_fn = _safe_ray_attr(ray_mod, "get")
         if get_fn is None or not _is_callable_ray_api_attr(get_fn):
             errors.append("ray.get not found or not callable")
             return {
@@ -4881,8 +4887,8 @@ def validate_ray_integration(
                 "errors": errors,
             }
 
-        wait_fn = getattr(ray_mod, "wait", None)
-        put_fn = getattr(ray_mod, "put", None)
+        wait_fn = _safe_ray_attr(ray_mod, "wait")
+        put_fn = _safe_ray_attr(ray_mod, "put")
 
         methods_wrapped = _safe_ray_marker(get_fn, "_runtime_guard_wrapped")
 
