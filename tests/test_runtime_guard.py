@@ -242,6 +242,46 @@ class TestConftestContent:
         with pytest.raises(ValueError, match="kill_hogs_above_mb must be a positive integer"):
             make_conftest_content(repo_name="myrepo", kill_hogs_above_mb=0)
 
+    def test_conftest_runtest_setup_ignores_raising_check_and_log(self):
+        text = make_conftest_content(repo_name="myrepo")
+        scope: dict[str, Any] = {}
+        exec(text, scope)
+
+        class _Guard:
+            def check_and_log(self, stage: str = "") -> Any:
+                raise RuntimeError("broken check_and_log")
+
+        scope["_GUARD_AVAILABLE"] = True
+        scope["_GUARD"] = _Guard()
+        item = type("_Item", (), {"nodeid": "tests/test_x.py::test_a"})()
+
+        scope["pytest_runtest_setup"](item)
+
+    def test_conftest_runtest_setup_ignores_raising_intervene_and_check(self):
+        text = make_conftest_content(repo_name="myrepo", skip_on_critical=False)
+        scope: dict[str, Any] = {}
+        exec(text, scope)
+
+        class _Report:
+            is_critical = True
+            cause = "low_mem"
+
+        class _Guard:
+            def check_and_log(self, stage: str = "") -> Any:
+                return _Report()
+
+            def intervene(self, report: Any, kill_hogs_above_mb: int | None = None) -> None:
+                raise RuntimeError("broken intervene")
+
+            def check(self) -> Any:
+                raise RuntimeError("broken check")
+
+        scope["_GUARD_AVAILABLE"] = True
+        scope["_GUARD"] = _Guard()
+        item = type("_Item", (), {"nodeid": "tests/test_x.py::test_a"})()
+
+        scope["pytest_runtest_setup"](item)
+
 
 # ---------------------------------------------------------------------------
 # Structured JSON events
