@@ -188,3 +188,37 @@ def test_main_returns_structured_error_when_runtime_guard_constructor_raises(
     payload = json.loads(capsys.readouterr().out)
     assert result_code == 1
     assert any("runtime guard validation failed" in row for row in payload.get("errors", []))
+
+
+def test_main_returns_structured_error_when_output_write_fails(monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    class _Args:
+        json = True
+        require_hooks = False
+        check_guard_api = False
+        check_scheduler_api = False
+        stage = "dask-compute"
+        run_id = ""
+
+    fake_runtime_guard = types.ModuleType("runtime_guard")
+    fake_runtime_guard.RuntimeGuard = type("_Guard", (), {})  # type: ignore[attr-defined]
+    fake_runtime_guard.__version__ = "test"
+    fake_runtime_guard.attach_dask_guard = lambda *a, **k: (lambda: None)  # type: ignore[attr-defined]
+    fake_runtime_guard.collect_dask_integration_evidence = lambda *a, **k: {}  # type: ignore[attr-defined]
+    fake_runtime_guard.validate_dask_integration = lambda *a, **k: {}  # type: ignore[attr-defined]
+
+    monkeypatch.setitem(sys.modules, "runtime_guard", fake_runtime_guard)
+    monkeypatch.setattr(
+        module,
+        "_build_parser",
+        lambda: type("_P", (), {"parse_args": lambda self: _Args()})(),
+    )
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path")))
+
+    result_code = module.main()
+    captured = capsys.readouterr()
+
+    assert result_code == 2
+    assert "error: dask integration report I/O failed: bad path" in captured.err
