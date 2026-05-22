@@ -20,7 +20,12 @@ import subprocess
 import sys
 from typing import Any
 
-from runtime_guard import RuntimeGuard
+try:
+    from runtime_guard import RuntimeGuard
+    _RUNTIME_GUARD_IMPORT_ERROR = ""
+except Exception as _exc:
+    RuntimeGuard = None  # type: ignore[assignment]
+    _RUNTIME_GUARD_IMPORT_ERROR = str(_exc)
 
 
 def _check_wslconfig_cap() -> tuple[bool, str]:
@@ -423,6 +428,10 @@ def main() -> int:
                 print(f"error: {row}", file=sys.stderr)
             return 2
 
+        if RuntimeGuard is None:
+            reason = _RUNTIME_GUARD_IMPORT_ERROR or "runtime_guard import failed"
+            print(f"error: wsl preflight failed: runtime_guard import failed: {reason}", file=sys.stderr)
+            return 1
         guard = RuntimeGuard(env_prefix=args.env_prefix)
 
         cap_ok, cap_warning = _check_wslconfig_cap()

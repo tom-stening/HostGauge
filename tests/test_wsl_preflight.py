@@ -326,3 +326,34 @@ def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys):
 
     assert rc == 2
     assert "error: wsl preflight I/O failed: bad parser" in captured.err
+
+
+def test_main_returns_1_when_runtime_guard_import_unavailable(monkeypatch, capsys):
+    args = SimpleNamespace(
+        label="subprocess",
+        min_mb=500,
+        env_prefix="RUNTIME_GUARD",
+        stage="",
+        json=False,
+        check_memory_before_start=False,
+        diagnose_crash=False,
+        fail_on_risk="none",
+    )
+
+    class _Parser:
+        def parse_args(self):
+            return args
+
+    monkeypatch.setattr(wsl_preflight, "_build_parser", lambda: _Parser())
+    monkeypatch.setattr(wsl_preflight, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(wsl_preflight, "RuntimeGuard", None)
+    monkeypatch.setattr(wsl_preflight, "_RUNTIME_GUARD_IMPORT_ERROR", "missing runtime_guard")
+
+    rc = wsl_preflight.main()
+    captured = capsys.readouterr()
+
+    assert rc == 1
+    assert (
+        "error: wsl preflight failed: runtime_guard import failed: missing runtime_guard"
+        in captured.err
+    )
