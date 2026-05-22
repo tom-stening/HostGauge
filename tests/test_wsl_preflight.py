@@ -312,3 +312,17 @@ def test_main_returns_error_when_diagnose_crash_raises(monkeypatch, capsys):
 
     assert rc == 1
     assert "error: wsl preflight failed: diagnose boom" in captured.err
+
+
+def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys):
+    monkeypatch.setattr(
+        wsl_preflight,
+        "_build_parser",
+        lambda: (_ for _ in ()).throw(OSError("bad parser")),
+    )
+
+    rc = wsl_preflight.main()
+    captured = capsys.readouterr()
+
+    assert rc == 2
+    assert "error: wsl preflight I/O failed: bad parser" in captured.err

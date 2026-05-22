@@ -533,6 +533,9 @@ def main() -> int:
                 print(f"[WARN] {cap_warning}")
 
         return 0 if safe else 2
+    except OSError as exc:
+        print(f"error: wsl preflight I/O failed: {exc}", file=sys.stderr)
+        return 2
     except Exception as exc:
         print(f"error: wsl preflight failed: {exc}", file=sys.stderr)
         return 1
