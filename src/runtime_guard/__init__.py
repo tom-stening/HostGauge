@@ -4712,9 +4712,15 @@ def enable_ray_actor_memory_monitoring(
     def _remote_wrapper(fn: Any) -> Any:
         """Wrapper for remote functions to add memory monitoring."""
 
-        fn_name = getattr(fn, "__name__", None)
+        def _safe_fn_attr(obj: Any, name: str, default: Any = None) -> Any:
+            try:
+                return getattr(obj, name)
+            except Exception:
+                return default
+
+        fn_name = _safe_fn_attr(fn, "__name__", None)
         if not isinstance(fn_name, str) or not fn_name:
-            fn_name = getattr(type(fn), "__name__", "remote_fn")
+            fn_name = _safe_fn_attr(type(fn), "__name__", "remote_fn")
             if not isinstance(fn_name, str) or not fn_name:
                 fn_name = "remote_fn"
 
