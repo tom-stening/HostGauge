@@ -6226,8 +6226,19 @@ def attach_signal_recovery(
                 except Exception:
                     pass
 
-    for sig in signals_to_handle:
-        previous_handlers[sig] = signal_func(sig, _handler)
+    installed_signals: list[int] = []
+    try:
+        for sig in signals_to_handle:
+            previous_handlers[sig] = signal_func(sig, _handler)
+            installed_signals.append(sig)
+    except Exception:
+        for installed_sig in installed_signals:
+            prev = previous_handlers.get(installed_sig)
+            try:
+                signal_func(installed_sig, prev)
+            except Exception:
+                pass
+        raise
 
     def _restore() -> None:
         for sig, prev in previous_handlers.items():

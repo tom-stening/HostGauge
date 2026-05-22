@@ -9436,6 +9436,36 @@ class TestSignalRecovery:
         assert any(signum == sigmod.SIGINT and handler is sigmod.SIG_DFL for signum, handler in calls)
         assert any(signum == sigmod.SIGTERM and handler is sigmod.SIG_DFL for signum, handler in calls)
 
+    def test_attach_rolls_back_partially_installed_handlers_on_install_failure(self):
+        guard = RuntimeGuard()
+        calls: list[tuple[int, object]] = []
+        previous_int_handler = object()
+
+        class _InstallFailSignalModule(self._DummySignalModule):
+            def signal(self, signum: int, handler: object) -> object:
+                calls.append((signum, handler))
+                if signum == self.SIGTERM and callable(handler):
+                    raise RuntimeError("broken install")
+                return super().signal(signum, handler)
+
+        sigmod = _InstallFailSignalModule()
+        sigmod.handlers[sigmod.SIGINT] = previous_int_handler
+
+        with pytest.raises(RuntimeError, match="broken install"):
+            attach_signal_recovery(
+                guard,
+                module=sigmod,
+                signals_to_handle=[sigmod.SIGINT, sigmod.SIGTERM],
+            )
+
+        assert sigmod.handlers[sigmod.SIGINT] is previous_int_handler
+        assert sigmod.SIGTERM not in sigmod.handlers
+        assert any(signum == sigmod.SIGINT and callable(handler) for signum, handler in calls)
+        assert any(
+            signum == sigmod.SIGINT and handler is previous_int_handler
+            for signum, handler in calls
+        )
+
     def test_attach_signal_recovery_rejects_hostile_signal_callable_probe(self):
         guard = RuntimeGuard()
 
