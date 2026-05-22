@@ -127,3 +127,54 @@ def test_cli_scripts_have_parser_setup_oserror_regressions() -> None:
             f"{script_name} missing parser/setup OSError regression "
             f"in expected tests: {', '.join(test_paths)}"
         )
+
+
+def test_cli_scripts_keep_top_level_error_classification_contract() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    scripts_dir = repo_root / "scripts"
+
+    # Critical CLI entrypoints expected to preserve deterministic top-level contracts:
+    # OSError => return 2, unexpected Exception => return 1.
+    expected_classification_scripts = [
+        "adoption_scorecard.py",
+        "adoption_tracker_report.py",
+        "aggregate_worker_reports.py",
+        "aggregate_workers.py",
+        "benchmark_runtime_guard.py",
+        "enforce_runtime_guard_all_repos.py",
+        "repo_guard_fleet_report.py",
+        "run_fleet_guard_cycle.py",
+        "runtime_guard_repo_watcher.py",
+        "seed_repo_autorun.py",
+        "soc2_audit_initiation_bundle.py",
+        "soc2_audit_kickoff_pack.py",
+        "soc2_readiness_report.py",
+        "stress_test_runtime_guard.py",
+        "training_certification_report.py",
+        "validate_dask_integration.py",
+        "validate_integration_fleet.py",
+        "validate_otel_integration.py",
+        "validate_polars_integration.py",
+        "validate_ray_integration.py",
+        "verify_fleet_artifact_lineage.py",
+        "wsl_preflight.py",
+    ]
+
+    for script_name in expected_classification_scripts:
+        path = scripts_dir / script_name
+        assert path.exists(), f"missing expected script: {script_name}"
+        content = path.read_text(encoding="utf-8")
+
+        assert "except OSError as exc:" in content, (
+            f"{script_name} missing top-level OSError branch"
+        )
+        assert "return 2" in content.split("except OSError as exc:", 1)[1], (
+            f"{script_name} OSError branch missing return 2"
+        )
+
+        assert "except Exception as exc:" in content, (
+            f"{script_name} missing top-level Exception branch"
+        )
+        assert "return 1" in content.split("except Exception as exc:", 1)[1], (
+            f"{script_name} Exception branch missing return 1"
+        )
