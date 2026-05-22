@@ -9241,6 +9241,69 @@ class TestSignalRecovery:
         with pytest.raises(RuntimeError, match=r"Signal module does not provide callable signal\("):
             attach_signal_recovery(guard, module=_BadSignalModule())
 
+    def test_attach_signal_recovery_rejects_raising_signal_lookup(self):
+        guard = RuntimeGuard()
+
+        class _BadSignalModule(self._DummySignalModule):
+            def __getattribute__(self, name: str) -> Any:
+                if name == "signal":
+                    raise RuntimeError("broken signal lookup")
+                return super().__getattribute__(name)
+
+        with pytest.raises(RuntimeError, match=r"Signal module does not provide callable signal\("):
+            attach_signal_recovery(guard, module=_BadSignalModule())
+
+    def test_attach_signal_recovery_ignores_hostile_default_signal_marker_probe(self):
+        guard = RuntimeGuard()
+
+        class _BadSignalModule(self._DummySignalModule):
+            def __getattribute__(self, name: str) -> Any:
+                if name == "SIGABRT":
+                    raise RuntimeError("broken SIGABRT lookup")
+                return super().__getattribute__(name)
+
+        sigmod = _BadSignalModule()
+        restore = attach_signal_recovery(guard, module=sigmod)
+        try:
+            assert sigmod.SIGTERM in sigmod.handlers
+            assert sigmod.SIGINT in sigmod.handlers
+            assert sigmod.SIGUSR1 in sigmod.handlers
+        finally:
+            restore()
+
+    def test_attach_signal_recovery_handler_ignores_hostile_signals_enum_lookup(self, monkeypatch):
+        guard = RuntimeGuard()
+        calls: list[str] = []
+
+        monkeypatch.setattr(
+            guard,
+            "check",
+            lambda stage="": calls.append(f"check:{stage}") or _make_report(stage=stage),
+        )
+        monkeypatch.setattr(guard, "log", lambda report: calls.append(f"log:{report.stage}"))
+
+        class _BadSignalModule(self._DummySignalModule):
+            def __getattribute__(self, name: str) -> Any:
+                if name == "Signals":
+                    raise RuntimeError("broken Signals lookup")
+                return super().__getattribute__(name)
+
+        sigmod = _BadSignalModule()
+        restore = attach_signal_recovery(
+            guard,
+            module=sigmod,
+            signals_to_handle=[sigmod.SIGTERM],
+        )
+        try:
+            handler = sigmod.handlers[sigmod.SIGTERM]
+            assert callable(handler)
+            handler(sigmod.SIGTERM, None)
+        finally:
+            restore()
+
+        assert "check:signal:sig15" in calls
+        assert "log:signal:sig15" in calls
+
     def test_resolve_policy_from_env(self, monkeypatch):
         sigmod = self._DummySignalModule()
         monkeypatch.setenv("RUNTIME_GUARD_SIGNAL_RECOVERY_ENABLE", "true")
@@ -9281,6 +9344,19 @@ class TestSignalRecovery:
         assert "SIGNAL_RECOVERY_INTERVENE_ON" in out["invalid_policy_fields"]
         assert "SIGNAL_RECOVERY_STAGE_PREFIX" in out["invalid_policy_fields"]
         assert "SIGNAL_RECOVERY_KILL_HOGS_MB" in out["invalid_policy_fields"]
+
+    def test_resolve_policy_ignores_hostile_signal_name_lookup(self, monkeypatch):
+        monkeypatch.setenv("RUNTIME_GUARD_SIGNAL_RECOVERY_SIGNALS", "SIGTERM,SIGUSR1")
+
+        class _BadSignalModule(self._DummySignalModule):
+            def __getattribute__(self, name: str) -> Any:
+                if name == "SIGUSR1":
+                    raise RuntimeError("broken SIGUSR1 lookup")
+                return super().__getattribute__(name)
+
+        out = resolve_signal_recovery_policy(module=_BadSignalModule())
+
+        assert out["signals_to_handle"] == [self._DummySignalModule.SIGTERM]
 
     def test_resolve_policy_fails_closed_on_invalid_enable_bool(self, monkeypatch):
         sigmod = self._DummySignalModule()

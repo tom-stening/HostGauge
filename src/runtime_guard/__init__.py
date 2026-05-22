@@ -3649,6 +3649,13 @@ def _safe_module_version(mod: Any) -> str:
         return "unknown"
 
 
+def _safe_attr_value(obj: Any, name: str, default: Any = None) -> Any:
+    try:
+        return getattr(obj, name)
+    except Exception:
+        return default
+
+
 def collect_dask_integration_evidence(
     guard: "RuntimeGuard",
     *,
@@ -6104,14 +6111,14 @@ def attach_signal_recovery(
     if signal_mod is None:
         import signal as signal_mod
 
-    signal_func = getattr(signal_mod, "signal", None)
+    signal_func = _safe_attr_value(signal_mod, "signal", None)
     if not _is_callable_otel_attr(signal_func):
         raise RuntimeError("Signal module does not provide callable signal().")
 
     if signals_to_handle is None:
         default_signals: list[int] = []
         for name in ("SIGTERM", "SIGINT", "SIGUSR1", "SIGABRT"):
-            value = getattr(signal_mod, name, None)
+            value = _safe_attr_value(signal_mod, name, None)
             if isinstance(value, int):
                 default_signals.append(value)
         signals_to_handle = default_signals
@@ -6122,7 +6129,7 @@ def attach_signal_recovery(
         intervene_on_key = "critical"
 
     def _stage_name(signum: int) -> str:
-        signals_enum = getattr(signal_mod, "Signals", None)
+        signals_enum = _safe_attr_value(signal_mod, "Signals", None)
         if signals_enum is not None:
             try:
                 return str(signals_enum(signum).name).lower()
@@ -6287,7 +6294,7 @@ def resolve_signal_recovery_policy(
                 seen_signals.add(signum)
             continue
         name = item if item.startswith("SIG") else f"SIG{item}"
-        signum = getattr(signal_mod, name.upper(), None)
+        signum = _safe_attr_value(signal_mod, name.upper(), None)
         if isinstance(signum, int) and signum > 0 and signum not in seen_signals:
             signals_to_handle.append(signum)
             seen_signals.add(signum)
