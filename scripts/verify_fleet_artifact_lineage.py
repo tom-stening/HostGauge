@@ -1054,46 +1054,67 @@ def main() -> int:
                 print(f"- {row}")
         return 1
 
-    enforcement_path = Path(args.enforcement_report)
-    if not enforcement_path.is_absolute():
-        enforcement_path = repo_root / enforcement_path
+    try:
+        enforcement_path = Path(args.enforcement_report)
+        if not enforcement_path.is_absolute():
+            enforcement_path = repo_root / enforcement_path
 
-    integration_path = Path(args.integration_report)
-    if not integration_path.is_absolute():
-        integration_path = repo_root / integration_path
+        integration_path = Path(args.integration_report)
+        if not integration_path.is_absolute():
+            integration_path = repo_root / integration_path
 
-    runtime_path = Path(args.runtime_report)
-    if not runtime_path.is_absolute():
-        runtime_path = repo_root / runtime_path
+        runtime_path = Path(args.runtime_report)
+        if not runtime_path.is_absolute():
+            runtime_path = repo_root / runtime_path
 
-    ok, result = _build_result(
-        enforcement_path,
-        integration_path,
-        runtime_path,
-        strict=args.strict,
-        require_signed=args.require_signed,
-        verify_signatures=args.verify_signatures,
-        signature_public_key=args.signature_public_key,
-        allowed_key_ids=args.allowed_key_id,
-        max_signature_age_hours=args.max_signature_age_hours,
-        expected_require_signed_report_inputs=args.expected_require_signed_report_inputs,
-        expected_verify_report_input_signatures=args.expected_verify_report_input_signatures,
-        expected_report_allowed_key_ids=args.expected_report_allowed_key_id,
-        expected_max_report_signature_age_hours=args.expected_max_report_signature_age_hours,
-    )
+        ok, result = _build_result(
+            enforcement_path,
+            integration_path,
+            runtime_path,
+            strict=args.strict,
+            require_signed=args.require_signed,
+            verify_signatures=args.verify_signatures,
+            signature_public_key=args.signature_public_key,
+            allowed_key_ids=args.allowed_key_id,
+            max_signature_age_hours=args.max_signature_age_hours,
+            expected_require_signed_report_inputs=args.expected_require_signed_report_inputs,
+            expected_verify_report_input_signatures=args.expected_verify_report_input_signatures,
+            expected_report_allowed_key_ids=args.expected_report_allowed_key_id,
+            expected_max_report_signature_age_hours=args.expected_max_report_signature_age_hours,
+        )
 
-    if args.json:
-        print(json.dumps(result, indent=2, sort_keys=True))
-    else:
-        print("PASS" if ok else "FAIL")
-        if result.get("run_id"):
-            print(f"run_id: {result['run_id']}")
-        rows = result.get("errors", [])
-        if isinstance(rows, list):
-            for row in rows:
-                print(f"- {row}")
+        if args.json:
+            print(json.dumps(result, indent=2, sort_keys=True))
+        else:
+            print("PASS" if ok else "FAIL")
+            if result.get("run_id"):
+                print(f"run_id: {result['run_id']}")
+            rows = result.get("errors", [])
+            if isinstance(rows, list):
+                for row in rows:
+                    print(f"- {row}")
 
-    return 0 if ok else 1
+        return 0 if ok else 1
+    except Exception as exc:
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "ok": False,
+                        "errors": [f"lineage verification failed: {exc}"],
+                        "run_id": "",
+                        "run_ids": {},
+                        "artifacts": {},
+                        "runtime_expected_source_hashes": {},
+                    },
+                    indent=2,
+                    sort_keys=True,
+                )
+            )
+        else:
+            print("FAIL")
+            print(f"- lineage verification failed: {exc}")
+        return 1
 
 
 if __name__ == "__main__":
