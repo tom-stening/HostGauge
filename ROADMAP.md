@@ -35,7 +35,8 @@ For a quick status read, jump straight to the milestone table that matches the a
 - A dedicated guardrail suite now enforces that guarded CLIs retain deterministic import-failure messaging and regression coverage, reducing drift risk for future refactors.
 - The guardrail suite now also enforces parser/setup OSError regression presence for critical CLI entrypoints to protect deterministic parser-failure handling.
 - The guardrail suite now enforces top-level CLI error-classification parity (`OSError -> 2`, unexpected `Exception -> 1`) across critical entrypoints.
-- Regression tests were added for each hardening slice and full-suite stability remains green in the `1139+` passing range after each wave.
+- JSON-capable reliability CLIs now have guardrail enforcement for import-failure parity across both structured JSON and stderr output modes.
+- Regression tests were added for each hardening slice and full-suite stability remains green in the `1140+` passing range after each wave.
 
 ## Core Principle
 
