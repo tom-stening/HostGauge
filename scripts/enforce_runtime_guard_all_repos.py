@@ -331,88 +331,92 @@ def main() -> int:
     if not root.is_dir():
         raise SystemExit(f"error: root path does not exist: {root}")
 
-    repos = _discover_git_repos(root)
-    statuses: list[RepoStatus] = []
+    try:
+        repos = _discover_git_repos(root)
+        statuses: list[RepoStatus] = []
 
-    for repo in repos:
-        is_python = _is_python_repo(repo)
-        if is_python or args.enforce_all_repos:
-            statuses.append(_enforce_sitecustomize(repo, args))
-            continue
-        statuses.append(
-            RepoStatus(
-                repo_path=str(repo),
-                repo_name=repo.name,
-                is_python_repo=False,
-                status="watcher_only_candidate",
-                details="No Python markers detected; cover via runtime_guard_repo_watcher",
-                sitecustomize_path=None,
-            )
-        )
-
-    summary = _summarize(statuses)
-    run_id = _normalize_run_id(args.run_id)
-    if not run_id:
-        run_id = str(uuid.uuid4())
-    summary_payload = asdict(summary)
-    summary_payload["run_id"] = run_id
-    repo_root = _resolve_repo_root()
-    generated_at_utc = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-    provenance = {
-        "schema_version": 1,
-        "tool": "enforce_runtime_guard_all_repos",
-        "script": str(Path(__file__).resolve()),
-        "generated_at_utc": generated_at_utc,
-        "run_id": run_id,
-        "git_commit": _safe_git_commit(repo_root),
-        "inputs": {
-            "root": str(root),
-            "args_digest": _sha256_text(
-                json.dumps(
-                    {
-                        "stage": args.stage,
-                        "interval_s": args.interval_s,
-                        "cooldown_s": args.cooldown_s,
-                        "env_prefix": args.env_prefix,
-                        "posture": args.posture,
-                        "enforce_all_repos": args.enforce_all_repos,
-                        "force_runtime_guard_sitecustomize": args.force_runtime_guard_sitecustomize,
-                        "dry_run": args.dry_run,
-                    },
-                    sort_keys=True,
+        for repo in repos:
+            is_python = _is_python_repo(repo)
+            if is_python or args.enforce_all_repos:
+                statuses.append(_enforce_sitecustomize(repo, args))
+                continue
+            statuses.append(
+                RepoStatus(
+                    repo_path=str(repo),
+                    repo_name=repo.name,
+                    is_python_repo=False,
+                    status="watcher_only_candidate",
+                    details="No Python markers detected; cover via runtime_guard_repo_watcher",
+                    sitecustomize_path=None,
                 )
-            ),
-        },
-    }
-    payload: dict[str, Any] = {
-        "root": str(root),
-        "run_id": run_id,
-        "stage": args.stage,
-        "env_prefix": args.env_prefix,
-        "posture": args.posture,
-        "dry_run": args.dry_run,
-        "provenance": provenance,
-        "summary": summary_payload,
-        "repos": [asdict(s) for s in statuses],
-    }
-    _stamp_artifact_sha256(payload)
-    prov = payload.get("provenance")
-    if isinstance(prov, dict):
-        artifact_sha256, artifact_sha256_ok = _extract_signature_artifact_sha256(prov)
-        if not artifact_sha256_ok:
-            print("error: provenance.artifact_sha256 must be a string", file=sys.stderr)
-            return 2
-        prov["signature"] = _build_signature_envelope(artifact_sha256)
+            )
 
-    report_path = Path(args.report_path)
-    if not report_path.is_absolute():
-        report_path = Path.cwd() / report_path
-    report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
+        summary = _summarize(statuses)
+        run_id = _normalize_run_id(args.run_id)
+        if not run_id:
+            run_id = str(uuid.uuid4())
+        summary_payload = asdict(summary)
+        summary_payload["run_id"] = run_id
+        repo_root = _resolve_repo_root()
+        generated_at_utc = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        provenance = {
+            "schema_version": 1,
+            "tool": "enforce_runtime_guard_all_repos",
+            "script": str(Path(__file__).resolve()),
+            "generated_at_utc": generated_at_utc,
+            "run_id": run_id,
+            "git_commit": _safe_git_commit(repo_root),
+            "inputs": {
+                "root": str(root),
+                "args_digest": _sha256_text(
+                    json.dumps(
+                        {
+                            "stage": args.stage,
+                            "interval_s": args.interval_s,
+                            "cooldown_s": args.cooldown_s,
+                            "env_prefix": args.env_prefix,
+                            "posture": args.posture,
+                            "enforce_all_repos": args.enforce_all_repos,
+                            "force_runtime_guard_sitecustomize": args.force_runtime_guard_sitecustomize,
+                            "dry_run": args.dry_run,
+                        },
+                        sort_keys=True,
+                    )
+                ),
+            },
+        }
+        payload: dict[str, Any] = {
+            "root": str(root),
+            "run_id": run_id,
+            "stage": args.stage,
+            "env_prefix": args.env_prefix,
+            "posture": args.posture,
+            "dry_run": args.dry_run,
+            "provenance": provenance,
+            "summary": summary_payload,
+            "repos": [asdict(s) for s in statuses],
+        }
+        _stamp_artifact_sha256(payload)
+        prov = payload.get("provenance")
+        if isinstance(prov, dict):
+            artifact_sha256, artifact_sha256_ok = _extract_signature_artifact_sha256(prov)
+            if not artifact_sha256_ok:
+                print("error: provenance.artifact_sha256 must be a string", file=sys.stderr)
+                return 2
+            prov["signature"] = _build_signature_envelope(artifact_sha256)
 
-    print(json.dumps(payload["summary"], indent=2, sort_keys=True))
-    print(f"report: {report_path}")
-    return 0
+        report_path = Path(args.report_path)
+        if not report_path.is_absolute():
+            report_path = Path.cwd() / report_path
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
+
+        print(json.dumps(payload["summary"], indent=2, sort_keys=True))
+        print(f"report: {report_path}")
+        return 0
+    except Exception as exc:
+        print(f"error: enforcement failed: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

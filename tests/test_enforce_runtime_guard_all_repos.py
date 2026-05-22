@@ -315,3 +315,74 @@ def test_main_rejects_non_string_artifact_sha256_for_signature(tmp_path: Path, m
     captured = capsys.readouterr()
     assert code == 2
     assert "error: provenance.artifact_sha256 must be a string" in captured.err
+
+
+def test_main_returns_1_when_discover_git_repos_raises(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    module = _load_module()
+
+    class _Args:
+        root = str(tmp_path)
+        report_path = str(tmp_path / "report.json")
+        stage = "repo-autostart"
+        interval_s = 30.0
+        cooldown_s = 30.0
+        env_prefix = "RUNTIME_GUARD"
+        posture = "wsl_dev"
+        enforce_all_repos = False
+        force_runtime_guard_sitecustomize = False
+        run_id = ""
+        dry_run = False
+
+    monkeypatch.setattr(module, "_parse_args", lambda: _Args())
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(
+        module,
+        "_discover_git_repos",
+        lambda _root: (_ for _ in ()).throw(RuntimeError("boom")),
+    )
+
+    code = module.main()
+    captured = capsys.readouterr()
+    assert code == 1
+    assert "error: enforcement failed" in captured.err
+
+
+def test_main_returns_1_when_enforce_sitecustomize_raises(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    module = _load_module()
+
+    repo = tmp_path / "py-repo"
+    repo.mkdir(parents=True)
+    (repo / ".git").mkdir()
+    (repo / "pyproject.toml").write_text("[project]\nname='demo'\n", encoding="utf-8")
+
+    class _Args:
+        root = str(tmp_path)
+        report_path = str(tmp_path / "report.json")
+        stage = "repo-autostart"
+        interval_s = 30.0
+        cooldown_s = 30.0
+        env_prefix = "RUNTIME_GUARD"
+        posture = "wsl_dev"
+        enforce_all_repos = False
+        force_runtime_guard_sitecustomize = False
+        run_id = ""
+        dry_run = False
+
+    monkeypatch.setattr(module, "_parse_args", lambda: _Args())
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(module, "_discover_git_repos", lambda _root: [repo])
+    monkeypatch.setattr(module, "_is_python_repo", lambda _repo: True)
+    monkeypatch.setattr(
+        module,
+        "_enforce_sitecustomize",
+        lambda _repo, _args: (_ for _ in ()).throw(RuntimeError("write failed")),
+    )
+
+    code = module.main()
+    captured = capsys.readouterr()
+    assert code == 1
+    assert "error: enforcement failed" in captured.err
