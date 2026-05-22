@@ -1260,6 +1260,53 @@ def test_main_returns_1_when_source_hashing_raises(
     assert "error: runtime report generation failed" in captured.err
 
 
+def test_main_returns_2_when_output_write_fails(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    enforcement_path = tmp_path / "enforcement.json"
+    enforcement_path.write_text(
+        json.dumps(
+            {
+                "run_id": "ci-sync-1",
+                "repos": [
+                    {
+                        "repo_path": "/tmp/repo-a",
+                        "repo_name": "repo-a",
+                        "status": "already_enforced",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    output_path = tmp_path / "runtime.json"
+
+    module = _load_module()
+
+    class _Args:
+        enforcement_report = str(enforcement_path)
+        output = str(output_path)
+        no_proc_scan = True
+        integration_report = str(tmp_path / "missing-integration.json")
+        include_wsl_diagnosis = False
+        fail_on_unenforced = False
+        fail_on_integration_unhealthy = False
+        fail_on_wsl_risk = None
+        fail_on_extension_total_rss_mb = 0
+        fail_on_extension_rss: list[str] = []
+        run_id = "ci-sync-1"
+        fail_on_run_id_mismatch = False
+
+    monkeypatch.setattr(module, "_parse_args", lambda: _Args())
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(module.Path, "write_text", lambda *args, **kwargs: (_ for _ in ()).throw(OSError("disk full")))
+
+    result_code = module.main()
+    captured = capsys.readouterr()
+    assert result_code == 2
+    assert "error: runtime report I/O failed: disk full" in captured.err
+
+
 def test_enforcement_report_with_non_list_repos_exits_with_config_error(tmp_path: Path) -> None:
     enforcement_path = tmp_path / "enforcement.json"
     enforcement_path.write_text(json.dumps({"repos": {"repo": "bad"}}), encoding="utf-8")

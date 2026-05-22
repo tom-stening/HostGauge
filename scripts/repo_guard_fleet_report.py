@@ -1020,6 +1020,9 @@ def main() -> int:
             return 1
 
         return 0
+    except OSError as exc:
+        print(f"error: runtime report I/O failed: {exc}", file=sys.stderr)
+        return 2
     except Exception as exc:
         print(f"error: runtime report generation failed: {exc}", file=sys.stderr)
         return 1
