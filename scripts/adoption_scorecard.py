@@ -9,7 +9,12 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from runtime_guard import build_adoption_scorecard
+try:
+    from runtime_guard import build_adoption_scorecard
+    _RUNTIME_GUARD_IMPORT_ERROR = ""
+except Exception as _exc:
+    build_adoption_scorecard = None  # type: ignore[assignment]
+    _RUNTIME_GUARD_IMPORT_ERROR = str(_exc)
 
 
 def _load_records(path: Path) -> list[dict[str, Any]]:
@@ -160,6 +165,14 @@ def main() -> int:
         if warnings:
             for msg in warnings:
                 print(f"warning: {msg}", file=sys.stderr)
+
+        if build_adoption_scorecard is None:
+            reason = _RUNTIME_GUARD_IMPORT_ERROR or "runtime_guard import failed"
+            print(
+                f"error: adoption scorecard failed: runtime_guard import failed: {reason}",
+                file=sys.stderr,
+            )
+            return 1
 
         scorecard = build_adoption_scorecard(records, success_stage=args.success_stage)
         scorecard["input_records"] = len(records)

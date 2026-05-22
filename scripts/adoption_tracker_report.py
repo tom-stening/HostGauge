@@ -10,7 +10,12 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from runtime_guard import build_adoption_scorecard
+try:
+    from runtime_guard import build_adoption_scorecard
+    _RUNTIME_GUARD_IMPORT_ERROR = ""
+except Exception as _exc:
+    build_adoption_scorecard = None  # type: ignore[assignment]
+    _RUNTIME_GUARD_IMPORT_ERROR = str(_exc)
 
 _SUCCESS_STAGES = {"pilot", "production", "expanded"}
 
@@ -129,6 +134,15 @@ def main() -> int:
 
         rows = _parse_tracking_table(text)
         records, invalid_stage_teams, invalid_evidence_teams = _build_records(rows)
+
+        if build_adoption_scorecard is None:
+            reason = _RUNTIME_GUARD_IMPORT_ERROR or "runtime_guard import failed"
+            print(
+                f"error: adoption tracker report failed: runtime_guard import failed: {reason}",
+                file=sys.stderr,
+            )
+            return 1
+
         scorecard = build_adoption_scorecard(records, success_stage="pilot")
 
         reached_success = []

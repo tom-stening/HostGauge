@@ -9,7 +9,12 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from runtime_guard import soc2_readiness_report
+try:
+    from runtime_guard import soc2_readiness_report
+    _RUNTIME_GUARD_IMPORT_ERROR = ""
+except Exception as _exc:
+    soc2_readiness_report = None  # type: ignore[assignment]
+    _RUNTIME_GUARD_IMPORT_ERROR = str(_exc)
 
 
 def _load_json(path: Path, *, expected: str) -> dict[str, Any]:
@@ -77,6 +82,14 @@ def main() -> int:
             if args.required_controls
             else None
         )
+
+        if soc2_readiness_report is None:
+            reason = _RUNTIME_GUARD_IMPORT_ERROR or "runtime_guard import failed"
+            print(
+                f"error: soc2 readiness report failed: runtime_guard import failed: {reason}",
+                file=sys.stderr,
+            )
+            return 1
 
         report = soc2_readiness_report(
             controls,

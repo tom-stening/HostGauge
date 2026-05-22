@@ -145,3 +145,28 @@ def test_main_returns_one_when_scorecard_build_raises(tmp_path, monkeypatch, cap
 
     assert code == 1
     assert "error: adoption scorecard failed: scorecard boom" in captured.err
+
+
+def test_main_returns_one_when_runtime_guard_import_unavailable(tmp_path, monkeypatch, capsys) -> None:
+    module = _load_module()
+    input_path = tmp_path / "records.json"
+    input_path.write_text("[]\n", encoding="utf-8")
+
+    class _Args:
+        input = str(input_path)
+        output = None
+        strict = False
+        success_stage = "production"
+
+    monkeypatch.setattr(module.argparse.ArgumentParser, "parse_args", lambda self: _Args())
+    monkeypatch.setattr(module, "build_adoption_scorecard", None)
+    monkeypatch.setattr(module, "_RUNTIME_GUARD_IMPORT_ERROR", "missing runtime_guard")
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 1
+    assert (
+        "error: adoption scorecard failed: runtime_guard import failed: missing runtime_guard"
+        in captured.err
+    )

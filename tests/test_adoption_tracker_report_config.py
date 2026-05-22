@@ -119,3 +119,31 @@ def test_main_returns_1_when_unexpected_processing_error_occurs(monkeypatch, tmp
 
     assert code == 1
     assert "error: adoption tracker report failed: boom" in captured.err
+
+
+def test_main_returns_1_when_runtime_guard_import_unavailable(monkeypatch, tmp_path, capsys) -> None:
+    module = _load_module()
+    tracker_path = tmp_path / "ADOPTION_TRACKER.md"
+    tracker_path.write_text("# Empty tracker\n", encoding="utf-8")
+
+    class _Args:
+        tracker = str(tracker_path)
+        output = None
+        fail_on_gaps = False
+
+    monkeypatch.setattr(
+        module.argparse,
+        "ArgumentParser",
+        lambda *args, **kwargs: type("_P", (), {"add_argument": lambda *a, **k: None, "parse_args": lambda self: _Args()})(),
+    )
+    monkeypatch.setattr(module, "build_adoption_scorecard", None)
+    monkeypatch.setattr(module, "_RUNTIME_GUARD_IMPORT_ERROR", "missing runtime_guard")
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 1
+    assert (
+        "error: adoption tracker report failed: runtime_guard import failed: missing runtime_guard"
+        in captured.err
+    )
