@@ -597,6 +597,97 @@ def test_summarize_runtime_report(tmp_path: Path):
     assert out["recommendation_count"] == 2
 
 
+def test_main_returns_1_with_structured_error_when_build_step_commands_raises(
+    monkeypatch, capsys
+) -> None:
+    module = _load_module()
+
+    class _Args:
+        dry_run = False
+        skip_lineage_verify = True
+        require_signed_artifacts = False
+        verify_signed_artifacts = False
+        signature_public_key = ""
+        allowed_key_id: list[str] = []
+        max_signature_age_hours = 0
+        integration_require_signed_report_inputs = False
+        integration_verify_report_input_signatures = False
+        integration_report_allowed_key_id: list[str] = []
+        integration_max_report_signature_age_hours = 0
+
+    monkeypatch.setattr(
+        module,
+        "_build_parser",
+        lambda: type("_P", (), {"parse_args": lambda self: _Args()})(),
+    )
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(
+        module,
+        "_build_step_commands",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("boom")),
+    )
+
+    result_code = module.main()
+    payload = json.loads(capsys.readouterr().out)
+    assert result_code == 1
+    assert payload.get("ok") is False
+    assert any("fleet guard cycle failed" in row for row in payload.get("errors", []))
+
+
+def test_main_returns_1_with_structured_error_when_run_step_raises(
+    monkeypatch, capsys, tmp_path: Path
+) -> None:
+    module = _load_module()
+
+    class _Args:
+        dry_run = False
+        skip_lineage_verify = True
+        require_signed_artifacts = False
+        verify_signed_artifacts = False
+        signature_public_key = ""
+        allowed_key_id: list[str] = []
+        max_signature_age_hours = 0
+        integration_require_signed_report_inputs = False
+        integration_verify_report_input_signatures = False
+        integration_report_allowed_key_id: list[str] = []
+        integration_max_report_signature_age_hours = 0
+
+    enforcement = tmp_path / "repo_guard_enforcement.json"
+    integration = tmp_path / "integration_fleet_status.json"
+    runtime = tmp_path / "repo_guard_runtime_status.json"
+
+    monkeypatch.setattr(
+        module,
+        "_build_parser",
+        lambda: type("_P", (), {"parse_args": lambda self: _Args()})(),
+    )
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(
+        module,
+        "_build_step_commands",
+        lambda *_args, **_kwargs: (
+            ["python", "scripts/enforce_runtime_guard_all_repos.py"],
+            ["python", "scripts/validate_integration_fleet.py"],
+            ["python", "scripts/repo_guard_fleet_report.py"],
+            enforcement,
+            integration,
+            runtime,
+        ),
+    )
+    monkeypatch.setattr(module, "_build_lineage_verify_command", lambda *_args, **_kwargs: ["python", "scripts/verify_fleet_artifact_lineage.py"])
+    monkeypatch.setattr(
+        module,
+        "_run_step",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("step exploded")),
+    )
+
+    result_code = module.main()
+    payload = json.loads(capsys.readouterr().out)
+    assert result_code == 1
+    assert payload.get("ok") is False
+    assert any("fleet guard cycle failed" in row for row in payload.get("errors", []))
+
+
     def test_summarize_runtime_report_handles_invalid_json(tmp_path: Path):
         module = _load_module()
         path = tmp_path / "runtime.json"

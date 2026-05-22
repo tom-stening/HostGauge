@@ -654,76 +654,89 @@ def main() -> int:
         print(json.dumps({"errors": config_errors, "ok": False}, indent=2, sort_keys=True))
         return 2
 
-    enforce_cmd, integration_cmd, runtime_cmd, enforcement_report, integration_report, runtime_report = _build_step_commands(args, repo_root)
-    lineage_verify_cmd = _build_lineage_verify_command(
-        repo_root,
-        enforcement_report,
-        integration_report,
-        runtime_report,
-        require_signed=args.require_signed_artifacts,
-        verify_signatures=args.verify_signed_artifacts,
-        signature_public_key=args.signature_public_key,
-        allowed_key_ids=args.allowed_key_id,
-        max_signature_age_hours=args.max_signature_age_hours,
-        expected_require_signed_report_inputs=args.integration_require_signed_report_inputs,
-        expected_verify_report_input_signatures=args.integration_verify_report_input_signatures,
-        expected_report_allowed_key_ids=args.integration_report_allowed_key_id,
-        expected_max_report_signature_age_hours=args.integration_max_report_signature_age_hours,
-    )
+    try:
+        enforce_cmd, integration_cmd, runtime_cmd, enforcement_report, integration_report, runtime_report = _build_step_commands(args, repo_root)
+        lineage_verify_cmd = _build_lineage_verify_command(
+            repo_root,
+            enforcement_report,
+            integration_report,
+            runtime_report,
+            require_signed=args.require_signed_artifacts,
+            verify_signatures=args.verify_signed_artifacts,
+            signature_public_key=args.signature_public_key,
+            allowed_key_ids=args.allowed_key_id,
+            max_signature_age_hours=args.max_signature_age_hours,
+            expected_require_signed_report_inputs=args.integration_require_signed_report_inputs,
+            expected_verify_report_input_signatures=args.integration_verify_report_input_signatures,
+            expected_report_allowed_key_ids=args.integration_report_allowed_key_id,
+            expected_max_report_signature_age_hours=args.integration_max_report_signature_age_hours,
+        )
 
-    if args.dry_run:
-        print("[dry-run] enforce:", " ".join(enforce_cmd))
-        print("[dry-run] integration:", " ".join(integration_cmd))
-        print("[dry-run] runtime:", " ".join(runtime_cmd))
+        if args.dry_run:
+            print("[dry-run] enforce:", " ".join(enforce_cmd))
+            print("[dry-run] integration:", " ".join(integration_cmd))
+            print("[dry-run] runtime:", " ".join(runtime_cmd))
+            if not args.skip_lineage_verify:
+                print("[dry-run] lineage:", " ".join(lineage_verify_cmd))
+            return 0
+
+        step1 = _run_step(enforce_cmd, repo_root)
+        if step1 != 0:
+            return step1
+
+        step2 = _run_step(integration_cmd, repo_root)
+        if step2 != 0:
+            return step2
+
+        step3 = _run_step(runtime_cmd, repo_root)
+        if step3 != 0:
+            return step3
+
         if not args.skip_lineage_verify:
-            print("[dry-run] lineage:", " ".join(lineage_verify_cmd))
+            step4 = _run_step(lineage_verify_cmd, repo_root)
+            if step4 != 0:
+                return step4
+
+        run_id_consistent, run_id_map = _validate_run_id_consistency(
+            enforcement_report,
+            integration_report,
+            runtime_report,
+        )
+        if not run_id_consistent:
+            print(
+                json.dumps(
+                    {
+                        "error": "run_id mismatch across fleet artifacts",
+                        "run_ids": run_id_map,
+                        "artifacts": {
+                            "enforcement_report": str(enforcement_report),
+                            "integration_report": str(integration_report),
+                            "runtime_report": str(runtime_report),
+                        },
+                    },
+                    indent=2,
+                    sort_keys=True,
+                )
+            )
+            return 1
+
+        summary = _summarize_runtime_report(runtime_report)
+        summary["run_id_consistent"] = True
+        summary["run_ids"] = run_id_map
+        print(json.dumps(summary, indent=2, sort_keys=True))
         return 0
-
-    step1 = _run_step(enforce_cmd, repo_root)
-    if step1 != 0:
-        return step1
-
-    step2 = _run_step(integration_cmd, repo_root)
-    if step2 != 0:
-        return step2
-
-    step3 = _run_step(runtime_cmd, repo_root)
-    if step3 != 0:
-        return step3
-
-    if not args.skip_lineage_verify:
-        step4 = _run_step(lineage_verify_cmd, repo_root)
-        if step4 != 0:
-            return step4
-
-    run_id_consistent, run_id_map = _validate_run_id_consistency(
-        enforcement_report,
-        integration_report,
-        runtime_report,
-    )
-    if not run_id_consistent:
+    except Exception as exc:
         print(
             json.dumps(
                 {
-                    "error": "run_id mismatch across fleet artifacts",
-                    "run_ids": run_id_map,
-                    "artifacts": {
-                        "enforcement_report": str(enforcement_report),
-                        "integration_report": str(integration_report),
-                        "runtime_report": str(runtime_report),
-                    },
+                    "errors": [f"fleet guard cycle failed: {exc}"],
+                    "ok": False,
                 },
                 indent=2,
                 sort_keys=True,
             )
         )
         return 1
-
-    summary = _summarize_runtime_report(runtime_report)
-    summary["run_id_consistent"] = True
-    summary["run_ids"] = run_id_map
-    print(json.dumps(summary, indent=2, sort_keys=True))
-    return 0
 
 
 if __name__ == "__main__":
