@@ -771,254 +771,258 @@ def main() -> int:
                 f"unable to read integration report {integration_path}: {integration_error}"
             )
 
-    payload = _build_payload(
-        enforcement,
-        include_proc_scan=not args.no_proc_scan,
-        include_wsl_diagnosis=args.include_wsl_diagnosis,
-        integration_report=integration_payload,
-    )
-
-    summary = payload.get("summary", {})
-    if integration_parse_warning and isinstance(summary, dict):
-        warnings = summary.get("parse_warnings", [])
-        if not isinstance(warnings, list):
-            warnings = [str(warnings)]
-        warnings.append(integration_parse_warning)
-        summary["parse_warnings"] = warnings
-        # Fail closed: malformed integration input must not be treated as healthy/unknown.
-        summary["integration_overall_healthy"] = False
-    run_id = _normalize_run_id(args.run_id)
-    if not run_id:
-        run_id = str(uuid.uuid4())
-
-    enforcement_run_id = _extract_run_id(enforcement)
-    integration_run_id = _extract_run_id(integration_payload)
-    source_run_ids: dict[str, str] = {
-        "repo_guard_enforcement": enforcement_run_id,
-        "integration_fleet_status": integration_run_id,
-        "repo_guard_runtime_status": run_id,
-    }
-
-    source_values = [enforcement_run_id, integration_run_id]
-    source_values_present = all(isinstance(value, str) and value != "" for value in source_values)
-    source_values_match_runtime = all(value == run_id for value in source_values)
-    run_id_consistent = source_values_present and source_values_match_runtime
-
-    payload["run_id"] = run_id
-    payload["source_run_ids"] = source_run_ids
-    payload["run_id_consistent"] = run_id_consistent
-    summary["run_id"] = run_id
-    summary["source_enforcement_run_id"] = enforcement_run_id
-    summary["source_integration_run_id"] = integration_run_id
-    summary["run_id_consistent"] = run_id_consistent
-    repo_root = Path(__file__).resolve().parent.parent
-    provenance_inputs: dict[str, Any] = {
-        "source_artifact_hashes": {
-            "repo_guard_enforcement": _sha256_file(enforcement_path),
-        },
-        "enforcement_report": str(enforcement_path),
-    }
-    if integration_path.exists():
-        provenance_inputs["source_artifact_hashes"]["integration_fleet_status"] = _sha256_file(integration_path)
-        provenance_inputs["integration_report"] = str(integration_path)
-
-    payload["provenance"] = {
-        "schema_version": 1,
-        "tool": "repo_guard_fleet_report",
-        "script": str(Path(__file__).resolve()),
-        "generated_at_utc": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
-        "run_id": run_id,
-        "git_commit": _safe_git_commit(repo_root),
-        "inputs": provenance_inputs,
-    }
-    failed_gates: list[dict[str, Any]] = []
-    evaluated_at_utc = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-    extension_specs: dict[str, int] = {}
     try:
-        extension_specs = _parse_extension_rss_specs(list(args.fail_on_extension_rss))
-    except ValueError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
-
-    if args.fail_on_unenforced:
-        unenforced_repos, unenforced_ok = _strict_non_negative_int(
-            summary.get("unenforced_repos", 0)
+        payload = _build_payload(
+            enforcement,
+            include_proc_scan=not args.no_proc_scan,
+            include_wsl_diagnosis=args.include_wsl_diagnosis,
+            integration_report=integration_payload,
         )
-        if not unenforced_ok:
-            print(
-                "error: summary.unenforced_repos must be a non-negative integer",
-                file=sys.stderr,
-            )
-            return 2
-        if unenforced_repos > 0:
-            failed_gates.append(
-                _build_failed_gate(
-                    gate="fail-on-unenforced",
-                    run_id=run_id,
-                    evaluated_at_utc=evaluated_at_utc,
-                    actual=unenforced_repos,
-                    threshold=0,
-                    reason="unenforced repos present",
-                )
-            )
-    if args.fail_on_integration_unhealthy:
-        integration_overall_healthy = summary.get("integration_overall_healthy")
-        if not isinstance(integration_overall_healthy, bool):
-            print(
-                "error: summary.integration_overall_healthy must be boolean",
-                file=sys.stderr,
-            )
-            return 2
-        if integration_overall_healthy is False:
-            failed_gates.append(
-                _build_failed_gate(
-                    gate="fail-on-integration-unhealthy",
-                    run_id=run_id,
-                    evaluated_at_utc=evaluated_at_utc,
-                    actual=False,
-                    threshold=True,
-                    reason="integration overall health is false",
-                )
-            )
-    if args.fail_on_wsl_risk:
-        threshold = str(args.fail_on_wsl_risk)
-        actual_raw = summary.get("wsl_risk_level", "low")
-        actual, actual_ok = _strict_non_empty_string(actual_raw, "")
-        if not actual_ok or actual.lower() not in _ALLOWED_WSL_RISK_LEVELS:
-            print(
-                "error: summary.wsl_risk_level must be one of: low, moderate, high, critical",
-                file=sys.stderr,
-            )
-            return 2
-        if _risk_rank(actual) >= _risk_rank(threshold):
-            failed_gates.append(
-                _build_failed_gate(
-                    gate="fail-on-wsl-risk",
-                    run_id=run_id,
-                    evaluated_at_utc=evaluated_at_utc,
-                    actual=actual,
-                    threshold=threshold,
-                    reason="WSL risk level meets/exceeds threshold",
-                )
-            )
 
-    if args.fail_on_extension_total_rss_mb > 0:
-        actual_total, total_ok = _strict_non_negative_int(
-            summary.get("wsl_vscode_extension_total_rss_mb", 0)
-        )
-        if not total_ok:
-            print(
-                "error: summary.wsl_vscode_extension_total_rss_mb must be a non-negative integer",
-                file=sys.stderr,
-            )
+        summary = payload.get("summary", {})
+        if integration_parse_warning and isinstance(summary, dict):
+            warnings = summary.get("parse_warnings", [])
+            if not isinstance(warnings, list):
+                warnings = [str(warnings)]
+            warnings.append(integration_parse_warning)
+            summary["parse_warnings"] = warnings
+            # Fail closed: malformed integration input must not be treated as healthy/unknown.
+            summary["integration_overall_healthy"] = False
+        run_id = _normalize_run_id(args.run_id)
+        if not run_id:
+            run_id = str(uuid.uuid4())
+
+        enforcement_run_id = _extract_run_id(enforcement)
+        integration_run_id = _extract_run_id(integration_payload)
+        source_run_ids: dict[str, str] = {
+            "repo_guard_enforcement": enforcement_run_id,
+            "integration_fleet_status": integration_run_id,
+            "repo_guard_runtime_status": run_id,
+        }
+
+        source_values = [enforcement_run_id, integration_run_id]
+        source_values_present = all(isinstance(value, str) and value != "" for value in source_values)
+        source_values_match_runtime = all(value == run_id for value in source_values)
+        run_id_consistent = source_values_present and source_values_match_runtime
+
+        payload["run_id"] = run_id
+        payload["source_run_ids"] = source_run_ids
+        payload["run_id_consistent"] = run_id_consistent
+        summary["run_id"] = run_id
+        summary["source_enforcement_run_id"] = enforcement_run_id
+        summary["source_integration_run_id"] = integration_run_id
+        summary["run_id_consistent"] = run_id_consistent
+        repo_root = Path(__file__).resolve().parent.parent
+        provenance_inputs: dict[str, Any] = {
+            "source_artifact_hashes": {
+                "repo_guard_enforcement": _sha256_file(enforcement_path),
+            },
+            "enforcement_report": str(enforcement_path),
+        }
+        if integration_path.exists():
+            provenance_inputs["source_artifact_hashes"]["integration_fleet_status"] = _sha256_file(integration_path)
+            provenance_inputs["integration_report"] = str(integration_path)
+
+        payload["provenance"] = {
+            "schema_version": 1,
+            "tool": "repo_guard_fleet_report",
+            "script": str(Path(__file__).resolve()),
+            "generated_at_utc": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+            "run_id": run_id,
+            "git_commit": _safe_git_commit(repo_root),
+            "inputs": provenance_inputs,
+        }
+        failed_gates: list[dict[str, Any]] = []
+        evaluated_at_utc = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        extension_specs: dict[str, int] = {}
+        try:
+            extension_specs = _parse_extension_rss_specs(list(args.fail_on_extension_rss))
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
             return 2
-        if actual_total >= int(args.fail_on_extension_total_rss_mb):
-            failed_gates.append(
-                _build_failed_gate(
-                    gate="fail-on-extension-total-rss-mb",
-                    run_id=run_id,
-                    evaluated_at_utc=evaluated_at_utc,
-                    actual=actual_total,
-                    threshold=int(args.fail_on_extension_total_rss_mb),
-                    reason="extension total RSS meets/exceeds threshold",
-                )
+
+        if args.fail_on_unenforced:
+            unenforced_repos, unenforced_ok = _strict_non_negative_int(
+                summary.get("unenforced_repos", 0)
             )
-
-    if extension_specs:
-        wsl_diag = payload.get("wsl_diagnosis", {})
-        ext_rows = (
-            wsl_diag.get("guest_vscode_extension_rss", [])
-            if isinstance(wsl_diag, dict)
-            else []
-        )
-        ext_totals: dict[str, int] = {}
-        if isinstance(ext_rows, list):
-            for idx, row in enumerate(ext_rows):
-                if not isinstance(row, dict):
-                    continue
-                ext_name_raw = row.get("extension", "")
-                if not isinstance(ext_name_raw, str):
-                    warnings = summary.get("parse_warnings", [])
-                    if not isinstance(warnings, list):
-                        warnings = [str(warnings)]
-                    warnings.append(
-                        f"wsl_diagnosis.guest_vscode_extension_rss[{idx}].extension must be non-empty string"
-                    )
-                    summary["parse_warnings"] = warnings
-                    continue
-                ext_name = ext_name_raw.strip()
-                if not ext_name:
-                    warnings = summary.get("parse_warnings", [])
-                    if not isinstance(warnings, list):
-                        warnings = [str(warnings)]
-                    warnings.append(
-                        f"wsl_diagnosis.guest_vscode_extension_rss[{idx}].extension must be non-empty string"
-                    )
-                    summary["parse_warnings"] = warnings
-                    continue
-                ext_rss_mb, ext_rss_ok = _strict_non_negative_int(row.get("rss_mb", 0))
-                if not ext_rss_ok:
-                    warnings = summary.get("parse_warnings", [])
-                    if not isinstance(warnings, list):
-                        warnings = [str(warnings)]
-                    warnings.append(
-                        f"wsl_diagnosis.guest_vscode_extension_rss[{ext_name}].rss_mb must be a non-negative integer"
-                    )
-                    summary["parse_warnings"] = warnings
-                    continue
-                ext_totals[ext_name] = ext_rss_mb
-
-        for ext_name, threshold_mb in extension_specs.items():
-            actual_mb = ext_totals.get(ext_name, 0)
-            if actual_mb >= threshold_mb:
+            if not unenforced_ok:
+                print(
+                    "error: summary.unenforced_repos must be a non-negative integer",
+                    file=sys.stderr,
+                )
+                return 2
+            if unenforced_repos > 0:
                 failed_gates.append(
                     _build_failed_gate(
-                        gate="fail-on-extension-rss",
+                        gate="fail-on-unenforced",
                         run_id=run_id,
                         evaluated_at_utc=evaluated_at_utc,
-                        extension=ext_name,
-                        actual=actual_mb,
-                        threshold=threshold_mb,
-                        reason="extension RSS meets/exceeds threshold",
+                        actual=unenforced_repos,
+                        threshold=0,
+                        reason="unenforced repos present",
+                    )
+                )
+        if args.fail_on_integration_unhealthy:
+            integration_overall_healthy = summary.get("integration_overall_healthy")
+            if not isinstance(integration_overall_healthy, bool):
+                print(
+                    "error: summary.integration_overall_healthy must be boolean",
+                    file=sys.stderr,
+                )
+                return 2
+            if integration_overall_healthy is False:
+                failed_gates.append(
+                    _build_failed_gate(
+                        gate="fail-on-integration-unhealthy",
+                        run_id=run_id,
+                        evaluated_at_utc=evaluated_at_utc,
+                        actual=False,
+                        threshold=True,
+                        reason="integration overall health is false",
+                    )
+                )
+        if args.fail_on_wsl_risk:
+            threshold = str(args.fail_on_wsl_risk)
+            actual_raw = summary.get("wsl_risk_level", "low")
+            actual, actual_ok = _strict_non_empty_string(actual_raw, "")
+            if not actual_ok or actual.lower() not in _ALLOWED_WSL_RISK_LEVELS:
+                print(
+                    "error: summary.wsl_risk_level must be one of: low, moderate, high, critical",
+                    file=sys.stderr,
+                )
+                return 2
+            if _risk_rank(actual) >= _risk_rank(threshold):
+                failed_gates.append(
+                    _build_failed_gate(
+                        gate="fail-on-wsl-risk",
+                        run_id=run_id,
+                        evaluated_at_utc=evaluated_at_utc,
+                        actual=actual,
+                        threshold=threshold,
+                        reason="WSL risk level meets/exceeds threshold",
                     )
                 )
 
-    if args.fail_on_run_id_mismatch and not run_id_consistent:
-        failed_gates.append(
-            _build_failed_gate(
-                gate="fail-on-run-id-mismatch",
-                run_id=run_id,
-                evaluated_at_utc=evaluated_at_utc,
-                actual=source_run_ids,
-                threshold={"all_sources_match_run_id": True},
-                reason="source artifact run_id values are missing or mismatched",
+        if args.fail_on_extension_total_rss_mb > 0:
+            actual_total, total_ok = _strict_non_negative_int(
+                summary.get("wsl_vscode_extension_total_rss_mb", 0)
             )
-        )
+            if not total_ok:
+                print(
+                    "error: summary.wsl_vscode_extension_total_rss_mb must be a non-negative integer",
+                    file=sys.stderr,
+                )
+                return 2
+            if actual_total >= int(args.fail_on_extension_total_rss_mb):
+                failed_gates.append(
+                    _build_failed_gate(
+                        gate="fail-on-extension-total-rss-mb",
+                        run_id=run_id,
+                        evaluated_at_utc=evaluated_at_utc,
+                        actual=actual_total,
+                        threshold=int(args.fail_on_extension_total_rss_mb),
+                        reason="extension total RSS meets/exceeds threshold",
+                    )
+                )
 
-    payload["failed_gates"] = failed_gates
-    summary["failed_gate_count"] = len(failed_gates)
-    _stamp_artifact_sha256(payload)
-    prov = payload.get("provenance")
-    if isinstance(prov, dict):
-        artifact_sha256, artifact_sha256_ok = _extract_signature_artifact_sha256(prov)
-        if not artifact_sha256_ok:
-            print("error: provenance.artifact_sha256 must be a string", file=sys.stderr)
-            return 2
-        prov["signature"] = _build_signature_envelope(artifact_sha256)
+        if extension_specs:
+            wsl_diag = payload.get("wsl_diagnosis", {})
+            ext_rows = (
+                wsl_diag.get("guest_vscode_extension_rss", [])
+                if isinstance(wsl_diag, dict)
+                else []
+            )
+            ext_totals: dict[str, int] = {}
+            if isinstance(ext_rows, list):
+                for idx, row in enumerate(ext_rows):
+                    if not isinstance(row, dict):
+                        continue
+                    ext_name_raw = row.get("extension", "")
+                    if not isinstance(ext_name_raw, str):
+                        warnings = summary.get("parse_warnings", [])
+                        if not isinstance(warnings, list):
+                            warnings = [str(warnings)]
+                        warnings.append(
+                            f"wsl_diagnosis.guest_vscode_extension_rss[{idx}].extension must be non-empty string"
+                        )
+                        summary["parse_warnings"] = warnings
+                        continue
+                    ext_name = ext_name_raw.strip()
+                    if not ext_name:
+                        warnings = summary.get("parse_warnings", [])
+                        if not isinstance(warnings, list):
+                            warnings = [str(warnings)]
+                        warnings.append(
+                            f"wsl_diagnosis.guest_vscode_extension_rss[{idx}].extension must be non-empty string"
+                        )
+                        summary["parse_warnings"] = warnings
+                        continue
+                    ext_rss_mb, ext_rss_ok = _strict_non_negative_int(row.get("rss_mb", 0))
+                    if not ext_rss_ok:
+                        warnings = summary.get("parse_warnings", [])
+                        if not isinstance(warnings, list):
+                            warnings = [str(warnings)]
+                        warnings.append(
+                            f"wsl_diagnosis.guest_vscode_extension_rss[{ext_name}].rss_mb must be a non-negative integer"
+                        )
+                        summary["parse_warnings"] = warnings
+                        continue
+                    ext_totals[ext_name] = ext_rss_mb
 
-    output_path = Path(args.output)
-    if not output_path.is_absolute():
-        output_path = Path.cwd() / output_path
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
+            for ext_name, threshold_mb in extension_specs.items():
+                actual_mb = ext_totals.get(ext_name, 0)
+                if actual_mb >= threshold_mb:
+                    failed_gates.append(
+                        _build_failed_gate(
+                            gate="fail-on-extension-rss",
+                            run_id=run_id,
+                            evaluated_at_utc=evaluated_at_utc,
+                            extension=ext_name,
+                            actual=actual_mb,
+                            threshold=threshold_mb,
+                            reason="extension RSS meets/exceeds threshold",
+                        )
+                    )
 
-    print(json.dumps(payload["summary"], indent=2, sort_keys=True))
-    print(f"report: {output_path}")
+        if args.fail_on_run_id_mismatch and not run_id_consistent:
+            failed_gates.append(
+                _build_failed_gate(
+                    gate="fail-on-run-id-mismatch",
+                    run_id=run_id,
+                    evaluated_at_utc=evaluated_at_utc,
+                    actual=source_run_ids,
+                    threshold={"all_sources_match_run_id": True},
+                    reason="source artifact run_id values are missing or mismatched",
+                )
+            )
 
-    if failed_gates:
+        payload["failed_gates"] = failed_gates
+        summary["failed_gate_count"] = len(failed_gates)
+        _stamp_artifact_sha256(payload)
+        prov = payload.get("provenance")
+        if isinstance(prov, dict):
+            artifact_sha256, artifact_sha256_ok = _extract_signature_artifact_sha256(prov)
+            if not artifact_sha256_ok:
+                print("error: provenance.artifact_sha256 must be a string", file=sys.stderr)
+                return 2
+            prov["signature"] = _build_signature_envelope(artifact_sha256)
+
+        output_path = Path(args.output)
+        if not output_path.is_absolute():
+            output_path = Path.cwd() / output_path
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
+
+        print(json.dumps(payload["summary"], indent=2, sort_keys=True))
+        print(f"report: {output_path}")
+
+        if failed_gates:
+            return 1
+
+        return 0
+    except Exception as exc:
+        print(f"error: runtime report generation failed: {exc}", file=sys.stderr)
         return 1
-
-    return 0
 
 
 if __name__ == "__main__":
