@@ -207,3 +207,18 @@ def test_main_returns_structured_error_when_path_resolution_fails(monkeypatch, c
 
     assert result_code == 2
     assert "error: polars integration report I/O failed: bad path" in captured.err
+
+
+def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) -> None:
+    module = _load_module()
+    monkeypatch.setattr(
+        module,
+        "_build_parser",
+        lambda: (_ for _ in ()).throw(OSError("bad parser")),
+    )
+
+    result_code = module.main()
+    captured = capsys.readouterr()
+
+    assert result_code == 2
+    assert "error: polars integration report I/O failed: bad parser" in captured.err
