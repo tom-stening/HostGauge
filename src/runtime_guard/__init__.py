@@ -2561,8 +2561,14 @@ def attach_dask_guard(
             return result
         return result
 
+    def _safe_check_and_log(current_stage: str) -> None:
+        try:
+            guard.check_and_log(stage=current_stage)
+        except Exception:
+            pass
+
     def _guarded_compute(*args: Any, **kwargs: Any) -> Any:
-        guard.check_and_log(stage=stage)
+        _safe_check_and_log(stage)
         return _with_scheduler_context(original_compute, *args, **kwargs)
 
     setattr(_guarded_compute, "_runtime_guard_wrapped", True)
@@ -2574,7 +2580,7 @@ def attach_dask_guard(
     if _is_callable_dask_attr(original_persist):
 
         def _guarded_persist(*args: Any, **kwargs: Any) -> Any:
-            guard.check_and_log(stage=stage)
+            _safe_check_and_log(stage)
             return _with_scheduler_context(original_persist, *args, **kwargs)
 
         setattr(_guarded_persist, "_runtime_guard_wrapped", True)
@@ -2586,7 +2592,7 @@ def attach_dask_guard(
     if base_mod is not None and _is_callable_dask_attr(original_base_compute):
 
         def _guarded_base_compute(*args: Any, **kwargs: Any) -> Any:
-            guard.check_and_log(stage=stage)
+            _safe_check_and_log(stage)
             return _with_scheduler_context(original_base_compute, *args, **kwargs)
 
         setattr(_guarded_base_compute, "_runtime_guard_wrapped", True)
@@ -2598,7 +2604,7 @@ def attach_dask_guard(
     if base_mod is not None and _is_callable_dask_attr(original_base_persist):
 
         def _guarded_base_persist(*args: Any, **kwargs: Any) -> Any:
-            guard.check_and_log(stage=stage)
+            _safe_check_and_log(stage)
             return _with_scheduler_context(original_base_persist, *args, **kwargs)
 
         setattr(_guarded_base_persist, "_runtime_guard_wrapped", True)
@@ -2616,7 +2622,7 @@ def attach_dask_guard(
 
         def _make_guarded(method: Callable[..., Any], wrapped_stage: str = stage) -> Callable[..., Any]:
             def _guarded(*args: Any, **kwargs: Any) -> Any:
-                guard.check_and_log(stage=wrapped_stage)
+                _safe_check_and_log(wrapped_stage)
                 return _with_scheduler_context(method, *args, **kwargs)
 
             setattr(_guarded, "_runtime_guard_wrapped", True)

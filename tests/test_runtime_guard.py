@@ -2491,6 +2491,27 @@ class TestPolarsIntegration:
             restore()
             monkeypatch.undo()
 
+class TestDaskGuardFailOpen:
+    def test_attach_ignores_raising_check_and_log_on_compute(self):
+        class DaskModule:
+            def compute(self, value: int = 21) -> int:
+                return value * 2
+
+        guard = RuntimeGuard()
+
+        def _raise_check_and_log(stage: str = "") -> None:
+            raise RuntimeError("broken check_and_log")
+
+        monkeypatch = pytest.MonkeyPatch()
+        monkeypatch.setattr(guard, "check_and_log", _raise_check_and_log)
+        restore = attach_dask_guard(guard, module=DaskModule())
+        try:
+            result = DaskModule().compute(21)
+            assert result == 42
+        finally:
+            restore()
+            monkeypatch.undo()
+
     def test_collect_polars_evidence_includes_native_callback_markers(self, monkeypatch):
         class CallbackPolars:
             class LazyFrame:
