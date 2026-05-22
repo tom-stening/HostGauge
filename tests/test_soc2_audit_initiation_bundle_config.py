@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import argparse
+import json
 import importlib.util
 import sys
 from pathlib import Path
@@ -52,3 +54,59 @@ def test_validate_cli_configuration_accepts_valid_values() -> None:
         fail_on_gaps = True
 
     assert module._validate_cli_configuration(_Args()) == []
+
+
+def test_main_returns_two_when_kickoff_file_missing(tmp_path, monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    args = argparse.Namespace(
+        kickoff_package=str(tmp_path / "missing-kickoff.json"),
+        controls=str(tmp_path / "controls.json"),
+        evidence=str(tmp_path / "evidence.json"),
+        output_dir=str(tmp_path / "bundle"),
+        audit_firm="TrustAudit LLP",
+        engagement_owner="Alice Security",
+        fail_on_gaps=False,
+    )
+    (tmp_path / "controls.json").write_text("{}\n", encoding="utf-8")
+    (tmp_path / "evidence.json").write_text("{}\n", encoding="utf-8")
+    monkeypatch.setattr(module.argparse.ArgumentParser, "parse_args", lambda self: args)
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 2
+    assert "error: audit initiation bundle I/O failed:" in captured.err
+
+
+def test_main_returns_one_when_manifest_build_raises(tmp_path, monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    kickoff = tmp_path / "kickoff.json"
+    controls = tmp_path / "controls.json"
+    evidence = tmp_path / "evidence.json"
+    kickoff.write_text(json.dumps({"readiness_summary": {"status": "ready"}}), encoding="utf-8")
+    controls.write_text("{}\n", encoding="utf-8")
+    evidence.write_text("{}\n", encoding="utf-8")
+
+    args = argparse.Namespace(
+        kickoff_package=str(kickoff),
+        controls=str(controls),
+        evidence=str(evidence),
+        output_dir=str(tmp_path / "bundle"),
+        audit_firm="TrustAudit LLP",
+        engagement_owner="Alice Security",
+        fail_on_gaps=False,
+    )
+    monkeypatch.setattr(module.argparse.ArgumentParser, "parse_args", lambda self: args)
+    monkeypatch.setattr(
+        module,
+        "_build_manifest",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("manifest boom")),
+    )
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 1
+    assert "error: audit initiation bundle failed: manifest boom" in captured.err

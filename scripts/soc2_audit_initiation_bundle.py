@@ -182,85 +182,92 @@ def _build_manifest(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Build SOC2 audit-initiation bundle from kickoff + evidence artifacts"
-    )
-    parser.add_argument("--kickoff-package", required=True, help="Path to kickoff package JSON")
-    parser.add_argument("--controls", required=True, help="Path to controls catalog JSON")
-    parser.add_argument("--evidence", required=True, help="Path to evidence catalog JSON")
-    parser.add_argument("--output-dir", required=True, help="Directory for generated bundle files")
-    parser.add_argument("--audit-firm", required=True, help="Target external audit firm name")
-    parser.add_argument("--engagement-owner", required=True, help="Owner coordinating engagement")
-    parser.add_argument(
-        "--fail-on-gaps",
-        action="store_true",
-        help="Exit 1 when readiness status from kickoff package is not 'ready'",
-    )
-
-    args = parser.parse_args()
-
-    config_errors = _validate_cli_configuration(args)
-    if config_errors:
-        for row in config_errors:
-            print(f"error: {row}", file=sys.stderr)
-        return 2
-
     try:
-        kickoff = _load_json(Path(args.kickoff_package), expected="kickoff-package")
-        controls = _load_json(Path(args.controls), expected="controls")
-        evidence = _load_json(Path(args.evidence), expected="evidence")
-    except ValueError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        parser = argparse.ArgumentParser(
+            description="Build SOC2 audit-initiation bundle from kickoff + evidence artifacts"
+        )
+        parser.add_argument("--kickoff-package", required=True, help="Path to kickoff package JSON")
+        parser.add_argument("--controls", required=True, help="Path to controls catalog JSON")
+        parser.add_argument("--evidence", required=True, help="Path to evidence catalog JSON")
+        parser.add_argument("--output-dir", required=True, help="Directory for generated bundle files")
+        parser.add_argument("--audit-firm", required=True, help="Target external audit firm name")
+        parser.add_argument("--engagement-owner", required=True, help="Owner coordinating engagement")
+        parser.add_argument(
+            "--fail-on-gaps",
+            action="store_true",
+            help="Exit 1 when readiness status from kickoff package is not 'ready'",
+        )
+
+        args = parser.parse_args()
+
+        config_errors = _validate_cli_configuration(args)
+        if config_errors:
+            for row in config_errors:
+                print(f"error: {row}", file=sys.stderr)
+            return 2
+
+        try:
+            kickoff = _load_json(Path(args.kickoff_package), expected="kickoff-package")
+            controls = _load_json(Path(args.controls), expected="controls")
+            evidence = _load_json(Path(args.evidence), expected="evidence")
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+
+        status = _readiness_status_from_kickoff(kickoff)
+        if args.fail_on_gaps and status.strip().lower() != "ready":
+            return 1
+
+        company = "unknown-company"
+        contacts = kickoff.get("contacts")
+        if isinstance(contacts, dict):
+            company = _as_string(contacts.get("company"), default="unknown-company")
+
+        open_items = kickoff.get("open_items")
+        open_item_rows: list[dict[str, Any]] = []
+        if isinstance(open_items, list):
+            for row in open_items:
+                if isinstance(row, dict):
+                    open_item_rows.append(row)
+
+        output_dir = Path(args.output_dir)
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        engagement_letter = _build_engagement_letter(
+            company=company,
+            audit_firm=args.audit_firm.strip(),
+            engagement_owner=args.engagement_owner.strip(),
+            readiness_status=status,
+            open_items=open_item_rows,
+        )
+        evidence_appendix = _build_evidence_appendix(
+            kickoff=kickoff,
+            controls=controls,
+            evidence=evidence,
+        )
+        manifest = _build_manifest(
+            kickoff=kickoff,
+            controls=controls,
+            evidence=evidence,
+            output_dir=output_dir,
+        )
+
+        (output_dir / "soc2_engagement_letter_draft.md").write_text(
+            engagement_letter + "\n", encoding="utf-8"
+        )
+        (output_dir / "soc2_evidence_appendix.md").write_text(evidence_appendix + "\n", encoding="utf-8")
+        (output_dir / "soc2_audit_initiation_manifest.json").write_text(
+            json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+
+        return 0
+    except OSError as exc:
+        print(f"error: audit initiation bundle I/O failed: {exc}", file=sys.stderr)
         return 2
-
-    status = _readiness_status_from_kickoff(kickoff)
-    if args.fail_on_gaps and status.strip().lower() != "ready":
+    except Exception as exc:
+        print(f"error: audit initiation bundle failed: {exc}", file=sys.stderr)
         return 1
-
-    company = "unknown-company"
-    contacts = kickoff.get("contacts")
-    if isinstance(contacts, dict):
-        company = _as_string(contacts.get("company"), default="unknown-company")
-
-    open_items = kickoff.get("open_items")
-    open_item_rows: list[dict[str, Any]] = []
-    if isinstance(open_items, list):
-        for row in open_items:
-            if isinstance(row, dict):
-                open_item_rows.append(row)
-
-    output_dir = Path(args.output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    engagement_letter = _build_engagement_letter(
-        company=company,
-        audit_firm=args.audit_firm.strip(),
-        engagement_owner=args.engagement_owner.strip(),
-        readiness_status=status,
-        open_items=open_item_rows,
-    )
-    evidence_appendix = _build_evidence_appendix(
-        kickoff=kickoff,
-        controls=controls,
-        evidence=evidence,
-    )
-    manifest = _build_manifest(
-        kickoff=kickoff,
-        controls=controls,
-        evidence=evidence,
-        output_dir=output_dir,
-    )
-
-    (output_dir / "soc2_engagement_letter_draft.md").write_text(
-        engagement_letter + "\n", encoding="utf-8"
-    )
-    (output_dir / "soc2_evidence_appendix.md").write_text(evidence_appendix + "\n", encoding="utf-8")
-    (output_dir / "soc2_audit_initiation_manifest.json").write_text(
-        json.dumps(manifest, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-
-    return 0
 
 
 if __name__ == "__main__":
