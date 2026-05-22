@@ -2952,8 +2952,11 @@ def install_dask_scheduler_callbacks(
             worker_snapshots[worker_label] = worker_row
             return worker_row
 
-        # Check memory before task
-        report = guard.check_and_log(stage=stage)
+        # Check memory before task; never let callback telemetry errors block task execution.
+        try:
+            report = guard.check_and_log(stage=stage)
+        except Exception:
+            report = None
 
         if enable_worker_reports:
             worker_row = _ensure_mutable_worker_row()
