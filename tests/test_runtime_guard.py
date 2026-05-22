@@ -1402,8 +1402,9 @@ class TestWslRuntimeContext:
             }
         )
 
-        assert score == 1
+        assert score == 2
         assert any("3500 MB" in row for row in causes)
+        assert any("exceeds ~1.2 GiB RSS" in row for row in causes)
         assert prevention
 
     def test_derive_guest_pressure_offender_hints_handles_non_numeric_metrics(self):
@@ -1485,6 +1486,45 @@ class TestDiagnoseWslCrash:
         assert score >= 2
         assert any("could not be parsed" in item for item in causes)
         assert any("missing/malformed PSI" in item for item in prevention)
+
+    def test_classify_wsl_crash_risk_elevates_vscode_headroom_overload(self):
+        from runtime_guard import _classify_wsl_crash_risk
+
+        level, score, causes, prevention = _classify_wsl_crash_risk(
+            {
+                "guest_mem_available_mb": 2600,
+                "guest_swap_used_pct": 15,
+                "psi_some_avg10": 1.5,
+                "psi_full_avg10": 0.8,
+                "psi_parse_error": False,
+                "host_vm_used_pct": 45,
+                "host_error_event_count": 0,
+                "host_high_relevance_event_count": 0,
+                "wsl_running_distro_count": 2,
+                "docker_desktop_running": True,
+                "guest_vscode_extension_rss": [
+                    {
+                        "extension": "ms-python.vscode-pylance",
+                        "rss_mb": 1804,
+                        "process_count": 3,
+                        "pids": [1, 2, 3],
+                    },
+                    {
+                        "extension": "tamasfe.even-better-toml",
+                        "rss_mb": 1289,
+                        "process_count": 1,
+                        "pids": [4],
+                    },
+                ],
+            }
+        )
+
+        assert level in {"high", "critical"}
+        assert score >= 3
+        assert any("available memory headroom" in item for item in causes)
+        assert any("exceeds ~1.2 GiB RSS" in item for item in causes)
+        assert any("reduce extension RSS" in item for item in prevention)
+        assert any("restart the heaviest extension host" in item for item in prevention)
 
     def test_read_windows_wsl_event_hints_counts_parse_warnings(self, monkeypatch):
         from runtime_guard import _read_windows_wsl_event_hints
@@ -4175,6 +4215,44 @@ class TestDaskTaskGraphGuard:
 
         with pytest.raises(RuntimeError, match="dask.compute"):
             install_dask_task_graph_guard(guard, module=HostileCompute)
+
+    def test_raises_when_compute_attribute_probe_is_hostile(self):
+        guard = RuntimeGuard()
+
+        class _HostileModuleMeta(type):
+            def __getattribute__(cls, name: str) -> Any:
+                if name == "compute":
+                    raise RuntimeError("broken compute attribute probe")
+                return super().__getattribute__(name)
+
+        class HostileComputeAttrModule(metaclass=_HostileModuleMeta):
+            pass
+
+        with pytest.raises(RuntimeError, match="dask.compute"):
+            install_dask_task_graph_guard(guard, module=HostileComputeAttrModule)
+
+    def test_task_count_ignores_hostile_dask_graph_attribute_probe(self, monkeypatch):
+        guard = RuntimeGuard()
+        logged: list[str] = []
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": logged.append(stage))
+
+        class _HostileGraphProbe:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "__dask_graph__":
+                    raise RuntimeError("broken __dask_graph__ attribute probe")
+                return super().__getattribute__(name)
+
+        restore = install_dask_task_graph_guard(
+            guard,
+            module=self._DummyDask,
+            warn_tasks=1,
+        )
+        try:
+            arg = _HostileGraphProbe()
+            assert self._DummyDask.compute(arg) == (arg,)
+            assert logged == []
+        finally:
+            restore()
 
     def test_multiple_args_summed(self, monkeypatch):
         guard = RuntimeGuard()

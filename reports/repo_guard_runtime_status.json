@@ -11,7 +11,7 @@
           "--check-budget-api",
           "--check-callback-api",
           "--run-id",
-          "14f3484b-f70a-4b50-8dc1-9f56601ea2c4"
+          "ae8226df-dce8-45d3-bdf3-a90cfe26e89b"
         ],
         "errors": [],
         "exit_code": 0,
@@ -32,16 +32,16 @@
           "polars_available": false,
           "polars_version": "not-installed",
           "provenance": {
-            "artifact_sha256": "6a2a671176448c885fff4dc55fa0bb6f87c03e1045e9ea8b6a9fbfcdfffa5848",
-            "generated_at_utc": "2026-05-21T10:53:43Z",
-            "git_commit": "53a0d73",
+            "artifact_sha256": "b9fb89d86df17fa72f859179b585bbaa76fa926c655d49a5dc54d3503baf17c0",
+            "generated_at_utc": "2026-05-22T08:41:18Z",
+            "git_commit": "bdaeba1",
             "inputs": {
               "check_budget_api": true,
               "check_callback_api": true,
               "require_hooks": false,
               "stage": "polars-collect"
             },
-            "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+            "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
             "schema_version": 1,
             "script": "/home/thomas_stening/runtime-guard/scripts/validate_polars_integration.py",
             "signature": {
@@ -50,11 +50,11 @@
               "mode": "unsigned",
               "signature": "",
               "signed_field": "artifact_sha256",
-              "signed_value": "6a2a671176448c885fff4dc55fa0bb6f87c03e1045e9ea8b6a9fbfcdfffa5848"
+              "signed_value": "b9fb89d86df17fa72f859179b585bbaa76fa926c655d49a5dc54d3503baf17c0"
             },
             "tool": "validate_polars_integration"
           },
-          "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+          "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
           "runtime_guard_version": "unknown",
           "scan_budget_api": {
             "available": true,
@@ -89,7 +89,7 @@
           "--check-guard-api",
           "--check-scheduler-api",
           "--run-id",
-          "14f3484b-f70a-4b50-8dc1-9f56601ea2c4"
+          "ae8226df-dce8-45d3-bdf3-a90cfe26e89b"
         ],
         "errors": [],
         "exit_code": 0,
@@ -106,16 +106,16 @@
           "milestone": "M1-I02",
           "ok": true,
           "provenance": {
-            "artifact_sha256": "72d82a033993b6562f94bf83df23377fa7419884564c52e15e379e1be703bfc7",
-            "generated_at_utc": "2026-05-21T10:53:44Z",
-            "git_commit": "53a0d73",
+            "artifact_sha256": "edf39e36830295a75b68d5cde1cb8c9841f237c483e90c5ad338bc0f32bb7211",
+            "generated_at_utc": "2026-05-22T08:41:19Z",
+            "git_commit": "bdaeba1",
             "inputs": {
               "check_guard_api": true,
               "check_scheduler_api": true,
               "require_hooks": false,
               "stage": "dask-compute"
             },
-            "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+            "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
             "schema_version": 1,
             "script": "/home/thomas_stening/runtime-guard/scripts/validate_dask_integration.py",
             "signature": {
@@ -124,11 +124,11 @@
               "mode": "unsigned",
               "signature": "",
               "signed_field": "artifact_sha256",
-              "signed_value": "72d82a033993b6562f94bf83df23377fa7419884564c52e15e379e1be703bfc7"
+              "signed_value": "edf39e36830295a75b68d5cde1cb8c9841f237c483e90c5ad338bc0f32bb7211"
             },
             "tool": "validate_dask_integration"
           },
-          "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+          "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
           "runtime_guard_version": "unknown",
           "scheduler_callback_api": {
             "available": true,
@@ -166,7 +166,7 @@
           "--json",
           "--check-actor-api",
           "--run-id",
-          "14f3484b-f70a-4b50-8dc1-9f56601ea2c4"
+          "ae8226df-dce8-45d3-bdf3-a90cfe26e89b"
         ],
         "errors": [],
         "exit_code": 0,
@@ -186,15 +186,15 @@
           "milestone": "M1-I03",
           "ok": true,
           "provenance": {
-            "artifact_sha256": "4ae45162504a0e9a7ed3d264da6cec820e6103f0530ba853d4f3ca225a439c75",
-            "generated_at_utc": "2026-05-21T10:53:45Z",
-            "git_commit": "53a0d73",
+            "artifact_sha256": "32c7486873ed00af2f56a00614d5039ab2351946a16eb2cc1dd7d0729870689a",
+            "generated_at_utc": "2026-05-22T08:41:20Z",
+            "git_commit": "bdaeba1",
             "inputs": {
               "check_actor_api": true,
               "require_hooks": false,
               "stage": "ray-get"
             },
-            "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+            "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
             "schema_version": 1,
             "script": "/home/thomas_stening/runtime-guard/scripts/validate_ray_integration.py",
             "signature": {
@@ -203,13 +203,13 @@
               "mode": "unsigned",
               "signature": "",
               "signed_field": "artifact_sha256",
-              "signed_value": "4ae45162504a0e9a7ed3d264da6cec820e6103f0530ba853d4f3ca225a439c75"
+              "signed_value": "32c7486873ed00af2f56a00614d5039ab2351946a16eb2cc1dd7d0729870689a"
             },
             "tool": "validate_ray_integration"
           },
           "ray_available": false,
           "ray_version": "not-installed",
-          "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+          "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
           "runtime_guard_version": "unknown",
           "tool": "validate_ray_integration",
           "validation": {
@@ -238,7 +238,7 @@
           "--json",
           "--check-wrapper-markers",
           "--run-id",
-          "14f3484b-f70a-4b50-8dc1-9f56601ea2c4"
+          "ae8226df-dce8-45d3-bdf3-a90cfe26e89b"
         ],
         "errors": [],
         "exit_code": 0,
@@ -266,13 +266,13 @@
             "wrapper_installed": true,
             "wrapper_markers_present": true
           },
-          "generated_at_utc": "2026-05-21T10:53:50.773483Z",
+          "generated_at_utc": "2026-05-22T08:41:22.452900Z",
           "milestone": "M1-I05",
           "provenance": {
-            "artifact_sha256": "f6d9c43e128e8ca2d983352d682536f685394bdecd69b0b9ff46e62ee695ef8e",
-            "generated_at_utc": "2026-05-21T10:53:50.773483Z",
-            "git_commit": "53a0d73",
-            "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+            "artifact_sha256": "39fb5ee1f5f78f69fc86d5e58d65791cd1bd85049dbe01f6f744ab24aba2183d",
+            "generated_at_utc": "2026-05-22T08:41:22.452900Z",
+            "git_commit": "bdaeba1",
+            "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
             "script": "scripts/validate_otel_integration.py",
             "signature": {
               "algorithm": "",
@@ -280,11 +280,11 @@
               "mode": "unsigned",
               "signature": "",
               "signed_field": "artifact_sha256",
-              "signed_value": "f6d9c43e128e8ca2d983352d682536f685394bdecd69b0b9ff46e62ee695ef8e"
+              "signed_value": "39fb5ee1f5f78f69fc86d5e58d65791cd1bd85049dbe01f6f744ab24aba2183d"
             },
             "tool": "validate_otel_integration"
           },
-          "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+          "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
           "runtime_guard_version": "unknown",
           "tool": "validate_otel_integration",
           "validation": {
@@ -318,9 +318,9 @@
       "pressure_detected": false
     },
     "provenance": {
-      "artifact_sha256": "c6ef2465c1f884b323512a6323d54d9c55e4709ed9c91e8ee5d901c232debf13",
-      "generated_at_utc": "2026-05-21T10:53:50Z",
-      "git_commit": "53a0d73",
+      "artifact_sha256": "a0ad2a7c5991627abd9d925d328372367bd6d5abf9677eaa183c0db4c07001b6",
+      "generated_at_utc": "2026-05-22T08:41:22Z",
+      "git_commit": "bdaeba1",
       "inputs": {
         "fallback_on_pressure": false,
         "fallback_report_dir": "/home/thomas_stening/runtime-guard/reports",
@@ -337,7 +337,7 @@
         },
         "verify_report_input_signatures": false
       },
-      "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+      "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
       "schema_version": 1,
       "script": "/home/thomas_stening/runtime-guard/scripts/validate_integration_fleet.py",
       "signature": {
@@ -346,35 +346,35 @@
         "mode": "unsigned",
         "signature": "",
         "signed_field": "artifact_sha256",
-        "signed_value": "c6ef2465c1f884b323512a6323d54d9c55e4709ed9c91e8ee5d901c232debf13"
+        "signed_value": "a0ad2a7c5991627abd9d925d328372367bd6d5abf9677eaa183c0db4c07001b6"
       },
       "tool": "validate_integration_fleet"
     },
-    "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+    "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
     "summary": {
       "components_healthy": 4,
       "components_total": 4,
       "components_unhealthy": 0,
       "overall_healthy": true,
       "risk_level": "low",
-      "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4"
+      "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b"
     },
     "tool": "validate_integration_fleet",
     "warnings": []
   },
   "provenance": {
-    "artifact_sha256": "792bf7d2c3be15b5272242f139bb97e2adb5cb6fb9114aab691fe59b69e3bf55",
-    "generated_at_utc": "2026-05-21T10:53:54Z",
-    "git_commit": "53a0d73",
+    "artifact_sha256": "d102d6e2be2b1119a757705d470da778be16505403a83f06f88f510ff6873190",
+    "generated_at_utc": "2026-05-22T08:41:24Z",
+    "git_commit": "bdaeba1",
     "inputs": {
       "enforcement_report": "/home/thomas_stening/runtime-guard/reports/repo_guard_enforcement.json",
       "integration_report": "/home/thomas_stening/runtime-guard/reports/integration_fleet_status.json",
       "source_artifact_hashes": {
-        "integration_fleet_status": "6b74ba22e414c2fd046cb926bef94c61f3ed5e9b3f60657e48dbe8bbaa898361",
-        "repo_guard_enforcement": "012734f06dc6143c744aa936d76b598df4f0919a1da66aba96dcf28a3c387555"
+        "integration_fleet_status": "74425e67e8ab86d914f80aabb9c4d6d0c3d9e51a014ecd8f46db166900310d3f",
+        "repo_guard_enforcement": "0966ef1c74c8ca7145a4b3cae76d20651b9150a9ef57b5a55c115f8244d35ba0"
       }
     },
-    "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+    "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
     "schema_version": 1,
     "script": "/home/thomas_stening/runtime-guard/scripts/repo_guard_fleet_report.py",
     "signature": {
@@ -383,11 +383,12 @@
       "mode": "unsigned",
       "signature": "",
       "signed_field": "artifact_sha256",
-      "signed_value": "792bf7d2c3be15b5272242f139bb97e2adb5cb6fb9114aab691fe59b69e3bf55"
+      "signed_value": "d102d6e2be2b1119a757705d470da778be16505403a83f06f88f510ff6873190"
     },
     "tool": "repo_guard_fleet_report"
   },
   "recommendations": [
+    "WSL risk is elevated; reduce concurrent heavy processes and rerun runtime-guard --diagnose-wsl-crash --json.",
     "Stop docker-desktop when not needed during heavy WSL IDE/test/training sessions.",
     "Close idle VS Code windows/workspaces to reduce extension host memory pressure.",
     "review host events, but prioritize guest memory pressure signals first",
@@ -396,7 +397,7 @@
   ],
   "repos": [
     {
-      "active_pid_count": 116,
+      "active_pid_count": 108,
       "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": true,
       "is_enforced": true,
@@ -451,7 +452,7 @@
       "status": "enforced"
     },
     {
-      "active_pid_count": 19,
+      "active_pid_count": 22,
       "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": true,
       "is_enforced": true,
@@ -649,7 +650,7 @@
       "status": "enforced"
     },
     {
-      "active_pid_count": 19,
+      "active_pid_count": 5,
       "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": true,
       "is_enforced": true,
@@ -803,7 +804,7 @@
       "status": "enforced"
     },
     {
-      "active_pid_count": 13,
+      "active_pid_count": 19,
       "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": true,
       "is_enforced": true,
@@ -935,7 +936,7 @@
       "status": "enforced"
     },
     {
-      "active_pid_count": 18,
+      "active_pid_count": 16,
       "details": "Refreshed RuntimeGuard-managed sitecustomize.py",
       "is_active": true,
       "is_enforced": true,
@@ -990,21 +991,21 @@
       "status": "enforced"
     }
   ],
-  "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+  "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
   "run_id_consistent": true,
   "source_enforcement_report": {
     "dry_run": false,
     "env_prefix": "RUNTIME_GUARD",
     "posture": "wsl_dev",
     "provenance": {
-      "artifact_sha256": "c07f0f8f147da7d1a9f4c13cb5022c41b6536765cb7f85976e9d34d843e26639",
-      "generated_at_utc": "2026-05-21T10:53:40Z",
-      "git_commit": "53a0d73",
+      "artifact_sha256": "778ba946adb1d8cf36c3b829e8888928ce33d667b67c8ecae223b0101bde5f62",
+      "generated_at_utc": "2026-05-22T08:41:16Z",
+      "git_commit": "bdaeba1",
       "inputs": {
         "args_digest": "856493dd4dce5c2c3e8fd306de4b7209fd94f6a6813b591388a065abe7f67215",
         "root": "/home/thomas_stening"
       },
-      "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+      "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
       "schema_version": 1,
       "script": "/home/thomas_stening/runtime-guard/scripts/enforce_runtime_guard_all_repos.py",
       "signature": {
@@ -1013,7 +1014,7 @@
         "mode": "unsigned",
         "signature": "",
         "signed_field": "artifact_sha256",
-        "signed_value": "c07f0f8f147da7d1a9f4c13cb5022c41b6536765cb7f85976e9d34d843e26639"
+        "signed_value": "778ba946adb1d8cf36c3b829e8888928ce33d667b67c8ecae223b0101bde5f62"
       },
       "tool": "enforce_runtime_guard_all_repos"
     },
@@ -1452,7 +1453,7 @@
       }
     ],
     "root": "/home/thomas_stening",
-    "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+    "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
     "stage": "repo-autostart",
     "summary": {
       "already_enforced": 0,
@@ -1461,15 +1462,15 @@
       "enforced": 54,
       "non_python_repos": 0,
       "python_repos": 54,
-      "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+      "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
       "total_repos": 54,
       "watcher_only_candidates": 0
     }
   },
   "source_run_ids": {
-    "integration_fleet_status": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
-    "repo_guard_enforcement": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
-    "repo_guard_runtime_status": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4"
+    "integration_fleet_status": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
+    "repo_guard_enforcement": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
+    "repo_guard_runtime_status": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b"
   },
   "summary": {
     "active_repos": 8,
@@ -1485,88 +1486,114 @@
     "integration_risk_level": "low",
     "overall_runtime_healthy": true,
     "proc_scan_enabled": true,
-    "recommendation_count": 5,
-    "run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+    "recommendation_count": 6,
+    "run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
     "run_id_consistent": true,
-    "source_enforcement_run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
-    "source_integration_run_id": "14f3484b-f70a-4b50-8dc1-9f56601ea2c4",
+    "source_enforcement_run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
+    "source_integration_run_id": "ae8226df-dce8-45d3-bdf3-a90cfe26e89b",
     "total_repos": 54,
     "unenforced_repos": 0,
     "wsl_docker_desktop_running": true,
-    "wsl_risk_level": "low",
-    "wsl_risk_score": 0,
+    "wsl_risk_level": "moderate",
+    "wsl_risk_score": 2,
     "wsl_running_distro_count": 2,
     "wsl_top_process_command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node --dns-result-order=ipv4first /home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/out/bootstrap-fork --typ...",
-    "wsl_top_process_pid": 1419,
-    "wsl_top_process_rss_mb": 1822,
-    "wsl_vscode_extension_total_rss_mb": 1002
+    "wsl_top_process_pid": 3175,
+    "wsl_top_process_rss_mb": 1700,
+    "wsl_vscode_extension_total_rss_mb": 2992
   },
   "wsl_diagnosis": {
     "docker_desktop_running": true,
-    "drift_mem_available_mb": -21627,
+    "drift_mem_available_mb": -23556,
     "drift_mem_total_mb": -49453,
-    "drift_swap_used_pct": -16,
-    "guest_mem_available_mb": 2793,
+    "drift_swap_used_pct": -29,
+    "guest_mem_available_mb": 2175,
     "guest_mem_total_mb": 15995,
-    "guest_swap_free_mb": 15163,
+    "guest_swap_free_mb": 19581,
     "guest_swap_total_mb": 24576,
-    "guest_swap_used_pct": 38,
+    "guest_swap_used_pct": 20,
     "guest_top_memory_processes": [
       {
         "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node --dns-result-order=ipv4first /home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/out/bootstrap-fork --typ...",
-        "pid": 1419,
-        "rss_mb": 1822
-      },
-      {
-        "command": "/home/thomas_stening/ML-Trading/venv/bin/python main.py",
-        "pid": 34873,
-        "rss_mb": 1748
+        "pid": 3175,
+        "rss_mb": 1700
       },
       {
         "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node --dns-result-order=ipv4first /home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/out/bootstrap-fork --typ...",
-        "pid": 1507,
-        "rss_mb": 1521
+        "pid": 6616,
+        "rss_mb": 1444
+      },
+      {
+        "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node /home/thomas_stening/.vscode-server/extensions/tamasfe.even-better-toml-0.21.2/dist/server.js --node-ipc --clientProcessId=6616",
+        "pid": 94955,
+        "rss_mb": 1290
+      },
+      {
+        "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node /home/thomas_stening/.vscode-server/extensions/ms-python.vscode-pylance-2026.2.1/dist/server.bundle.js --cancellationReceive=file:dae0...",
+        "pid": 23141,
+        "rss_mb": 876
+      },
+      {
+        "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node /home/thomas_stening/.vscode-server/extensions/ms-python.vscode-pylance-2026.2.1/dist/server.bundle.js --cancellationReceive=file:7bfb...",
+        "pid": 22596,
+        "rss_mb": 826
       },
       {
         "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node --dns-result-order=ipv4first /home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/out/bootstrap-fork --typ...",
-        "pid": 8579,
-        "rss_mb": 1368
+        "pid": 3176,
+        "rss_mb": 529
       },
       {
         "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node --dns-result-order=ipv4first /home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/out/bootstrap-fork --typ...",
-        "pid": 1426,
-        "rss_mb": 1114
-      },
-      {
-        "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node /home/thomas_stening/.vscode-server/extensions/ms-python.vscode-pylance-2026.2.1/dist/server.bundle.js --cancellationReceive=file:02e2...",
-        "pid": 23147,
-        "rss_mb": 590
+        "pid": 3174,
+        "rss_mb": 510
       },
       {
         "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node --dns-result-order=ipv4first /home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/out/bootstrap-fork --typ...",
-        "pid": 8926,
-        "rss_mb": 573
-      },
-      {
-        "command": "/home/thomas_stening/.vscode-server/bin/034f571df509819cc10b0c8129f66ef77a542f0e/node /home/thomas_stening/.vscode-server/extensions/ms-python.vscode-pylance-2026.2.1/dist/server.bundle.js --cancellationReceive=file:ec6b...",
-        "pid": 21689,
-        "rss_mb": 412
+        "pid": 6899,
+        "rss_mb": 476
       }
     ],
     "guest_vscode_extension_rss": [
       {
         "extension": "ms-python.vscode-pylance",
         "pids": [
-          23147,
-          21689
+          23141,
+          22596
         ],
         "process_count": 2,
-        "rss_mb": 1002
+        "rss_mb": 1702
+      },
+      {
+        "extension": "tamasfe.even-better-toml",
+        "pids": [
+          94955
+        ],
+        "process_count": 1,
+        "rss_mb": 1290
       }
     ],
-    "guest_vscode_extension_total_rss_mb": 1002,
+    "guest_vscode_extension_total_rss_mb": 2992,
     "host_error_event_count": 4,
     "host_error_events": [
+      {
+        "id": 16,
+        "level": "Error",
+        "log": "System",
+        "message": "The mutual authentication between the local Bluetooth adapter and a device with Bluetooth adapter address (80:07:94:20:48:f0) failed.",
+        "provider": "BTHUSB",
+        "relevance": "low",
+        "time": "/Date(1779438175016)/"
+      },
+      {
+        "id": 5,
+        "level": "Error",
+        "log": "System",
+        "message": "The Bluetooth driver expected an HCI event with a certain size but did not receive it.",
+        "provider": "BTHUSB",
+        "relevance": "low",
+        "time": "/Date(1779437138329)/"
+      },
       {
         "id": 10016,
         "level": "Warning",
@@ -1574,7 +1601,7 @@
         "message": "The application-specific permission settings do not grant Local Activation permission for the COM Server application with CLSID   {2593F8B9-4EAF-457C-B68A-50F6B8EA6B54}   and APPID   {15C20B67-12E7-4BB6-92BB-7AFF07997402...",
         "provider": "Microsoft-Windows-DistributedCOM",
         "relevance": "low",
-        "time": "/Date(1779359941261)/"
+        "time": "/Date(1779436189803)/"
       },
       {
         "id": 7000,
@@ -1583,25 +1610,7 @@
         "message": "The cpuz146 service failed to start due to the following error:   A certificate was explicitly revoked by its issuer.",
         "provider": "Service Control Manager",
         "relevance": "low",
-        "time": "/Date(1779359889655)/"
-      },
-      {
-        "id": 10016,
-        "level": "Warning",
-        "log": "System",
-        "message": "The application-specific permission settings do not grant Local Activation permission for the COM Server application with CLSID   {2593F8B9-4EAF-457C-B68A-50F6B8EA6B54}   and APPID   {15C20B67-12E7-4BB6-92BB-7AFF07997402...",
-        "provider": "Microsoft-Windows-DistributedCOM",
-        "relevance": "low",
-        "time": "/Date(1779359852119)/"
-      },
-      {
-        "id": 3,
-        "level": "Warning",
-        "log": "System",
-        "message": "A command sent to the adapter has timed out. The adapter did not respond.",
-        "provider": "BTHUSB",
-        "relevance": "low",
-        "time": "/Date(1779359761645)/"
+        "time": "/Date(1779436136460)/"
       }
     ],
     "host_event_logs_checked": [
@@ -1611,29 +1620,33 @@
     ],
     "host_event_parse_warning_count": 0,
     "host_high_relevance_event_count": 0,
-    "host_mem_free_mb": 24420,
+    "host_mem_free_mb": 25731,
     "host_mem_total_mb": 65448,
-    "host_vm_free_mb": 46007,
+    "host_vm_free_mb": 50476,
     "host_vm_total_mb": 100448,
-    "host_vm_used_pct": 54,
+    "host_vm_used_pct": 49,
     "likely_causes": [
       "host warning/error events were detected (low relevance to WSL)",
-      "VS Code extension hosts account for elevated guest RSS (~1002 MB across top processes)",
-      "top extension memory consumers: ms-python.vscode-pylance (1002 MB)"
+      "VS Code extension hosts account for elevated guest RSS (~2992 MB across top processes)",
+      "VS Code extension RSS is at or above current guest available memory headroom",
+      "a single VS Code extension or extension-host process exceeds ~1.2 GiB RSS",
+      "top extension memory consumers: ms-python.vscode-pylance (1702 MB), tamasfe.even-better-toml (1290 MB)"
     ],
     "prevention_actions": [
       "review host events, but prioritize guest memory pressure signals first",
       "reload VS Code window and disable high-RSS extensions not needed for the current task",
       "split large multi-root workspaces to reduce concurrent language-server indexing load",
-      "review settings and indexing scope for top extensions: ms-python.vscode-pylance"
+      "reduce extension RSS before workspace reloads, indexing bursts, or heavy test/typecheck runs",
+      "restart the heaviest extension host or narrow its indexing scope before continuing heavy work",
+      "review settings and indexing scope for top extensions: ms-python.vscode-pylance, tamasfe.even-better-toml"
     ],
-    "psi_full_avg10": 0.07,
-    "psi_full_avg60": 0.34,
+    "psi_full_avg10": 0.16,
+    "psi_full_avg60": 0.11,
     "psi_parse_error": false,
-    "psi_some_avg10": 0.34,
-    "psi_some_avg60": 1.19,
-    "risk_level": "low",
-    "risk_score": 0,
+    "psi_some_avg10": 0.24,
+    "psi_some_avg60": 0.18,
+    "risk_level": "moderate",
+    "risk_score": 2,
     "wsl_parse_warning_count": 0,
     "wsl_running_distro_count": 2,
     "wsl_running_distros": [

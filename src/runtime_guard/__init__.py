@@ -8064,14 +8064,20 @@ def install_dask_task_graph_guard(
         except Exception:
             return False
 
-    compute_fn = getattr(module, "compute", None)
+    def _safe_tgraph_attr(obj: Any, name: str) -> Any:
+        try:
+            return getattr(obj, name, None)
+        except Exception:
+            return None
+
+    compute_fn = _safe_tgraph_attr(module, "compute")
     if compute_fn is None or not _is_callable_tgraph_attr(compute_fn):
         raise RuntimeError("The provided module does not expose callable dask.compute.")
 
-    base_mod = getattr(module, "base", None)
+    base_mod = _safe_tgraph_attr(module, "base")
     original_compute = compute_fn
-    original_base_compute = getattr(base_mod, "compute", None) if base_mod is not None else None
-    original_base_persist = getattr(base_mod, "persist", None) if base_mod is not None else None
+    original_base_compute = _safe_tgraph_attr(base_mod, "compute") if base_mod is not None else None
+    original_base_persist = _safe_tgraph_attr(base_mod, "persist") if base_mod is not None else None
 
     _TGRAPH_ATTR = "_runtime_guard_tgraph_wrapped"
 
@@ -8080,7 +8086,7 @@ def install_dask_task_graph_guard(
             return task_count_fn(*args)
         total = 0
         for obj in args:
-            graph_fn = getattr(obj, "__dask_graph__", None)
+            graph_fn = _safe_tgraph_attr(obj, "__dask_graph__")
             if _is_callable_tgraph_attr(graph_fn):
                 try:
                     g = graph_fn()
@@ -8758,6 +8764,23 @@ def _derive_vscode_extension_pressure_hints(
             continue
         total_vscode_rss_mb += rss_mb
 
+    guest_mem_available_mb = 0
+    guest_mem_available_raw = metrics.get("guest_mem_available_mb", 0)
+    if (
+        isinstance(guest_mem_available_raw, int)
+        and not isinstance(guest_mem_available_raw, bool)
+        and guest_mem_available_raw >= 0
+    ):
+        guest_mem_available_mb = guest_mem_available_raw
+
+    top_extension_rss_mb = 0
+    for row in ext_rows:
+        rss_mb = _row_rss_mb(row)
+        if rss_mb is None:
+            continue
+        if rss_mb > top_extension_rss_mb:
+            top_extension_rss_mb = rss_mb
+
     score_delta = 0
     if total_vscode_rss_mb >= 5000:
         score_delta = 2
@@ -8779,6 +8802,14 @@ def _derive_vscode_extension_pressure_hints(
         "VS Code extension hosts account for elevated guest RSS "
         f"(~{total_vscode_rss_mb} MB across top processes)"
     ]
+    if guest_mem_available_mb > 0 and total_vscode_rss_mb >= guest_mem_available_mb:
+        score_delta += 1
+        causes.append(
+            "VS Code extension RSS is at or above current guest available memory headroom"
+        )
+    if top_extension_rss_mb >= 1200:
+        score_delta += 1
+        causes.append("a single VS Code extension or extension-host process exceeds ~1.2 GiB RSS")
     if top_extension_labels:
         causes.append("top extension memory consumers: " + ", ".join(top_extension_labels))
 
@@ -8786,6 +8817,14 @@ def _derive_vscode_extension_pressure_hints(
         "reload VS Code window and disable high-RSS extensions not needed for the current task",
         "split large multi-root workspaces to reduce concurrent language-server indexing load",
     ]
+    if guest_mem_available_mb > 0 and total_vscode_rss_mb >= guest_mem_available_mb:
+        prevention.append(
+            "reduce extension RSS before workspace reloads, indexing bursts, or heavy test/typecheck runs"
+        )
+    if top_extension_rss_mb >= 1200:
+        prevention.append(
+            "restart the heaviest extension host or narrow its indexing scope before continuing heavy work"
+        )
     if top_extension_labels:
         top_extension_names: list[str] = []
         for row in ext_rows[:3]:
