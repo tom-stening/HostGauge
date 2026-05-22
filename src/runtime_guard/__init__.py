@@ -3830,8 +3830,14 @@ def attach_ray_guard(
     original_wait = _safe_ray_attr(module, "wait")
     original_put = _safe_ray_attr(module, "put")
 
+    def _safe_check_and_log(current_stage: str) -> None:
+        try:
+            guard.check_and_log(stage=current_stage)
+        except Exception:
+            pass
+
     def _guarded_get(*args: Any, **kwargs: Any) -> Any:
-        guard.check_and_log(stage=stage)
+        _safe_check_and_log(stage)
         return original_get(*args, **kwargs)
 
     setattr(_guarded_get, "_runtime_guard_wrapped", True)
@@ -3841,7 +3847,7 @@ def attach_ray_guard(
     if _is_callable_ray_attr(original_wait):
 
         def _guarded_wait(*args: Any, **kwargs: Any) -> Any:
-            guard.check_and_log(stage=stage)
+            _safe_check_and_log(stage)
             return original_wait(*args, **kwargs)
 
         setattr(_guarded_wait, "_runtime_guard_wrapped", True)
@@ -3851,7 +3857,7 @@ def attach_ray_guard(
     if _is_callable_ray_attr(original_put):
 
         def _guarded_put(*args: Any, **kwargs: Any) -> Any:
-            guard.check_and_log(stage=stage)
+            _safe_check_and_log(stage)
             return original_put(*args, **kwargs)
 
         setattr(_guarded_put, "_runtime_guard_wrapped", True)
@@ -3947,6 +3953,12 @@ def enable_ray_actor_memory_monitoring(
 
     actor_event_state: dict[str, dict[str, Any]] = {}
     parse_warning_count = 0
+
+    def _safe_check_and_log(current_stage: str) -> None:
+        try:
+            guard.check_and_log(stage=current_stage)
+        except Exception:
+            pass
 
     def _strict_non_negative_counter(value: Any) -> tuple[int, bool]:
         if isinstance(value, int) and not isinstance(value, bool):
@@ -4721,7 +4733,11 @@ def enable_ray_actor_memory_monitoring(
                 fallback="unknown-actor",
             )
             if check_on_entry:
-                report = guard.check_and_log(stage=f"{stage}:entry")
+                report = None
+                try:
+                    report = guard.check_and_log(stage=f"{stage}:entry")
+                except Exception:
+                    report = None
                 _record_actor_event(
                     node_id=node_id,
                     actor_id=actor_id,
@@ -4733,7 +4749,11 @@ def enable_ray_actor_memory_monitoring(
                 result = method(self, *args, **kwargs)
             finally:
                 if check_on_exit:
-                    report = guard.check_and_log(stage=f"{stage}:exit")
+                    report = None
+                    try:
+                        report = guard.check_and_log(stage=f"{stage}:exit")
+                    except Exception:
+                        report = None
                     _record_actor_event(
                         node_id=node_id,
                         actor_id=actor_id,
@@ -4867,7 +4887,11 @@ def enable_ray_actor_memory_monitoring(
                     call_kwargs = dict(kwargs)
                 call_kwargs.pop("actor_id", None)
             if check_on_entry:
-                report = guard.check_and_log(stage=f"{stage}:entry")
+                report = None
+                try:
+                    report = guard.check_and_log(stage=f"{stage}:entry")
+                except Exception:
+                    report = None
                 _record_actor_event(
                     node_id=node_id,
                     actor_id=actor_id,
@@ -4879,7 +4903,11 @@ def enable_ray_actor_memory_monitoring(
                 result = fn(*args, **call_kwargs)
             finally:
                 if check_on_exit:
-                    report = guard.check_and_log(stage=f"{stage}:exit")
+                    report = None
+                    try:
+                        report = guard.check_and_log(stage=f"{stage}:exit")
+                    except Exception:
+                        report = None
                     _record_actor_event(
                         node_id=node_id,
                         actor_id=actor_id,

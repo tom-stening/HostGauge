@@ -6772,6 +6772,26 @@ class TestRayIntegration:
         finally:
             restore()
 
+    def test_attach_ignores_raising_check_and_log_on_get(self):
+        guard = RuntimeGuard()
+
+        class _Ray:
+            @staticmethod
+            def get(value: int, add: int = 0) -> int:
+                return value + add
+
+        def _raise_check_and_log(stage: str = "") -> None:
+            raise RuntimeError("broken check_and_log")
+
+        monkeypatch = pytest.MonkeyPatch()
+        monkeypatch.setattr(guard, "check_and_log", _raise_check_and_log)
+        restore = attach_ray_guard(guard, stage="ray-get", module=_Ray)
+        try:
+            assert _Ray.get(40, add=2) == 42
+        finally:
+            restore()
+            monkeypatch.undo()
+
     def test_validate_ray_integration_ok_when_wrapped(self, monkeypatch):
         guard = RuntimeGuard()
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": None)
@@ -7053,6 +7073,33 @@ class TestRayActorMemoryMonitoring:
 
         assert isinstance(config, dict)
         assert config["ok"] is True
+
+    def test_method_decorator_ignores_raising_check_and_log(self):
+        from runtime_guard import enable_ray_actor_memory_monitoring
+
+        guard = RuntimeGuard()
+
+        def _raise_check_and_log(stage: str = "") -> None:
+            raise RuntimeError("broken check_and_log")
+
+        monkeypatch = pytest.MonkeyPatch()
+        monkeypatch.setattr(guard, "check_and_log", _raise_check_and_log)
+        config = enable_ray_actor_memory_monitoring(guard)
+        method_decorator = config["method_decorator"]
+
+        class Actor:
+            def __init__(self) -> None:
+                self._runtime_guard_node_id = "node-a"
+                self._runtime_guard_actor_id = "actor-a"
+
+            @method_decorator
+            def work(self) -> int:
+                return 42
+
+        try:
+            assert Actor().work() == 42
+        finally:
+            monkeypatch.undo()
         assert "method_decorator" in config
         assert "remote_wrapper" in config
         assert "get_actor_report" in config
