@@ -33,7 +33,8 @@ For a quick status read, jump straight to the milestone table that matches the a
 - Integration validator CLIs now also assert deterministic `runtime_guard` import-unavailable behavior with structured failure payloads (Ray/Dask/Polars/OTEL + benchmark runtime import path).
 - JSON and stderr failure-path parity for import-unavailable handling is now covered across integration validators and benchmark/stress benchmark-style CLIs.
 - A dedicated guardrail suite now enforces that guarded CLIs retain deterministic import-failure messaging and regression coverage, reducing drift risk for future refactors.
-- Regression tests were added for each hardening slice and full-suite stability remains green in the `1137+` passing range after each wave.
+- The guardrail suite now also enforces parser/setup OSError regression presence for critical CLI entrypoints to protect deterministic parser-failure handling.
+- Regression tests were added for each hardening slice and full-suite stability remains green in the `1138+` passing range after each wave.
 
 ## Core Principle
 
