@@ -948,6 +948,27 @@ class TestJsonEvents:
         parsed = json.loads(raw)
         assert isinstance(parsed, dict)
 
+    def test_json_event_handles_host_metric_lookup_raising(self):
+        g = RuntimeGuard()
+        report = _make_report()
+
+        class _HostileHostMetricSnapshot:
+            def __init__(self, base: Any):
+                self._base = base
+
+            def __getattribute__(self, name: str) -> Any:
+                if name == "host_mem_total_mb":
+                    raise RuntimeError("broken host metric lookup")
+                if name == "_base":
+                    return super().__getattribute__(name)
+                return getattr(super().__getattribute__("_base"), name)
+
+        report.snapshot = _HostileHostMetricSnapshot(report.snapshot)  # type: ignore[assignment]
+
+        payload = _capture_json_events(g, report)
+        assert payload["event"] == "runtime_guard.pressure"
+        assert "host_mem_total_mb" not in payload
+
 
 # ---------------------------------------------------------------------------
 # Cooldown / deduplication

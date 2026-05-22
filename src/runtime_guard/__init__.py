@@ -879,16 +879,30 @@ class RuntimeGuard:
             "missing_mem_mb": report.missing_mem_mb,
             "swap_excess_pct": report.swap_excess_pct,
         }
+
+        def _safe_snap_metric(name: str, default: Any = 0) -> Any:
+            try:
+                return getattr(snap, name)
+            except Exception:
+                return default
+
         # If host metrics are present, include them and drift
-        if getattr(snap, "host_mem_total_mb", 0):
-            json_log["host_mem_total_mb"] = snap.host_mem_total_mb
-            json_log["host_mem_available_mb"] = snap.host_mem_available_mb
-            json_log["host_swap_total_mb"] = snap.host_swap_total_mb
-            json_log["host_swap_free_mb"] = snap.host_swap_free_mb
-            json_log["host_swap_used_pct"] = snap.host_swap_used_pct
-            json_log["drift_mem_total_mb"] = snap.drift_mem_total_mb
-            json_log["drift_mem_available_mb"] = snap.drift_mem_available_mb
-            json_log["drift_swap_used_pct"] = snap.drift_swap_used_pct
+        host_mem_total_mb = _safe_snap_metric("host_mem_total_mb", 0)
+        include_host_metrics = False
+        try:
+            include_host_metrics = bool(host_mem_total_mb)
+        except Exception:
+            include_host_metrics = False
+
+        if include_host_metrics:
+            json_log["host_mem_total_mb"] = host_mem_total_mb
+            json_log["host_mem_available_mb"] = _safe_snap_metric("host_mem_available_mb", 0)
+            json_log["host_swap_total_mb"] = _safe_snap_metric("host_swap_total_mb", 0)
+            json_log["host_swap_free_mb"] = _safe_snap_metric("host_swap_free_mb", 0)
+            json_log["host_swap_used_pct"] = _safe_snap_metric("host_swap_used_pct", 0)
+            json_log["drift_mem_total_mb"] = _safe_snap_metric("drift_mem_total_mb", 0)
+            json_log["drift_mem_available_mb"] = _safe_snap_metric("drift_mem_available_mb", 0)
+            json_log["drift_swap_used_pct"] = _safe_snap_metric("drift_swap_used_pct", 0)
         redacted_log: dict[str, Any] = json_log
         if self._event_redactor is not None:
             try:
