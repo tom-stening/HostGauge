@@ -1693,3 +1693,16 @@ def test_main_returns_2_when_repo_root_resolution_fails(monkeypatch, capsys) -> 
     assert module.main() == 2
     captured = capsys.readouterr()
     assert "error: integration fleet report I/O failed: bad path" in captured.err
+
+
+def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) -> None:
+    module = _load_module()
+    monkeypatch.setattr(
+        module,
+        "_build_parser",
+        lambda: (_ for _ in ()).throw(OSError("bad parser")),
+    )
+
+    assert module.main() == 2
+    captured = capsys.readouterr()
+    assert "error: integration fleet report I/O failed: bad parser" in captured.err
