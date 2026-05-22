@@ -1087,6 +1087,22 @@ class TestBackgroundCheck:
         assert len(calls) >= 2
         assert all(c == "bg-test" for c in calls)
 
+    def test_background_continues_when_check_and_log_raises(self, monkeypatch):
+        """Background thread should stay alive when check_and_log intermittently fails."""
+        calls: list[str] = []
+
+        def fake_check_and_log(stage="", **kwargs):
+            calls.append(stage)
+            raise RuntimeError("broken check_and_log")
+
+        g = RuntimeGuard()
+        monkeypatch.setattr(g, "check_and_log", fake_check_and_log)
+        g.start_background_check(interval_s=0.05, stage="bg-fail-open")
+        time.sleep(0.18)
+        g.stop_background_check()
+        assert len(calls) >= 2
+        assert all(c == "bg-fail-open" for c in calls)
+
 
 # ---------------------------------------------------------------------------
 # _read_snapshot — platform coverage

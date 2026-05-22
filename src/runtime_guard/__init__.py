@@ -1156,7 +1156,14 @@ class RuntimeGuard:
             while not stop_event.wait(interval):
                 auto_int = auto_intervene
                 kill_hogs_mb = kill_hogs_above_mb
-                guard.check_and_log(stage=check_stage, auto_intervene=auto_int, kill_hogs_above_mb=kill_hogs_mb)
+                try:
+                    guard.check_and_log(
+                        stage=check_stage,
+                        auto_intervene=auto_int,
+                        kill_hogs_above_mb=kill_hogs_mb,
+                    )
+                except Exception:
+                    continue
 
         self._bg_thread = threading.Thread(target=_loop, daemon=True, name="runtime-guard-bg")
         self._bg_thread.start()
