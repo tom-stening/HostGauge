@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import importlib.util
 import sys
 from pathlib import Path
@@ -145,3 +146,72 @@ def test_main_rejects_non_boolean_flags_even_if_prevalidation_is_bypassed(
     captured = capsys.readouterr()
     assert result_code == 2
     assert "--json flag must be boolean" in captured.err
+
+
+def test_main_returns_1_with_structured_json_when_benchmark_runtime_fails(
+    monkeypatch, capsys
+) -> None:
+    module = _load_module()
+
+    class _Args:
+        json = True
+        disable_top_procs = False
+        out = ""
+        iterations = 100
+        warmup = 10
+        stage = "benchmark"
+        fail_on_check_p99_ms = -1.0
+        fail_on_snapshot_p99_ms = -1.0
+        fail_on_peak_kib = -1
+
+    monkeypatch.setattr(
+        module,
+        "_build_parser",
+        lambda: type("_P", (), {"parse_args": lambda self: _Args()})(),
+    )
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(
+        module,
+        "run_benchmark",
+        lambda _args: (_ for _ in ()).throw(RuntimeError("boom")),
+    )
+
+    result_code = module.main()
+    payload = json.loads(capsys.readouterr().out)
+    assert result_code == 1
+    assert payload.get("ok") is False
+    assert any("benchmark failed" in row for row in payload.get("errors", []))
+
+
+def test_main_returns_1_with_stderr_when_benchmark_runtime_fails(
+    monkeypatch, capsys
+) -> None:
+    module = _load_module()
+
+    class _Args:
+        json = False
+        disable_top_procs = False
+        out = ""
+        iterations = 100
+        warmup = 10
+        stage = "benchmark"
+        fail_on_check_p99_ms = -1.0
+        fail_on_snapshot_p99_ms = -1.0
+        fail_on_peak_kib = -1
+
+    monkeypatch.setattr(
+        module,
+        "_build_parser",
+        lambda: type("_P", (), {"parse_args": lambda self: _Args()})(),
+    )
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(
+        module,
+        "run_benchmark",
+        lambda _args: (_ for _ in ()).throw(RuntimeError("boom")),
+    )
+
+    result_code = module.main()
+    captured = capsys.readouterr()
+    assert result_code == 1
+    assert "benchmark failed" in captured.err

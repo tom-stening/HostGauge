@@ -3,12 +3,25 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+
+
+def _load_module():
+    repo_root = Path(__file__).resolve().parent.parent
+    script_path = repo_root / "scripts" / "stress_test_runtime_guard.py"
+    spec = importlib.util.spec_from_file_location("stress_test_runtime_guard", script_path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 class TestStressRuntimeGuardCli:
@@ -137,6 +150,69 @@ class TestStressRuntimeGuardCli:
         )
         assert result.returncode == 2
         assert "stage must be a non-empty string" in result.stderr
+
+    def test_main_returns_1_with_structured_json_when_runtime_fails(
+        self, monkeypatch, capsys
+    ) -> None:
+        module = _load_module()
+
+        class _Args:
+            workers = 1
+            duration_s = 1.0
+            json = True
+            out = ""
+            stage = "stress"
+            fail_on_p99_ms = -1.0
+            fail_on_peak_kib = -1
+
+        monkeypatch.setattr(
+            module,
+            "_build_parser",
+            lambda: type("_P", (), {"parse_args": lambda self: _Args()})(),
+        )
+        monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+        monkeypatch.setattr(
+            module,
+            "run_stress_test",
+            lambda _args: (_ for _ in ()).throw(RuntimeError("boom")),
+        )
+
+        result_code = module.main()
+        payload = json.loads(capsys.readouterr().out)
+        assert result_code == 1
+        assert payload.get("ok") is False
+        assert any("stress test failed" in row for row in payload.get("errors", []))
+
+    def test_main_returns_1_with_stderr_when_runtime_fails(
+        self, monkeypatch, capsys
+    ) -> None:
+        module = _load_module()
+
+        class _Args:
+            workers = 1
+            duration_s = 1.0
+            json = False
+            out = ""
+            stage = "stress"
+            fail_on_p99_ms = -1.0
+            fail_on_peak_kib = -1
+
+        monkeypatch.setattr(
+            module,
+            "_build_parser",
+            lambda: type("_P", (), {"parse_args": lambda self: _Args()})(),
+        )
+        monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+        monkeypatch.setattr(
+            module,
+            "run_stress_test",
+            lambda _args: (_ for _ in ()).throw(RuntimeError("boom")),
+        )
+
+        result_code = module.main()
+        captured = capsys.readouterr()
+        assert result_code == 1
+        assert "stress test failed" in captured.err
 
 
 class TestStressReportStructure:

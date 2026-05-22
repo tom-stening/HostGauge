@@ -288,8 +288,12 @@ def main() -> int:
     try:
         payload = run_stress_test(args)
     except Exception as exc:
-        print(f"stress test failed: {exc}", file=sys.stderr)
-        return 2
+        msg = f"stress test failed: {exc}"
+        if args.json:
+            print(json.dumps({"ok": False, "errors": [msg]}, indent=2, sort_keys=True))
+        else:
+            print(msg, file=sys.stderr)
+        return 1
 
     failure_reasons = _build_failure_reasons(payload, args)
     payload["gates"] = {
