@@ -274,6 +274,9 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
 
         return 0
+    except OSError as exc:
+        print(f"error: aggregate workers I/O failed: {exc}", file=sys.stderr)
+        return 2
     except Exception as exc:
         print(f"error: aggregate workers failed: {exc}", file=sys.stderr)
         return 1

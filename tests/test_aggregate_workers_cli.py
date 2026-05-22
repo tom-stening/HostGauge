@@ -436,3 +436,18 @@ def test_main_returns_1_when_runtime_guard_import_unavailable(monkeypatch, tmp_p
 
     assert code == 1
     assert "error: aggregate workers failed: runtime_guard import failed: missing runtime_guard" in captured.err
+
+
+def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) -> None:
+    module = _load_module()
+    monkeypatch.setattr(
+        module,
+        "build_parser",
+        lambda: (_ for _ in ()).throw(OSError("bad parser")),
+    )
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 2
+    assert "error: aggregate workers I/O failed: bad parser" in captured.err
