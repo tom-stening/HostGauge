@@ -421,3 +421,18 @@ def test_main_returns_1_when_aggregation_raises_unexpected_exception(
 
     assert code == 1
     assert "error: aggregate workers failed: aggregate boom" in captured.err
+
+
+def test_main_returns_1_when_runtime_guard_import_unavailable(monkeypatch, tmp_path, capsys) -> None:
+    module = _load_module()
+    input_path = tmp_path / "workers.jsonl"
+    input_path.write_text("{}\n", encoding="utf-8")
+
+    monkeypatch.setattr(module, "aggregate_worker_reports_jsonl", None)
+    monkeypatch.setattr(module, "_RUNTIME_GUARD_IMPORT_ERROR", "missing runtime_guard")
+
+    code = module.main(["--input", str(input_path)])
+    captured = capsys.readouterr()
+
+    assert code == 1
+    assert "error: aggregate workers failed: runtime_guard import failed: missing runtime_guard" in captured.err

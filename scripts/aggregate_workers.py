@@ -36,8 +36,12 @@ def _find_package() -> None:
 
 
 _find_package()
-
-from runtime_guard import aggregate_worker_reports_jsonl  # noqa: E402
+try:
+    from runtime_guard import aggregate_worker_reports_jsonl  # noqa: E402
+    _RUNTIME_GUARD_IMPORT_ERROR = ""
+except Exception as _exc:
+    aggregate_worker_reports_jsonl = None  # type: ignore[assignment]
+    _RUNTIME_GUARD_IMPORT_ERROR = str(_exc)
 
 
 def _strict_bool(value: object) -> tuple[bool, bool]:
@@ -187,6 +191,14 @@ def main(argv: list[str] | None = None) -> int:
         if not os.path.exists(path):
             print(f"error: input file not found: {path}", file=sys.stderr)
             return 2
+
+        if aggregate_worker_reports_jsonl is None:
+            reason = _RUNTIME_GUARD_IMPORT_ERROR or "runtime_guard import failed"
+            print(
+                f"error: aggregate workers failed: runtime_guard import failed: {reason}",
+                file=sys.stderr,
+            )
+            return 1
 
         try:
             summary = aggregate_worker_reports_jsonl(path)
