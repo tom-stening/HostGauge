@@ -227,3 +227,15 @@ def test_main_returns_1_when_runtime_guard_import_unavailable(monkeypatch, capsy
         "error: watcher failed: runtime_guard import failed: missing dependency"
         in capsys.readouterr().err
     )
+
+
+def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) -> None:
+    module = _load_module()
+    monkeypatch.setattr(
+        module.argparse.ArgumentParser,
+        "parse_args",
+        lambda self: (_ for _ in ()).throw(OSError("bad parser")),
+    )
+
+    assert module.main() == 2
+    assert "error: watcher I/O failed: bad parser" in capsys.readouterr().err
