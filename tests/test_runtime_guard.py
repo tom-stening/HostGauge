@@ -9387,6 +9387,31 @@ class TestSignalRecovery:
         finally:
             restore()
 
+    def test_chain_previous_handler_ignores_raising_handler(self):
+        guard = RuntimeGuard()
+        sigmod = self._DummySignalModule()
+        calls: list[str] = []
+
+        def _previous(signum: int, frame: object) -> None:
+            calls.append(f"prev:{signum}")
+            raise RuntimeError("broken chained handler")
+
+        sigmod.handlers[sigmod.SIGINT] = _previous
+        restore = attach_signal_recovery(
+            guard,
+            module=sigmod,
+            signals_to_handle=[sigmod.SIGINT],
+            chain_previous=True,
+        )
+        try:
+            handler = sigmod.handlers[sigmod.SIGINT]
+            assert callable(handler)
+            handler(sigmod.SIGINT, None)
+        finally:
+            restore()
+
+        assert calls == [f"prev:{sigmod.SIGINT}"]
+
     def test_attach_signal_recovery_rejects_hostile_signal_callable_probe(self):
         guard = RuntimeGuard()
 

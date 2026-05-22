@@ -6221,7 +6221,10 @@ def attach_signal_recovery(
         if chain_previous:
             prev = previous_handlers.get(signum)
             if _is_callable_otel_attr(prev):
-                prev(signum, frame)
+                try:
+                    prev(signum, frame)
+                except Exception:
+                    pass
 
     for sig in signals_to_handle:
         previous_handlers[sig] = signal_func(sig, _handler)
