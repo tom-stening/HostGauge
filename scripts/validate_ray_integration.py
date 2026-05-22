@@ -230,178 +230,185 @@ def _check_actor_api() -> dict[str, Any]:
 
 
 def main() -> int:
-    args = _build_parser().parse_args()
-
-    config_errors = _validate_cli_configuration(args)
-    if config_errors:
-        for row in config_errors:
-            print(f"error: {row}", file=sys.stderr)
-        return 2
-
-    if not isinstance(args.json, bool):
-        print("error: --json flag must be boolean", file=sys.stderr)
-        return 2
-    if not isinstance(args.require_hooks, bool):
-        print("error: --require-hooks flag must be boolean", file=sys.stderr)
-        return 2
-    if not isinstance(args.check_actor_api, bool):
-        print("error: --check-actor-api flag must be boolean", file=sys.stderr)
-        return 2
-    if not isinstance(args.stage, str):
-        print("error: --stage must be a non-empty string", file=sys.stderr)
-        return 2
-
-    repo_root = Path(__file__).resolve().parent.parent
-
-    report: dict[str, Any] = {
-        "tool": "validate_ray_integration",
-        "milestone": "M1-I03",
-        "errors": [],
-    }
-
-    # ---- 1. Import runtime_guard ----------------------------------------
     try:
-        import runtime_guard as rg
-        from runtime_guard import (
-            attach_ray_guard,
-            collect_ray_integration_evidence,
-            validate_ray_integration,
-        )
+        args = _build_parser().parse_args()
 
-        report["runtime_guard_version"] = getattr(rg, "__version__", "unknown")
-        report["api_importable"] = True
-    except ImportError as exc:
-        report["api_importable"] = False
-        report["errors"].append(f"runtime_guard import failed: {exc}")
-        if args.json:
-            print(json.dumps(report, sort_keys=True))
-        else:
-            print(f"[FAIL] runtime_guard not importable: {exc}", file=sys.stderr)
-        return 1
+        config_errors = _validate_cli_configuration(args)
+        if config_errors:
+            for row in config_errors:
+                print(f"error: {row}", file=sys.stderr)
+            return 2
 
-    # ---- 2. Check Ray availability ----------------------------------------
-    try:
-        import ray as _ray
+        if not isinstance(args.json, bool):
+            print("error: --json flag must be boolean", file=sys.stderr)
+            return 2
+        if not isinstance(args.require_hooks, bool):
+            print("error: --require-hooks flag must be boolean", file=sys.stderr)
+            return 2
+        if not isinstance(args.check_actor_api, bool):
+            print("error: --check-actor-api flag must be boolean", file=sys.stderr)
+            return 2
+        if not isinstance(args.stage, str):
+            print("error: --stage must be a non-empty string", file=sys.stderr)
+            return 2
 
-        report["ray_version"] = str(getattr(_ray, "__version__", "unknown"))
-        report["ray_available"] = True
-        ray_mod = _ray
-    except ImportError:
-        report["ray_available"] = False
-        report["ray_version"] = "not-installed"
-        ray_mod = None  # structural validation only
+        repo_root = Path(__file__).resolve().parent.parent
 
-    # ---- 3. Structural validation (works without real Ray) ----------------
-    try:
-        guard = rg.RuntimeGuard()
-        validation = validate_ray_integration(guard, stage=args.stage, module=ray_mod)
-        report["validation"] = validation
+        report: dict[str, Any] = {
+            "tool": "validate_ray_integration",
+            "milestone": "M1-I03",
+            "errors": [],
+        }
 
-        # ---- 4. Evidence collection -------------------------------------------
-        evidence = collect_ray_integration_evidence(guard, stage=args.stage, module=ray_mod)
-        report["evidence_items"] = evidence.get("evidence_items", [])
-    except Exception as exc:
-        report["validation"] = {}
-        report["evidence_items"] = []
-        report["errors"].append(f"runtime guard validation failed: {exc}")
-        if args.json:
-            print(json.dumps(report, sort_keys=True))
-        else:
-            print(f"[FAIL] runtime guard validation failed: {exc}", file=sys.stderr)
-        return 1
-
-    # ---- 5. Hook installation check (optional live attach) ----------------
-    hooks_installed = False
-    if ray_mod is not None:
+        # ---- 1. Import runtime_guard ----------------------------------------
         try:
-            restore = attach_ray_guard(guard, stage=args.stage, module=ray_mod)
-            re_validation = validate_ray_integration(guard, stage=args.stage, module=ray_mod)
-            hooks_installed, hooks_ok = _strict_bool_field(re_validation, "methods_wrapped")
-            if not hooks_ok:
-                report["errors"].append(
-                    "hook validation returned non-boolean methods_wrapped field"
-                )
-            report["hooks_installed"] = hooks_installed
-            restore()
-        except Exception as exc:
-            report["errors"].append(f"hook installation failed: {exc}")
-            report["hooks_installed"] = False
-    else:
-        report["hooks_installed"] = False
-        report["errors"].append(
-            "Ray not installed — hook live-attach skipped; "
-            "structural validation only"
-        )
-
-    # ---- 6. Actor monitoring API check (optional) -------------------------
-    actor_check_ok = True
-    if args.check_actor_api:
-        actor_check = _check_actor_api()
-        report["actor_monitoring_api"] = actor_check
-        if actor_check.get("errors"):
-            report["errors"].extend(actor_check["errors"])
-        actor_check_ok, actor_ok = _strict_bool_field(actor_check, "available")
-        if not actor_ok:
-            report["errors"].append(
-                "actor monitoring API probe returned non-boolean available field"
+            import runtime_guard as rg
+            from runtime_guard import (
+                attach_ray_guard,
+                collect_ray_integration_evidence,
+                validate_ray_integration,
             )
 
-    # ---- 7. Determine pass/fail -------------------------------------------
-    ok, api_ok = _strict_bool_field(report, "api_importable")
-    if not api_ok:
-        report["errors"].append("invalid report field: api_importable must be boolean")
-    if args.require_hooks:
-        ok = ok and hooks_installed
-    if args.check_actor_api:
-        ok = ok and actor_check_ok
+            report["runtime_guard_version"] = getattr(rg, "__version__", "unknown")
+            report["api_importable"] = True
+        except ImportError as exc:
+            report["api_importable"] = False
+            report["errors"].append(f"runtime_guard import failed: {exc}")
+            if args.json:
+                print(json.dumps(report, sort_keys=True))
+            else:
+                print(f"[FAIL] runtime_guard not importable: {exc}", file=sys.stderr)
+            return 1
 
-    report["ok"] = ok
-    run_id = _normalize_run_id(args.run_id)
-    report["run_id"] = run_id
-    report["provenance"] = {
-        "schema_version": 1,
-        "tool": "validate_ray_integration",
-        "script": str(Path(__file__).resolve()),
-        "generated_at_utc": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
-        "run_id": run_id,
-        "git_commit": _safe_git_commit(repo_root),
-        "inputs": {
-            "check_actor_api": args.check_actor_api,
-            "require_hooks": args.require_hooks,
-            "stage": args.stage,
-        },
-    }
-    _stamp_artifact_sha256(report)
-    provenance = report.get("provenance")
-    if isinstance(provenance, dict):
-        artifact_sha256, artifact_sha256_ok = _extract_signature_artifact_sha256(provenance)
-        if not artifact_sha256_ok:
-            print("error: provenance.artifact_sha256 must be a string", file=sys.stderr)
-            return 2
-        provenance["signature"] = _build_signature_envelope(artifact_sha256)
+        # ---- 2. Check Ray availability ----------------------------------------
+        try:
+            import ray as _ray
 
-    # ---- 8. Emit output ---------------------------------------------------
-    if args.json:
-        print(json.dumps(report, sort_keys=True, indent=2))
-    else:
-        status = "PASS" if ok else "FAIL"
-        ray_ver = report.get("ray_version", "unknown")
-        rg_ver = report.get("runtime_guard_version", "unknown")
-        hooks_str = "installed" if hooks_installed else "not-installed"
-        get_present = "yes" if validation.get("get_present") else "no"
-        wait_present = "yes" if validation.get("wait_present") else "no"
-        put_present = "yes" if validation.get("put_present") else "no"
-        print(f"[{status}] runtime-guard={rg_ver} ray={ray_ver}")
-        print(f"  hooks: {hooks_str}")
-        print(f"  ray.get: {get_present}  ray.wait: {wait_present}  ray.put: {put_present}")
-        if report.get("actor_monitoring_api"):
-            actor_ok = report["actor_monitoring_api"].get("available", False)
-            print(f"  actor_monitoring_api: {'ok' if actor_ok else 'FAIL'}")
-        if report["errors"]:
-            for err in report["errors"]:
-                print(f"  WARN: {err}", file=sys.stderr)
+            report["ray_version"] = str(getattr(_ray, "__version__", "unknown"))
+            report["ray_available"] = True
+            ray_mod = _ray
+        except ImportError:
+            report["ray_available"] = False
+            report["ray_version"] = "not-installed"
+            ray_mod = None  # structural validation only
 
-    return 0 if ok else 1
+        # ---- 3. Structural validation (works without real Ray) ----------------
+        try:
+            guard = rg.RuntimeGuard()
+            validation = validate_ray_integration(guard, stage=args.stage, module=ray_mod)
+            report["validation"] = validation
+
+            # ---- 4. Evidence collection -------------------------------------------
+            evidence = collect_ray_integration_evidence(guard, stage=args.stage, module=ray_mod)
+            report["evidence_items"] = evidence.get("evidence_items", [])
+        except Exception as exc:
+            report["validation"] = {}
+            report["evidence_items"] = []
+            report["errors"].append(f"runtime guard validation failed: {exc}")
+            if args.json:
+                print(json.dumps(report, sort_keys=True))
+            else:
+                print(f"[FAIL] runtime guard validation failed: {exc}", file=sys.stderr)
+            return 1
+
+        # ---- 5. Hook installation check (optional live attach) ----------------
+        hooks_installed = False
+        if ray_mod is not None:
+            try:
+                restore = attach_ray_guard(guard, stage=args.stage, module=ray_mod)
+                re_validation = validate_ray_integration(guard, stage=args.stage, module=ray_mod)
+                hooks_installed, hooks_ok = _strict_bool_field(re_validation, "methods_wrapped")
+                if not hooks_ok:
+                    report["errors"].append(
+                        "hook validation returned non-boolean methods_wrapped field"
+                    )
+                report["hooks_installed"] = hooks_installed
+                restore()
+            except Exception as exc:
+                report["errors"].append(f"hook installation failed: {exc}")
+                report["hooks_installed"] = False
+        else:
+            report["hooks_installed"] = False
+            report["errors"].append(
+                "Ray not installed — hook live-attach skipped; "
+                "structural validation only"
+            )
+
+        # ---- 6. Actor monitoring API check (optional) -------------------------
+        actor_check_ok = True
+        if args.check_actor_api:
+            actor_check = _check_actor_api()
+            report["actor_monitoring_api"] = actor_check
+            if actor_check.get("errors"):
+                report["errors"].extend(actor_check["errors"])
+            actor_check_ok, actor_ok = _strict_bool_field(actor_check, "available")
+            if not actor_ok:
+                report["errors"].append(
+                    "actor monitoring API probe returned non-boolean available field"
+                )
+
+        # ---- 7. Determine pass/fail -------------------------------------------
+        ok, api_ok = _strict_bool_field(report, "api_importable")
+        if not api_ok:
+            report["errors"].append("invalid report field: api_importable must be boolean")
+        if args.require_hooks:
+            ok = ok and hooks_installed
+        if args.check_actor_api:
+            ok = ok and actor_check_ok
+
+        report["ok"] = ok
+        run_id = _normalize_run_id(args.run_id)
+        report["run_id"] = run_id
+        report["provenance"] = {
+            "schema_version": 1,
+            "tool": "validate_ray_integration",
+            "script": str(Path(__file__).resolve()),
+            "generated_at_utc": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+            "run_id": run_id,
+            "git_commit": _safe_git_commit(repo_root),
+            "inputs": {
+                "check_actor_api": args.check_actor_api,
+                "require_hooks": args.require_hooks,
+                "stage": args.stage,
+            },
+        }
+        _stamp_artifact_sha256(report)
+        provenance = report.get("provenance")
+        if isinstance(provenance, dict):
+            artifact_sha256, artifact_sha256_ok = _extract_signature_artifact_sha256(provenance)
+            if not artifact_sha256_ok:
+                print("error: provenance.artifact_sha256 must be a string", file=sys.stderr)
+                return 2
+            provenance["signature"] = _build_signature_envelope(artifact_sha256)
+
+        # ---- 8. Emit output ---------------------------------------------------
+        if args.json:
+            print(json.dumps(report, sort_keys=True, indent=2))
+        else:
+            status = "PASS" if ok else "FAIL"
+            ray_ver = report.get("ray_version", "unknown")
+            rg_ver = report.get("runtime_guard_version", "unknown")
+            hooks_str = "installed" if hooks_installed else "not-installed"
+            get_present = "yes" if validation.get("get_present") else "no"
+            wait_present = "yes" if validation.get("wait_present") else "no"
+            put_present = "yes" if validation.get("put_present") else "no"
+            print(f"[{status}] runtime-guard={rg_ver} ray={ray_ver}")
+            print(f"  hooks: {hooks_str}")
+            print(f"  ray.get: {get_present}  ray.wait: {wait_present}  ray.put: {put_present}")
+            if report.get("actor_monitoring_api"):
+                actor_ok = report["actor_monitoring_api"].get("available", False)
+                print(f"  actor_monitoring_api: {'ok' if actor_ok else 'FAIL'}")
+            if report["errors"]:
+                for err in report["errors"]:
+                    print(f"  WARN: {err}", file=sys.stderr)
+
+        return 0 if ok else 1
+    except OSError as exc:
+        print(f"error: ray integration report I/O failed: {exc}", file=sys.stderr)
+        return 2
+    except Exception as exc:
+        print(f"error: ray integration validation failed: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

@@ -165,3 +165,28 @@ def test_main_returns_structured_error_when_runtime_guard_constructor_raises(
     payload = json.loads(capsys.readouterr().out)
     assert result_code == 1
     assert any("runtime guard validation failed" in row for row in payload.get("errors", []))
+
+
+def test_main_returns_2_when_repo_root_resolution_fails(monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    class _Args:
+        json = True
+        require_hooks = False
+        check_actor_api = False
+        stage = "ray-get"
+        run_id = ""
+
+    monkeypatch.setattr(
+        module,
+        "_build_parser",
+        lambda: type("_P", (), {"parse_args": lambda self: _Args()})(),
+    )
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path")))
+
+    result_code = module.main()
+    captured = capsys.readouterr()
+
+    assert result_code == 2
+    assert "error: ray integration report I/O failed: bad path" in captured.err
