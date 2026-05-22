@@ -3642,6 +3642,13 @@ def validate_dask_integration(
         }
 
 
+def _safe_module_version(mod: Any) -> str:
+    try:
+        return str(getattr(mod, "__version__", "unknown"))
+    except Exception:
+        return "unknown"
+
+
 def collect_dask_integration_evidence(
     guard: "RuntimeGuard",
     *,
@@ -3698,7 +3705,7 @@ def collect_dask_integration_evidence(
         dask_mod = module
         if dask_mod is None:
             import dask as dask_mod  # type: ignore
-        dask_version = str(getattr(dask_mod, "__version__", "unknown"))
+        dask_version = _safe_module_version(dask_mod)
     except Exception:
         pass
 
@@ -5074,7 +5081,7 @@ def collect_ray_integration_evidence(
         ray_mod = module
         if ray_mod is None:
             import ray as ray_mod  # type: ignore
-        ray_version = str(getattr(ray_mod, "__version__", "unknown"))
+        ray_version = _safe_module_version(ray_mod)
     except Exception:
         pass
 
@@ -5296,7 +5303,7 @@ def collect_polars_integration_evidence(
         polars_mod = module
         if polars_mod is None:
             import polars as polars_mod  # type: ignore
-        polars_version = str(getattr(polars_mod, "__version__", "unknown"))
+        polars_version = _safe_module_version(polars_mod)
     except Exception:
         pass
 

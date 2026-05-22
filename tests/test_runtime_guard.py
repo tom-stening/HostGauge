@@ -2362,6 +2362,30 @@ class TestPolarsIntegration:
         finally:
             restore()
 
+    def test_collect_polars_integration_evidence_ignores_hostile_version_probe(self, monkeypatch):
+        class _HostileVersionMeta(type):
+            def __getattribute__(cls, name: str) -> Any:
+                if name == "__version__":
+                    raise RuntimeError("broken polars version probe")
+                return super().__getattribute__(name)
+
+        class HostileVersionPolars(metaclass=_HostileVersionMeta):
+            class LazyFrame:
+                def collect(self, multiplier: int = 1) -> int:
+                    return 21 * multiplier
+
+                def fetch(self, rows: int = 1) -> int:
+                    return rows
+
+        guard = RuntimeGuard()
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": None)
+        restore = attach_polars_guard(guard, module=HostileVersionPolars)
+        try:
+            evidence = collect_polars_integration_evidence(guard, module=HostileVersionPolars)
+            assert evidence["polars_version"] == "unknown"
+        finally:
+            restore()
+
     def test_attach_chains_native_collect_callback(self, monkeypatch):
         class CallbackPolars:
             class LazyFrame:
@@ -3800,6 +3824,40 @@ class TestDaskIntegration:
             )
             assert evidence["dask_version"] == "2024.1.0"
             assert evidence.get("environment") == "staging"
+        finally:
+            restore()
+
+    def test_collect_dask_integration_evidence_ignores_hostile_version_probe(self, monkeypatch):
+        class _HostileVersionMeta(type):
+            def __getattribute__(cls, name: str) -> Any:
+                if name == "__version__":
+                    raise RuntimeError("broken dask version probe")
+                return super().__getattribute__(name)
+
+        class HostileVersionDask(metaclass=_HostileVersionMeta):
+            @staticmethod
+            def compute(value: int, add: int = 0) -> int:
+                return value + add
+
+            @staticmethod
+            def persist(value: int) -> str:
+                return f"persist:{value}"
+
+            class base:
+                @staticmethod
+                def compute(value: int, add: int = 0) -> int:
+                    return value + add
+
+                @staticmethod
+                def persist(value: int) -> str:
+                    return f"base-persist:{value}"
+
+        guard = RuntimeGuard()
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": None)
+        restore = attach_dask_guard(guard, module=HostileVersionDask)
+        try:
+            evidence = collect_dask_integration_evidence(guard, module=HostileVersionDask)
+            assert evidence["dask_version"] == "unknown"
         finally:
             restore()
 
@@ -6835,6 +6893,35 @@ class TestRayIntegration:
             )
             assert evidence["ray_version"] == "2.8.0"
             assert evidence.get("cluster_size") == "3-nodes"
+        finally:
+            restore()
+
+    def test_collect_ray_integration_evidence_ignores_hostile_version_probe(self, monkeypatch):
+        class _HostileVersionMeta(type):
+            def __getattribute__(cls, name: str) -> Any:
+                if name == "__version__":
+                    raise RuntimeError("broken ray version probe")
+                return super().__getattribute__(name)
+
+        class HostileVersionRay(metaclass=_HostileVersionMeta):
+            @staticmethod
+            def get(value: int, add: int = 0) -> int:
+                return value + add
+
+            @staticmethod
+            def wait(items: list[int], *, num_returns: int = 1) -> tuple[list[int], list[int]]:
+                return items[:num_returns], items[num_returns:]
+
+            @staticmethod
+            def put(value: object) -> str:
+                return f"obj:{value}"
+
+        guard = RuntimeGuard()
+        monkeypatch.setattr(guard, "check_and_log", lambda stage="": None)
+        restore = attach_ray_guard(guard, module=HostileVersionRay)
+        try:
+            evidence = collect_ray_integration_evidence(guard, module=HostileVersionRay)
+            assert evidence["ray_version"] == "unknown"
         finally:
             restore()
 
