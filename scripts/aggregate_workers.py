@@ -174,93 +174,97 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-
-    config_errors = _validate_cli_configuration(args)
-    if config_errors:
-        for row in config_errors:
-            print(f"error: {row}", file=sys.stderr)
-        return 2
-
-    path = os.path.expanduser(args.input)
-    if not os.path.exists(path):
-        print(f"error: input file not found: {path}", file=sys.stderr)
-        return 2
-
     try:
-        summary = aggregate_worker_reports_jsonl(path)
-    except (OSError, ValueError) as exc:
-        print(f"error: could not read {path}: {exc}", file=sys.stderr)
-        return 2
+        args = build_parser().parse_args(argv)
 
-    if not isinstance(summary, dict):
-        print("error: aggregated summary payload must be a JSON object", file=sys.stderr)
-        return 2
-
-    # Validate summary quality before any output-based decisions.
-    summary_errors = _validate_summary_gate_fields(summary)
-    if summary_errors:
-        for row in summary_errors:
-            print(f"error: {row}", file=sys.stderr)
-        return 2
-
-    indent = 2 if args.pretty else None
-    try:
-        output_text = json.dumps(
-            summary,
-            indent=indent,
-            separators=(None if indent else (",", ":")),
-            allow_nan=False,
-        )
-    except (TypeError, ValueError) as exc:
-        print(f"error: aggregated summary is not strict-JSON renderable: {exc}", file=sys.stderr)
-        return 2
-
-    if args.output:
-        out_path = os.path.expanduser(args.output)
-        parent = os.path.dirname(out_path)
-        if parent:
-            try:
-                os.makedirs(parent, exist_ok=True)
-            except OSError as exc:
-                print(f"error: could not create output directory {parent}: {exc}", file=sys.stderr)
-                return 2
-        try:
-            with open(out_path, "w", encoding="utf-8") as fh:
-                fh.write(output_text + "\n")
-        except OSError as exc:
-            print(f"error: could not write {out_path}: {exc}", file=sys.stderr)
+        config_errors = _validate_cli_configuration(args)
+        if config_errors:
+            for row in config_errors:
+                print(f"error: {row}", file=sys.stderr)
             return 2
-        print(f"Summary written to {out_path}", file=sys.stderr)
-    else:
-        print(output_text)
 
-    if args.fail_on_pressure:
-        any_pressure, _ = _strict_bool(summary.get("any_pressure", False))
-        pressured_workers, _ = _strict_non_negative_int(summary.get("pressured_workers", 0))
-        total_workers, _ = _strict_non_negative_int(summary.get("total_workers", 0))
+        path = os.path.expanduser(args.input)
+        if not os.path.exists(path):
+            print(f"error: input file not found: {path}", file=sys.stderr)
+            return 2
 
-        if any_pressure:
-            print(
-                f"FAIL: {pressured_workers} of {total_workers} "
-                "worker(s) reported pressure.",
-                file=sys.stderr,
+        try:
+            summary = aggregate_worker_reports_jsonl(path)
+        except (OSError, ValueError) as exc:
+            print(f"error: could not read {path}: {exc}", file=sys.stderr)
+            return 2
+
+        if not isinstance(summary, dict):
+            print("error: aggregated summary payload must be a JSON object", file=sys.stderr)
+            return 2
+
+        # Validate summary quality before any output-based decisions.
+        summary_errors = _validate_summary_gate_fields(summary)
+        if summary_errors:
+            for row in summary_errors:
+                print(f"error: {row}", file=sys.stderr)
+            return 2
+
+        indent = 2 if args.pretty else None
+        try:
+            output_text = json.dumps(
+                summary,
+                indent=indent,
+                separators=(None if indent else (",", ":")),
+                allow_nan=False,
             )
-            return 1
+        except (TypeError, ValueError) as exc:
+            print(f"error: aggregated summary is not strict-JSON renderable: {exc}", file=sys.stderr)
+            return 2
 
-    if args.fail_on_critical:
-        critical_workers, _ = _strict_non_negative_int(summary.get("critical_workers", 0))
-        total_workers, _ = _strict_non_negative_int(summary.get("total_workers", 0))
+        if args.output:
+            out_path = os.path.expanduser(args.output)
+            parent = os.path.dirname(out_path)
+            if parent:
+                try:
+                    os.makedirs(parent, exist_ok=True)
+                except OSError as exc:
+                    print(f"error: could not create output directory {parent}: {exc}", file=sys.stderr)
+                    return 2
+            try:
+                with open(out_path, "w", encoding="utf-8") as fh:
+                    fh.write(output_text + "\n")
+            except OSError as exc:
+                print(f"error: could not write {out_path}: {exc}", file=sys.stderr)
+                return 2
+            print(f"Summary written to {out_path}", file=sys.stderr)
+        else:
+            print(output_text)
 
-        if critical_workers > 0:
-            print(
-                f"FAIL: {critical_workers} of {total_workers} "
-                "worker(s) reported critical pressure.",
-                file=sys.stderr,
-            )
-            return 1
+        if args.fail_on_pressure:
+            any_pressure, _ = _strict_bool(summary.get("any_pressure", False))
+            pressured_workers, _ = _strict_non_negative_int(summary.get("pressured_workers", 0))
+            total_workers, _ = _strict_non_negative_int(summary.get("total_workers", 0))
 
-    return 0
+            if any_pressure:
+                print(
+                    f"FAIL: {pressured_workers} of {total_workers} "
+                    "worker(s) reported pressure.",
+                    file=sys.stderr,
+                )
+                return 1
+
+        if args.fail_on_critical:
+            critical_workers, _ = _strict_non_negative_int(summary.get("critical_workers", 0))
+            total_workers, _ = _strict_non_negative_int(summary.get("total_workers", 0))
+
+            if critical_workers > 0:
+                print(
+                    f"FAIL: {critical_workers} of {total_workers} "
+                    "worker(s) reported critical pressure.",
+                    file=sys.stderr,
+                )
+                return 1
+
+        return 0
+    except Exception as exc:
+        print(f"error: aggregate workers failed: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

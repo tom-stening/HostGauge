@@ -401,3 +401,23 @@ def test_main_returns_2_when_output_directory_creation_fails(
 
     assert code == 2
     assert "error: could not create output directory" in captured.err
+
+
+def test_main_returns_1_when_aggregation_raises_unexpected_exception(
+    monkeypatch, tmp_path, capsys
+) -> None:
+    module = _load_module()
+    input_path = tmp_path / "workers.jsonl"
+    input_path.write_text("{}\n", encoding="utf-8")
+
+    monkeypatch.setattr(
+        module,
+        "aggregate_worker_reports_jsonl",
+        lambda _path: (_ for _ in ()).throw(RuntimeError("aggregate boom")),
+    )
+
+    code = module.main(["--input", str(input_path)])
+    captured = capsys.readouterr()
+
+    assert code == 1
+    assert "error: aggregate workers failed: aggregate boom" in captured.err
