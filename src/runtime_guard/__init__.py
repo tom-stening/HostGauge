@@ -3904,7 +3904,13 @@ def enable_ray_actor_memory_monitoring(
         except Exception:
             return False
 
-    if not _is_callable_actor_guard_attr(getattr(guard, "check_and_log", None)):
+    def _safe_guard_attr(obj: Any, name: str, default: Any = None) -> Any:
+        try:
+            return getattr(obj, name)
+        except Exception:
+            return default
+
+    if not _is_callable_actor_guard_attr(_safe_guard_attr(guard, "check_and_log", None)):
         raise ValueError("guard must provide callable check_and_log(stage=...) method")
     if not isinstance(stage_prefix, str) or not stage_prefix.strip():
         raise ValueError("stage_prefix must be a non-empty string")

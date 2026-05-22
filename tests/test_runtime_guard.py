@@ -6958,6 +6958,18 @@ class TestRayActorMemoryMonitoring:
         with pytest.raises(ValueError, match="guard must provide callable check_and_log"):
             enable_ray_actor_memory_monitoring(_BadGuard())  # type: ignore[arg-type]
 
+    def test_enable_ray_actor_memory_monitoring_rejects_raising_guard_check_and_log_lookup(self):
+        from runtime_guard import enable_ray_actor_memory_monitoring
+
+        class _BadGuard:
+            def __getattribute__(self, name: str) -> Any:
+                if name == "check_and_log":
+                    raise RuntimeError("broken check_and_log lookup")
+                return super().__getattribute__(name)
+
+        with pytest.raises(ValueError, match="guard must provide callable check_and_log"):
+            enable_ray_actor_memory_monitoring(_BadGuard())  # type: ignore[arg-type]
+
     def test_enable_ray_actor_memory_monitoring_returns_config(self):
         """enable_ray_actor_memory_monitoring returns configuration dict."""
         from runtime_guard import enable_ray_actor_memory_monitoring
