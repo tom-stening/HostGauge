@@ -314,33 +314,33 @@ def _extract_signature_artifact_sha256(provenance: dict[str, Any]) -> tuple[str,
 
 
 def main() -> int:
-    args = _parse_args()
-
-    config_errors = _validate_cli_configuration(args)
-    if config_errors:
-        for row in config_errors:
-            print(f"error: {row}", file=sys.stderr)
-        return 2
-
-    if not isinstance(args.enforce_all_repos, bool):
-        print("error: --enforce-all-repos flag must be boolean", file=sys.stderr)
-        return 2
-    if not isinstance(args.force_runtime_guard_sitecustomize, bool):
-        print("error: --force-runtime-guard-sitecustomize flag must be boolean", file=sys.stderr)
-        return 2
-    if not isinstance(args.dry_run, bool):
-        print("error: --dry-run flag must be boolean", file=sys.stderr)
-        return 2
-
-    if make_sitecustomize_content is None:
-        reason = _RUNTIME_GUARD_IMPORT_ERROR or "runtime_guard import failed"
-        print(
-            f"error: enforcement failed: runtime_guard import failed: {reason}",
-            file=sys.stderr,
-        )
-        return 1
-
     try:
+        args = _parse_args()
+
+        config_errors = _validate_cli_configuration(args)
+        if config_errors:
+            for row in config_errors:
+                print(f"error: {row}", file=sys.stderr)
+            return 2
+
+        if not isinstance(args.enforce_all_repos, bool):
+            print("error: --enforce-all-repos flag must be boolean", file=sys.stderr)
+            return 2
+        if not isinstance(args.force_runtime_guard_sitecustomize, bool):
+            print("error: --force-runtime-guard-sitecustomize flag must be boolean", file=sys.stderr)
+            return 2
+        if not isinstance(args.dry_run, bool):
+            print("error: --dry-run flag must be boolean", file=sys.stderr)
+            return 2
+
+        if make_sitecustomize_content is None:
+            reason = _RUNTIME_GUARD_IMPORT_ERROR or "runtime_guard import failed"
+            print(
+                f"error: enforcement failed: runtime_guard import failed: {reason}",
+                file=sys.stderr,
+            )
+            return 1
+
         root = Path(args.root).expanduser().resolve()
     except OSError as exc:
         print(f"error: enforcement I/O failed: {exc}", file=sys.stderr)

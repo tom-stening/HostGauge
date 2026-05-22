@@ -733,51 +733,51 @@ def _build_payload(
 
 
 def main() -> int:
-    args = _parse_args()
-
-    config_errors = _validate_cli_configuration(args)
-    if config_errors:
-        for row in config_errors:
-            print(f"error: {row}", file=sys.stderr)
-        return 2
-
-    enforcement_path = Path(args.enforcement_report)
-    if not enforcement_path.is_absolute():
-        enforcement_path = Path.cwd() / enforcement_path
-    if not enforcement_path.exists():
-        print(f"error: enforcement report not found: {enforcement_path}", file=sys.stderr)
-        return 2
-
-    enforcement, enforcement_error = _load_json(enforcement_path)
-    if enforcement_error is not None or not isinstance(enforcement, dict):
-        print(
-            f"error: unable to read enforcement report {enforcement_path}: {enforcement_error or 'unknown error'}",
-            file=sys.stderr,
-        )
-        return 2
-    enforcement_validation_error = _validate_enforcement_payload(enforcement)
-    if enforcement_validation_error is not None:
-        print(
-            f"error: invalid enforcement report {enforcement_path}: {enforcement_validation_error}",
-            file=sys.stderr,
-        )
-        return 2
-
-    integration_payload: dict[str, Any] | None = None
-    integration_parse_warning = ""
-    integration_path = Path(args.integration_report)
-    if not integration_path.is_absolute():
-        integration_path = Path.cwd() / integration_path
-    if integration_path.exists():
-        loaded, integration_error = _load_json(integration_path)
-        if isinstance(loaded, dict):
-            integration_payload = loaded
-        elif integration_error:
-            integration_parse_warning = (
-                f"unable to read integration report {integration_path}: {integration_error}"
-            )
-
     try:
+        args = _parse_args()
+
+        config_errors = _validate_cli_configuration(args)
+        if config_errors:
+            for row in config_errors:
+                print(f"error: {row}", file=sys.stderr)
+            return 2
+
+        enforcement_path = Path(args.enforcement_report)
+        if not enforcement_path.is_absolute():
+            enforcement_path = Path.cwd() / enforcement_path
+        if not enforcement_path.exists():
+            print(f"error: enforcement report not found: {enforcement_path}", file=sys.stderr)
+            return 2
+
+        enforcement, enforcement_error = _load_json(enforcement_path)
+        if enforcement_error is not None or not isinstance(enforcement, dict):
+            print(
+                f"error: unable to read enforcement report {enforcement_path}: {enforcement_error or 'unknown error'}",
+                file=sys.stderr,
+            )
+            return 2
+        enforcement_validation_error = _validate_enforcement_payload(enforcement)
+        if enforcement_validation_error is not None:
+            print(
+                f"error: invalid enforcement report {enforcement_path}: {enforcement_validation_error}",
+                file=sys.stderr,
+            )
+            return 2
+
+        integration_payload: dict[str, Any] | None = None
+        integration_parse_warning = ""
+        integration_path = Path(args.integration_report)
+        if not integration_path.is_absolute():
+            integration_path = Path.cwd() / integration_path
+        if integration_path.exists():
+            loaded, integration_error = _load_json(integration_path)
+            if isinstance(loaded, dict):
+                integration_payload = loaded
+            elif integration_error:
+                integration_parse_warning = (
+                    f"unable to read integration report {integration_path}: {integration_error}"
+                )
+
         if args.include_wsl_diagnosis and diagnose_wsl_crash is None:
             reason = _RUNTIME_GUARD_IMPORT_ERROR or "runtime_guard import failed"
             print(

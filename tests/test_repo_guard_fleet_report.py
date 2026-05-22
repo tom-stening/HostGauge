@@ -336,6 +336,21 @@ def test_main_returns_2_when_enforcement_report_missing(
     assert "error: enforcement report not found:" in captured.err
 
 
+def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) -> None:
+    module = _load_module()
+    monkeypatch.setattr(
+        module,
+        "_parse_args",
+        lambda: (_ for _ in ()).throw(OSError("bad parser")),
+    )
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 2
+    assert "error: runtime report I/O failed: bad parser" in captured.err
+
+
 def test_extract_signature_artifact_sha256_rejects_non_string() -> None:
     module = _load_module()
     value, ok = module._extract_signature_artifact_sha256({"artifact_sha256": 123})
