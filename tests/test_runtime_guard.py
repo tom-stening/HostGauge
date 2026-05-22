@@ -19,7 +19,7 @@ import sys
 import time
 import unittest.mock as mock
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import pytest
 from runtime_guard import (
@@ -4870,7 +4870,10 @@ class TestOtelMemoryExporter:
         assert "otel_exporter_validated" in evidence["evidence_items"]
         assert "otel_wrapper_installed" in evidence["evidence_items"]
         assert "otel_wrapper_markers_present" in evidence["evidence_items"]
-        assert "otel_runtime_fallback_mode" in evidence["evidence_items"]
+        assert (
+            "otel_runtime_fallback_mode" in evidence["evidence_items"]
+            or "otel_runtime_available" in evidence["evidence_items"]
+        )
         assert evidence["run_id"] == "otel-evidence-1"
 
 

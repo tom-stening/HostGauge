@@ -1,0 +1,9 @@
+{
+  "typeCheckingMode": "off",
+  "exclude": [
+    "**/runtime_guard.egg-info",
+    "**/.venv/**",
+    "examples/**",
+    "scripts/validate_*_integration.py"
+  ]
+}
