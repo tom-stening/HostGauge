@@ -272,3 +272,38 @@ def test_main_returns_1_when_runtime_guard_import_unavailable(monkeypatch, capsy
     assert result_code == 1
     assert payload.get("api_importable") is False
     assert any("runtime_guard import failed: missing runtime_guard" in row for row in payload.get("errors", []))
+
+
+def test_main_returns_1_with_stderr_when_runtime_guard_import_unavailable(
+    monkeypatch, capsys
+) -> None:
+    module = _load_module()
+
+    class _Args:
+        json = False
+        require_hooks = False
+        check_guard_api = False
+        check_scheduler_api = False
+        stage = "dask-compute"
+        run_id = ""
+
+    real_import = builtins.__import__
+
+    def _import(name, globals=None, locals=None, fromlist=(), level=0):
+        if name == "runtime_guard":
+            raise ImportError("missing runtime_guard")
+        return real_import(name, globals, locals, fromlist, level)
+
+    monkeypatch.setattr(builtins, "__import__", _import)
+    monkeypatch.setattr(
+        module,
+        "_build_parser",
+        lambda: type("_P", (), {"parse_args": lambda self: _Args()})(),
+    )
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+
+    result_code = module.main()
+    captured = capsys.readouterr()
+
+    assert result_code == 1
+    assert "[FAIL] runtime_guard not importable: missing runtime_guard" in captured.err
