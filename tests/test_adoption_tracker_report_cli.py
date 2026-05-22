@@ -110,3 +110,22 @@ def test_tracker_report_passes_when_all_criteria_met(tmp_path: Path):
     assert payload["criteria"]["all_teams_have_use_case_mode_metric"] is True
     assert payload["criteria"]["at_least_two_case_studies_with_before_after"] is True
     assert payload["all_criteria_met"] is True
+
+
+def test_tracker_report_returns_2_when_tracker_file_missing(tmp_path: Path):
+    missing_tracker = tmp_path / "MISSING_ADOPTION_TRACKER.md"
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(_script_path()),
+            "--tracker",
+            str(missing_tracker),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert proc.returncode == 2
+    assert "error: tracker report I/O failed:" in proc.stderr

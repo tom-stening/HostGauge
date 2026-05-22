@@ -95,3 +95,27 @@ def test_build_records_accepts_string_fields() -> None:
     assert records[0]["stage"] == "pilot"
     assert invalid_stage_teams == []
     assert invalid_evidence_teams == []
+
+
+def test_main_returns_1_when_unexpected_processing_error_occurs(monkeypatch, tmp_path, capsys) -> None:
+    module = _load_module()
+    tracker_path = tmp_path / "ADOPTION_TRACKER.md"
+    tracker_path.write_text("# Empty tracker\n", encoding="utf-8")
+
+    class _Args:
+        tracker = str(tracker_path)
+        output = None
+        fail_on_gaps = False
+
+    monkeypatch.setattr(
+        module.argparse,
+        "ArgumentParser",
+        lambda *args, **kwargs: type("_P", (), {"add_argument": lambda *a, **k: None, "parse_args": lambda self: _Args()})(),
+    )
+    monkeypatch.setattr(module, "_count_case_studies_with_before_after", lambda _text: (_ for _ in ()).throw(RuntimeError("boom")))
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 1
+    assert "error: adoption tracker report failed: boom" in captured.err
