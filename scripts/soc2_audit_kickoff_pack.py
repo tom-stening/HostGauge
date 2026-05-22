@@ -185,86 +185,93 @@ def _build_kickoff_package(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Build SOC2 external-audit kickoff package from readiness report"
-    )
-    parser.add_argument(
-        "--readiness-report",
-        required=True,
-        help="Path to soc2_readiness_report JSON output",
-    )
-    parser.add_argument(
-        "--contacts",
-        required=True,
-        help="Path to contacts JSON (company, security_owner, engineering_owner, audit_contact)",
-    )
-    parser.add_argument(
-        "--output",
-        required=True,
-        help="Path to write kickoff package JSON",
-    )
-    parser.add_argument("--audit-window-start", help="Optional ISO8601 audit window start")
-    parser.add_argument("--audit-window-end", help="Optional ISO8601 audit window end")
-    parser.add_argument(
-        "--fail-on-gaps",
-        action="store_true",
-        help="Exit 1 when readiness status is not 'ready'",
-    )
-    parser.add_argument(
-        "--fail-on-placeholder-contacts",
-        action="store_true",
-        help="Exit 1 when auditor contact fields use placeholder values",
-    )
-
-    args = parser.parse_args()
-
-    config_errors = _validate_cli_configuration(args)
-    if config_errors:
-        for row in config_errors:
-            print(f"error: {row}", file=sys.stderr)
-        return 2
-
     try:
-        readiness = _load_json(Path(args.readiness_report), expected="readiness-report")
-        contacts = _load_json(Path(args.contacts), expected="contacts")
-        package = _build_kickoff_package(
-            readiness,
-            contacts,
-            audit_window_start=args.audit_window_start,
-            audit_window_end=args.audit_window_end,
+        parser = argparse.ArgumentParser(
+            description="Build SOC2 external-audit kickoff package from readiness report"
         )
-    except ValueError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
+        parser.add_argument(
+            "--readiness-report",
+            required=True,
+            help="Path to soc2_readiness_report JSON output",
+        )
+        parser.add_argument(
+            "--contacts",
+            required=True,
+            help="Path to contacts JSON (company, security_owner, engineering_owner, audit_contact)",
+        )
+        parser.add_argument(
+            "--output",
+            required=True,
+            help="Path to write kickoff package JSON",
+        )
+        parser.add_argument("--audit-window-start", help="Optional ISO8601 audit window start")
+        parser.add_argument("--audit-window-end", help="Optional ISO8601 audit window end")
+        parser.add_argument(
+            "--fail-on-gaps",
+            action="store_true",
+            help="Exit 1 when readiness status is not 'ready'",
+        )
+        parser.add_argument(
+            "--fail-on-placeholder-contacts",
+            action="store_true",
+            help="Exit 1 when auditor contact fields use placeholder values",
+        )
 
-    rendered = json.dumps(package, indent=2, sort_keys=True)
-    Path(args.output).write_text(rendered + "\n", encoding="utf-8")
+        args = parser.parse_args()
 
-    if args.fail_on_placeholder_contacts:
-        contacts = package.get("contacts", {})
-        if not isinstance(contacts, dict):
-            print("error: contacts payload must be an object", file=sys.stderr)
+        config_errors = _validate_cli_configuration(args)
+        if config_errors:
+            for row in config_errors:
+                print(f"error: {row}", file=sys.stderr)
             return 2
-        placeholder_fields = _placeholder_contact_fields(
-            {k: v for k, v in contacts.items() if isinstance(k, str)}
-        )
-        if placeholder_fields:
-            joined = ", ".join(sorted(placeholder_fields))
-            print(
-                f"error: placeholder or missing contact values detected for: {joined}",
-                file=sys.stderr,
+
+        try:
+            readiness = _load_json(Path(args.readiness_report), expected="readiness-report")
+            contacts = _load_json(Path(args.contacts), expected="contacts")
+            package = _build_kickoff_package(
+                readiness,
+                contacts,
+                audit_window_start=args.audit_window_start,
+                audit_window_end=args.audit_window_end,
             )
-            return 1
-
-    if args.fail_on_gaps:
-        status = package.get("readiness_summary", {}).get("status", "")
-        if not isinstance(status, str):
-            print("error: readiness status must be a string", file=sys.stderr)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
             return 2
-        if status.strip().lower() != "ready":
-            return 1
 
-    return 0
+        rendered = json.dumps(package, indent=2, sort_keys=True)
+        Path(args.output).write_text(rendered + "\n", encoding="utf-8")
+
+        if args.fail_on_placeholder_contacts:
+            contacts = package.get("contacts", {})
+            if not isinstance(contacts, dict):
+                print("error: contacts payload must be an object", file=sys.stderr)
+                return 2
+            placeholder_fields = _placeholder_contact_fields(
+                {k: v for k, v in contacts.items() if isinstance(k, str)}
+            )
+            if placeholder_fields:
+                joined = ", ".join(sorted(placeholder_fields))
+                print(
+                    f"error: placeholder or missing contact values detected for: {joined}",
+                    file=sys.stderr,
+                )
+                return 1
+
+        if args.fail_on_gaps:
+            status = package.get("readiness_summary", {}).get("status", "")
+            if not isinstance(status, str):
+                print("error: readiness status must be a string", file=sys.stderr)
+                return 2
+            if status.strip().lower() != "ready":
+                return 1
+
+        return 0
+    except OSError as exc:
+        print(f"error: audit kickoff package I/O failed: {exc}", file=sys.stderr)
+        return 2
+    except Exception as exc:
+        print(f"error: audit kickoff package failed: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

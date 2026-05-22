@@ -102,3 +102,63 @@ def test_main_rejects_non_string_status(tmp_path, monkeypatch, capsys) -> None:
 
     assert code == 2
     assert "error: readiness status must be a string" in captured.err
+
+
+def test_main_returns_two_when_readiness_file_missing(tmp_path, monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    readiness = tmp_path / "missing-readiness.json"
+    contacts = tmp_path / "contacts.json"
+    output = tmp_path / "kickoff.json"
+    contacts.write_text("{}\n", encoding="utf-8")
+
+    args = argparse.Namespace(
+        readiness_report=str(readiness),
+        contacts=str(contacts),
+        output=str(output),
+        audit_window_start=None,
+        audit_window_end=None,
+        fail_on_gaps=False,
+        fail_on_placeholder_contacts=False,
+    )
+
+    monkeypatch.setattr(module.argparse.ArgumentParser, "parse_args", lambda self: args)
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 2
+    assert "error: audit kickoff package I/O failed:" in captured.err
+
+
+def test_main_returns_one_when_package_build_raises(tmp_path, monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    readiness = tmp_path / "readiness.json"
+    contacts = tmp_path / "contacts.json"
+    output = tmp_path / "kickoff.json"
+    readiness.write_text("{}\n", encoding="utf-8")
+    contacts.write_text("{}\n", encoding="utf-8")
+
+    args = argparse.Namespace(
+        readiness_report=str(readiness),
+        contacts=str(contacts),
+        output=str(output),
+        audit_window_start=None,
+        audit_window_end=None,
+        fail_on_gaps=False,
+        fail_on_placeholder_contacts=False,
+    )
+
+    monkeypatch.setattr(module.argparse.ArgumentParser, "parse_args", lambda self: args)
+    monkeypatch.setattr(
+        module,
+        "_build_kickoff_package",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("kickoff boom")),
+    )
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 1
+    assert "error: audit kickoff package failed: kickoff boom" in captured.err
