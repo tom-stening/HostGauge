@@ -119,7 +119,11 @@ def main() -> int:
                 print(f"error: {row}", file=sys.stderr)
             return 2
 
-        repo = str(Path(args.repo_path).expanduser().resolve())
+        try:
+            repo = str(Path(args.repo_path).expanduser().resolve())
+        except OSError as exc:
+            print(f"error: watcher I/O failed: {exc}", file=sys.stderr)
+            return 2
 
         if not os.path.isdir(repo):
             print(f"error: repo path does not exist: {repo}", file=sys.stderr)
@@ -154,6 +158,9 @@ def main() -> int:
             time.sleep(max(1.0, args.interval_idle))
 
         return 0
+    except OSError as exc:
+        print(f"error: watcher I/O failed: {exc}", file=sys.stderr)
+        return 2
     except Exception as exc:
         print(f"error: watcher failed: {exc}", file=sys.stderr)
         return 1
