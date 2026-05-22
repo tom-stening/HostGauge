@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import builtins
 import json
 import sys
 import types
@@ -205,3 +206,36 @@ def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) ->
 
     assert result_code == 2
     assert "error: ray integration report I/O failed: bad parser" in captured.err
+
+
+def test_main_returns_1_when_runtime_guard_import_unavailable(monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    class _Args:
+        json = True
+        require_hooks = False
+        check_actor_api = False
+        stage = "ray-get"
+        run_id = ""
+
+    real_import = builtins.__import__
+
+    def _import(name, globals=None, locals=None, fromlist=(), level=0):
+        if name == "runtime_guard":
+            raise ImportError("missing runtime_guard")
+        return real_import(name, globals, locals, fromlist, level)
+
+    monkeypatch.setattr(builtins, "__import__", _import)
+    monkeypatch.setattr(
+        module,
+        "_build_parser",
+        lambda: type("_P", (), {"parse_args": lambda self: _Args()})(),
+    )
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+
+    result_code = module.main()
+    payload = json.loads(capsys.readouterr().out)
+
+    assert result_code == 1
+    assert payload.get("api_importable") is False
+    assert any("runtime_guard import failed: missing runtime_guard" in row for row in payload.get("errors", []))
