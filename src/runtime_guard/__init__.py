@@ -6177,12 +6177,25 @@ def attach_signal_recovery(
         report = guard.check(stage=f"{stage_prefix}:{_stage_name(signum)}")
         if report is not None:
             guard.log(report)
-            should_intervene = report.is_critical or intervene_on_key == "any"
+
+            def _safe_report_attr(name: str, default: Any = None) -> Any:
+                try:
+                    return getattr(report, name)
+                except Exception:
+                    return default
+
+            report_is_critical = False
+            try:
+                report_is_critical = bool(_safe_report_attr("is_critical", False))
+            except Exception:
+                report_is_critical = False
+
+            should_intervene = report_is_critical or intervene_on_key == "any"
             if auto_intervene and should_intervene:
                 guard.intervene(report, kill_hogs_above_mb=kill_hogs_above_mb)
 
             if audit_log_path is not None:
-                _severity = "critical" if report.is_critical else "warning"
+                _severity = "critical" if report_is_critical else "warning"
                 _action = "recover" if auto_intervene and should_intervene else "observe"
                 try:
                     append_audit_log(
@@ -6194,9 +6207,9 @@ def attach_signal_recovery(
                             "severity": _severity,
                             "signal": _stage_name(signum),
                             "stage": f"{stage_prefix}:{_stage_name(signum)}",
-                            "rss_mb": getattr(report, "rss_mb", None),
-                            "swap_pct": getattr(report, "swap_pct", None),
-                            "is_critical": report.is_critical,
+                            "rss_mb": _safe_report_attr("rss_mb", None),
+                            "swap_pct": _safe_report_attr("swap_pct", None),
+                            "is_critical": report_is_critical,
                             "intervened": auto_intervene and should_intervene,
                         },
                         hash_algo=hash_algo,

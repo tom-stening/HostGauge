@@ -9623,6 +9623,50 @@ class TestSignalRecovery:
         assert "signal" in records[0]["event"]
         assert "hash" in records[0]
 
+    def test_attach_signal_recovery_audit_log_survives_hostile_report_attrs(self, tmp_path, monkeypatch):
+        guard = RuntimeGuard()
+        sigmod = self._DummySignalModule()
+
+        class _HostileReport:
+            stage = "signal:sigterm"
+
+            @property
+            def is_critical(self):
+                raise RuntimeError("broken is_critical lookup")
+
+            @property
+            def rss_mb(self):
+                raise RuntimeError("broken rss_mb lookup")
+
+            @property
+            def swap_pct(self):
+                raise RuntimeError("broken swap_pct lookup")
+
+        monkeypatch.setattr(guard, "check", lambda stage="": _HostileReport())
+        monkeypatch.setattr(guard, "log", lambda report: None)
+        monkeypatch.setattr(guard, "intervene", lambda report, **kw: None)
+
+        audit_path = str(tmp_path / "signal_audit_hostile_report.jsonl")
+        restore = attach_signal_recovery(
+            guard,
+            module=sigmod,
+            signals_to_handle=[sigmod.SIGTERM],
+            audit_log_path=audit_path,
+        )
+        try:
+            handler = sigmod.handlers[sigmod.SIGTERM]
+            handler(sigmod.SIGTERM, None)
+        finally:
+            restore()
+
+        records = [json.loads(line) for line in Path(audit_path).read_text().splitlines() if line.strip()]
+        assert len(records) == 1
+        event = records[0]["event"]
+        assert event["event_type"] == "signal_recovery"
+        assert event["is_critical"] is False
+        assert event["rss_mb"] is None
+        assert event["swap_pct"] is None
+
     def test_resolve_policy_exposes_audit_log_and_hash_algo(self, monkeypatch):
         sigmod = self._DummySignalModule()
         monkeypatch.setenv("RUNTIME_GUARD_SIGNAL_RECOVERY_AUDIT_LOG", "/tmp/sig.jsonl")
