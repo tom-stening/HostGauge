@@ -1223,24 +1223,32 @@ def main() -> int:
                 print(f"[config-error] {err}", file=sys.stderr)
         return 2
 
-    payload = _build_payload(
-        repo_root,
-        timeout_s=args.timeout_s,
-        include_wsl_diagnosis=args.include_wsl_diagnosis,
-        polars_report=args.polars_report,
-        dask_report=args.dask_report,
-        ray_report=args.ray_report,
-        otel_report=getattr(args, "otel_report", None),
-        fallback_on_pressure=args.fallback_on_pressure,
-        fallback_report_dir=args.fallback_report_dir,
-        max_fallback_report_age_hours=args.max_fallback_report_age_hours,
-        require_signed_report_inputs=args.require_signed_report_inputs,
-        verify_report_input_signatures=args.verify_report_input_signatures,
-        report_signature_public_key=args.report_signature_public_key,
-        report_allowed_key_ids=args.report_allowed_key_id,
-        max_report_signature_age_hours=args.max_report_signature_age_hours,
-        run_id=_normalize_run_id(args.run_id),
-    )
+    try:
+        payload = _build_payload(
+            repo_root,
+            timeout_s=args.timeout_s,
+            include_wsl_diagnosis=args.include_wsl_diagnosis,
+            polars_report=args.polars_report,
+            dask_report=args.dask_report,
+            ray_report=args.ray_report,
+            otel_report=getattr(args, "otel_report", None),
+            fallback_on_pressure=args.fallback_on_pressure,
+            fallback_report_dir=args.fallback_report_dir,
+            max_fallback_report_age_hours=args.max_fallback_report_age_hours,
+            require_signed_report_inputs=args.require_signed_report_inputs,
+            verify_report_input_signatures=args.verify_report_input_signatures,
+            report_signature_public_key=args.report_signature_public_key,
+            report_allowed_key_ids=args.report_allowed_key_id,
+            max_report_signature_age_hours=args.max_report_signature_age_hours,
+            run_id=_normalize_run_id(args.run_id),
+        )
+    except Exception as exc:
+        msg = f"integration fleet validation failed: {exc}"
+        if args.json:
+            print(json.dumps({"ok": False, "errors": [msg]}, indent=2, sort_keys=True))
+        else:
+            print(f"[FAIL] {msg}", file=sys.stderr)
+        return 1
 
     rendered = json.dumps(payload, indent=2, sort_keys=True)
 
