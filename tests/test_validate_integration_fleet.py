@@ -1663,3 +1663,33 @@ def test_main_returns_1_with_stderr_when_build_payload_raises(monkeypatch, capsy
     assert module.main() == 1
     captured = capsys.readouterr()
     assert "integration fleet validation failed" in captured.err
+
+
+def test_main_returns_2_when_repo_root_resolution_fails(monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    class _Args:
+        json = False
+        output = ""
+        require_healthy = False
+        include_wsl_diagnosis = False
+        timeout_s = 1
+        polars_report = None
+        dask_report = None
+        ray_report = None
+        fallback_on_pressure = False
+        fallback_report_dir = "reports"
+        run_id = ""
+        max_fallback_report_age_hours = 0
+        require_signed_report_inputs = False
+        verify_report_input_signatures = False
+        report_signature_public_key = ""
+        report_allowed_key_id: list[str] = []
+        max_report_signature_age_hours = 0
+
+    monkeypatch.setattr(module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})())
+    monkeypatch.setattr(module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path")))
+
+    assert module.main() == 2
+    captured = capsys.readouterr()
+    assert "error: integration fleet report I/O failed: bad path" in captured.err

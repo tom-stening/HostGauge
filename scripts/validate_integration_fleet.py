@@ -1211,57 +1211,76 @@ def _build_payload(
 
 
 def main() -> int:
-    args = _build_parser().parse_args()
-    repo_root = Path(__file__).resolve().parent.parent
-
-    config_errors = _validate_cli_configuration(args)
-    if config_errors:
-        if args.json:
-            print(json.dumps({"ok": False, "errors": config_errors}, indent=2, sort_keys=True))
-        else:
-            for err in config_errors:
-                print(f"[config-error] {err}", file=sys.stderr)
-        return 2
-
     try:
-        payload = _build_payload(
-            repo_root,
-            timeout_s=args.timeout_s,
-            include_wsl_diagnosis=args.include_wsl_diagnosis,
-            polars_report=args.polars_report,
-            dask_report=args.dask_report,
-            ray_report=args.ray_report,
-            otel_report=getattr(args, "otel_report", None),
-            fallback_on_pressure=args.fallback_on_pressure,
-            fallback_report_dir=args.fallback_report_dir,
-            max_fallback_report_age_hours=args.max_fallback_report_age_hours,
-            require_signed_report_inputs=args.require_signed_report_inputs,
-            verify_report_input_signatures=args.verify_report_input_signatures,
-            report_signature_public_key=args.report_signature_public_key,
-            report_allowed_key_ids=args.report_allowed_key_id,
-            max_report_signature_age_hours=args.max_report_signature_age_hours,
-            run_id=_normalize_run_id(args.run_id),
-        )
-    except Exception as exc:
-        msg = f"integration fleet validation failed: {exc}"
+        args = _build_parser().parse_args()
+        repo_root = Path(__file__).resolve().parent.parent
+
+        config_errors = _validate_cli_configuration(args)
+        if config_errors:
+            if args.json:
+                print(json.dumps({"ok": False, "errors": config_errors}, indent=2, sort_keys=True))
+            else:
+                for err in config_errors:
+                    print(f"[config-error] {err}", file=sys.stderr)
+            return 2
+
+        try:
+            payload = _build_payload(
+                repo_root,
+                timeout_s=args.timeout_s,
+                include_wsl_diagnosis=args.include_wsl_diagnosis,
+                polars_report=args.polars_report,
+                dask_report=args.dask_report,
+                ray_report=args.ray_report,
+                otel_report=getattr(args, "otel_report", None),
+                fallback_on_pressure=args.fallback_on_pressure,
+                fallback_report_dir=args.fallback_report_dir,
+                max_fallback_report_age_hours=args.max_fallback_report_age_hours,
+                require_signed_report_inputs=args.require_signed_report_inputs,
+                verify_report_input_signatures=args.verify_report_input_signatures,
+                report_signature_public_key=args.report_signature_public_key,
+                report_allowed_key_ids=args.report_allowed_key_id,
+                max_report_signature_age_hours=args.max_report_signature_age_hours,
+                run_id=_normalize_run_id(args.run_id),
+            )
+        except Exception as exc:
+            msg = f"integration fleet validation failed: {exc}"
+            if args.json:
+                print(json.dumps({"ok": False, "errors": [msg]}, indent=2, sort_keys=True))
+            else:
+                print(f"[FAIL] {msg}", file=sys.stderr)
+            return 1
+
+        rendered = json.dumps(payload, indent=2, sort_keys=True)
+
+        if args.output:
+            output_path = Path(args.output)
+            if not output_path.is_absolute():
+                output_path = repo_root / output_path
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            output_path.write_text(rendered + "\n", encoding="utf-8")
+
         if args.json:
-            print(json.dumps({"ok": False, "errors": [msg]}, indent=2, sort_keys=True))
+            print(rendered)
         else:
-            print(f"[FAIL] {msg}", file=sys.stderr)
-        return 1
+            summary = payload.get("summary", {})
+            if not isinstance(summary, dict):
+                print("error: summary must be an object", file=sys.stderr)
+                return 2
+            overall_healthy_raw = summary.get("overall_healthy", False)
+            if not isinstance(overall_healthy_raw, bool):
+                print("error: summary.overall_healthy must be boolean", file=sys.stderr)
+                return 2
+            status = "PASS" if overall_healthy_raw else "FAIL"
+            healthy = summary.get("components_healthy", 0)
+            total = summary.get("components_total", 0)
+            risk = summary.get("risk_level", "unknown")
+            print(f"[{status}] integration health {healthy}/{total} healthy (risk={risk})")
+            for comp in payload.get("components", []):
+                comp_name = str(comp.get("tool", "unknown"))
+                comp_state = "ok" if comp.get("healthy") else "FAIL"
+                print(f"  {comp_name}: {comp_state}")
 
-    rendered = json.dumps(payload, indent=2, sort_keys=True)
-
-    if args.output:
-        output_path = Path(args.output)
-        if not output_path.is_absolute():
-            output_path = repo_root / output_path
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        output_path.write_text(rendered + "\n", encoding="utf-8")
-
-    if args.json:
-        print(rendered)
-    else:
         summary = payload.get("summary", {})
         if not isinstance(summary, dict):
             print("error: summary must be an object", file=sys.stderr)
@@ -1270,28 +1289,16 @@ def main() -> int:
         if not isinstance(overall_healthy_raw, bool):
             print("error: summary.overall_healthy must be boolean", file=sys.stderr)
             return 2
-        status = "PASS" if overall_healthy_raw else "FAIL"
-        healthy = summary.get("components_healthy", 0)
-        total = summary.get("components_total", 0)
-        risk = summary.get("risk_level", "unknown")
-        print(f"[{status}] integration health {healthy}/{total} healthy (risk={risk})")
-        for comp in payload.get("components", []):
-            comp_name = str(comp.get("tool", "unknown"))
-            comp_state = "ok" if comp.get("healthy") else "FAIL"
-            print(f"  {comp_name}: {comp_state}")
 
-    summary = payload.get("summary", {})
-    if not isinstance(summary, dict):
-        print("error: summary must be an object", file=sys.stderr)
+        if args.require_healthy and not overall_healthy_raw:
+            return 1
+        return 0
+    except OSError as exc:
+        print(f"error: integration fleet report I/O failed: {exc}", file=sys.stderr)
         return 2
-    overall_healthy_raw = summary.get("overall_healthy", False)
-    if not isinstance(overall_healthy_raw, bool):
-        print("error: summary.overall_healthy must be boolean", file=sys.stderr)
-        return 2
-
-    if args.require_healthy and not overall_healthy_raw:
+    except Exception as exc:
+        print(f"error: integration fleet validation failed: {exc}", file=sys.stderr)
         return 1
-    return 0
 
 
 if __name__ == "__main__":

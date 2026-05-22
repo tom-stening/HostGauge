@@ -912,3 +912,28 @@ def test_build_lineage_verify_command_rejects_non_typed_policy_inputs(tmp_path: 
         )
     else:
         raise AssertionError("expected ValueError for non-typed lineage policy input")
+
+
+def test_main_returns_2_when_repo_root_resolution_fails(monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    class _Args:
+        dry_run = False
+        skip_lineage_verify = False
+        require_signed_artifacts = False
+        verify_signed_artifacts = False
+        signature_public_key = ""
+        allowed_key_id: list[str] = []
+        max_signature_age_hours = 0
+        integration_require_signed_report_inputs = False
+        integration_verify_report_input_signatures = False
+        integration_report_allowed_key_id: list[str] = []
+        integration_max_report_signature_age_hours = 0
+
+    monkeypatch.setattr(module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})())
+    monkeypatch.setattr(module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path")))
+
+    assert module.main() == 2
+    payload = json.loads(capsys.readouterr().out)
+    assert payload.get("ok") is False
+    assert any("fleet guard cycle I/O failed: bad path" in row for row in payload.get("errors", []))
