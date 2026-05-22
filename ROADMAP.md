@@ -29,7 +29,8 @@ For a quick status read, jump straight to the milestone table that matches the a
 - Deterministic import-failure guards are now in place across CLI entrypoints that depend on `runtime_guard`, so missing dependency/import faults no longer crash at module import time.
 - Fleet guard/report CLIs now avoid direct `SystemExit("error: ...")` paths in `main()` and consistently return deterministic non-zero codes with explicit stderr messages.
 - Worker aggregation/reporting CLIs now classify top-level failures into I/O (`2`) versus runtime (`1`) to preserve machine-verifiable CI behavior under setup and parser faults.
-- Regression tests were added for each hardening slice and full-suite stability remains green in the `1090+` passing range after each wave.
+- Parser/setup OSError regressions were expanded across remaining CLI and config suites (including benchmark and watcher paths), closing remaining parser-fault contract gaps under `main()`.
+- Regression tests were added for each hardening slice and full-suite stability remains green in the `1120+` passing range after each wave.
 
 ## Core Principle
 
