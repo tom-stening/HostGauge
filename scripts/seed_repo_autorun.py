@@ -96,6 +96,9 @@ def main() -> int:
         print("  2) ensure runtime_guard is installed in the active environment")
         print(f"  3) optional disable toggle: export {args.env_prefix}_AUTOSTART=0")
         return 0
+    except OSError as exc:
+        print(f"error: repo autostart seeding I/O failed: {exc}", file=sys.stderr)
+        return 2
     except Exception as exc:
         print(f"error: repo autostart seeding failed: {exc}", file=sys.stderr)
         return 1

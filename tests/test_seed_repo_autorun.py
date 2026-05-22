@@ -124,3 +124,25 @@ def test_main_returns_1_when_content_generation_raises(monkeypatch, tmp_path, ca
 
     assert code == 1
     assert "error: repo autostart seeding failed: content boom" in captured.err
+
+
+def test_main_returns_2_when_repo_path_resolution_fails(monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    class _Args:
+        repo_path = "/tmp/repo"
+        stage = "repo-autostart"
+        interval_s = 30.0
+        cooldown_s = 30.0
+        env_prefix = "RUNTIME_GUARD"
+        force = False
+
+    monkeypatch.setattr(module, "_parse_args", lambda: _Args())
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path")))
+
+    code = module.main()
+    captured = capsys.readouterr()
+
+    assert code == 2
+    assert "error: repo autostart seeding I/O failed: bad path" in captured.err
