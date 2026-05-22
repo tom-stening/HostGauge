@@ -25,6 +25,28 @@ def test_guarded_cli_scripts_keep_import_failure_contract() -> None:
         )
 
 
+def test_guarded_cli_import_unavailable_branch_returns_one() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    scripts_dir = repo_root / "scripts"
+
+    guarded_scripts = sorted(
+        path
+        for path in scripts_dir.glob("*.py")
+        if "_RUNTIME_GUARD_IMPORT_ERROR" in path.read_text(encoding="utf-8")
+    )
+
+    assert guarded_scripts, "expected at least one guarded CLI script"
+
+    for script_path in guarded_scripts:
+        content = script_path.read_text(encoding="utf-8")
+        marker = "runtime_guard import failed"
+        assert marker in content, f"{script_path.name} missing import-failure marker"
+        after_marker = content.split(marker, 1)[1]
+        assert "return 1" in after_marker, (
+            f"{script_path.name} import-unavailable path missing return 1"
+        )
+
+
 def test_guarded_cli_scripts_have_import_failure_regressions() -> None:
     repo_root = Path(__file__).resolve().parent.parent
 
