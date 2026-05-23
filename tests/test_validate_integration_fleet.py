@@ -890,6 +890,52 @@ def test_component_from_report_verify_signatures_calls_crypto_backend(tmp_path: 
     assert comp["healthy"] is True
 
 
+def test_component_from_report_trims_signature_public_key_before_verification(
+    tmp_path: Path, monkeypatch
+):
+    module = _load_module()
+    report = tmp_path / "signed-trimmed-key.json"
+    payload = _stamp_report_payload(
+        {
+            "tool": "validate_polars_integration",
+            "milestone": "M1-I01",
+            "ok": True,
+            "api_importable": True,
+            "scan_budget_api": {"available": True},
+            "native_callback_api": {"available": True},
+            "provenance": {"generated_at_utc": "2099-01-01T00:00:00Z"},
+        }
+    )
+    payload["provenance"]["signature"] = {
+        "mode": "detached",
+        "signed_field": "artifact_sha256",
+        "signed_value": payload["provenance"]["artifact_sha256"],
+        "algorithm": "ed25519",
+        "key_id": "test-key",
+        "signature": "deadbeef",
+    }
+    report.write_text(json.dumps(payload), encoding="utf-8")
+
+    captured_public_key_paths: list[Path] = []
+
+    def _fake_verify_detached_signature(**kwargs):
+        captured_public_key_paths.append(kwargs["public_key_path"])
+        return True, "ok"
+
+    monkeypatch.setattr(module, "_verify_detached_signature", _fake_verify_detached_signature)
+
+    comp = module._component_from_report(
+        "polars",
+        report,
+        require_signed=True,
+        verify_signatures=True,
+        signature_public_key=" /tmp/public.pem ",
+    )
+
+    assert comp["healthy"] is True
+    assert captured_public_key_paths == [Path("/tmp/public.pem")]
+
+
 def test_component_from_report_rejects_non_string_signature_envelope_fields(tmp_path: Path):
     module = _load_module()
     report = tmp_path / "bad-signature-types.json"

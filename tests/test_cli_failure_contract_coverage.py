@@ -833,7 +833,9 @@ def test_validate_integration_fleet_suite_keeps_signature_policy_forwarding_mark
 
     required_markers = [
         "test_build_payload_normalizes_and_forwards_report_allowed_key_ids",
+        "test_component_from_report_trims_signature_public_key_before_verification",
         "report_allowed_key_ids=[\" key-a \", \"\", \"   \", \"key-b\", \"key-a\"]",
+        "signature_public_key=\" /tmp/public.pem \"",
         "captured_allowed_keys",
         "keys == {\"key-a\", \"key-b\"}",
     ]
