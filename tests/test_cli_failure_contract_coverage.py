@@ -789,6 +789,7 @@ def test_fleet_cycle_suite_keeps_lineage_command_assembly_markers() -> None:
     required_markers = [
         "test_build_lineage_verify_command_normalizes_key_id_values",
         "test_build_lineage_verify_command_keeps_flag_value_adjacency",
+        "test_build_lineage_verify_command_omits_signature_key_when_verification_disabled",
         "--signature-public-key",
         "--expected-report-allowed-key-id",
     ]

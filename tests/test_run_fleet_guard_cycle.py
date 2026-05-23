@@ -1005,6 +1005,32 @@ def test_build_lineage_verify_command_keeps_flag_value_adjacency(tmp_path: Path)
     assert cmd[cmd.index("--expected-max-report-signature-age-hours") + 1] == "12"
 
 
+def test_build_lineage_verify_command_omits_signature_key_when_verification_disabled(
+    tmp_path: Path,
+):
+    module = _load_module()
+
+    cmd = module._build_lineage_verify_command(
+        Path("/repo"),
+        tmp_path / "repo_guard_enforcement.json",
+        tmp_path / "integration_fleet_status.json",
+        tmp_path / "repo_guard_runtime_status.json",
+        require_signed=False,
+        verify_signatures=False,
+        signature_public_key="/tmp/public.pem",
+        allowed_key_ids=[],
+        max_signature_age_hours=0,
+        expected_require_signed_report_inputs=False,
+        expected_verify_report_input_signatures=False,
+        expected_report_allowed_key_ids=[],
+        expected_max_report_signature_age_hours=0,
+    )
+
+    assert "--verify-signatures" not in cmd
+    assert "--signature-public-key" not in cmd
+    assert "/tmp/public.pem" not in cmd
+
+
 def test_main_returns_2_when_repo_root_resolution_fails(monkeypatch, capsys) -> None:
     module = _load_module()
 
