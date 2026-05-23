@@ -240,3 +240,29 @@ def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) ->
 
     assert result_code == 2
     assert "error: training certification report I/O failed: bad parser" in captured.err
+
+
+def test_main_returns_1_when_attendee_evaluation_raises(monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    class _Args:
+        attendees = "attendees.json"
+        required_labs = 5
+        min_score = 80.0
+        output = ""
+        fail_on_gaps = False
+
+    monkeypatch.setattr(module.argparse.ArgumentParser, "parse_args", lambda self: _Args())
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(module, "_load_attendees", lambda _path: [{"name": "alice"}])
+    monkeypatch.setattr(
+        module,
+        "_evaluate_attendee",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("boom")),
+    )
+
+    result_code = module.main()
+    captured = capsys.readouterr()
+
+    assert result_code == 1
+    assert "error: training certification report failed: boom" in captured.err
