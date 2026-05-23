@@ -812,8 +812,10 @@ def test_fleet_cycle_suite_keeps_step_command_policy_wiring_markers() -> None:
     required_markers = [
         "test_build_step_commands_omits_integration_signature_key_without_verification",
         "test_build_step_commands_normalizes_integration_allowed_key_ids",
+        "test_build_step_commands_normalizes_runtime_extension_rss_specs",
         "--report-signature-public-key",
         "--report-allowed-key-id",
+        "--fail-on-extension-rss",
     ]
 
     for marker in required_markers:

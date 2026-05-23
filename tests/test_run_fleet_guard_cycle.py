@@ -562,6 +562,41 @@ def test_build_step_commands_normalizes_integration_allowed_key_ids(tmp_path: Pa
     assert "" not in integration_cmd
 
 
+def test_build_step_commands_normalizes_runtime_extension_rss_specs(tmp_path: Path):
+    module = _load_module()
+
+    class _Args:
+        root = "/tmp/workspace"
+        reports_dir = str(tmp_path / "reports")
+        include_wsl_diagnosis = False
+        integration_fallback_on_pressure = False
+        integration_fallback_report_dir = "reports"
+        integration_max_fallback_report_age_hours = 0
+        integration_require_signed_report_inputs = False
+        integration_verify_report_input_signatures = False
+        integration_report_signature_public_key = ""
+        integration_report_allowed_key_id: list[str] = []
+        integration_max_report_signature_age_hours = 0
+        fail_on_unenforced = False
+        fail_on_integration_unhealthy = False
+        fail_on_wsl_risk = None
+        fail_on_extension_total_rss_mb = 0
+        fail_on_extension_rss = [
+            " ms-python.vscode-pylance=800 ",
+            "",
+            "   ",
+            "ms-toolsai.jupyter=600",
+        ]
+        run_id = "ci-runtime-extension-rss"
+
+    _, _, runtime_cmd, _, _, _ = module._build_step_commands(_Args(), Path("/repo"))
+
+    indices = [idx for idx, token in enumerate(runtime_cmd) if token == "--fail-on-extension-rss"]
+    values = [runtime_cmd[idx + 1] for idx in indices]
+
+    assert values == ["ms-python.vscode-pylance=800", "ms-toolsai.jupyter=600"]
+
+
 def test_build_step_commands_preserves_child_output_path_wiring(tmp_path: Path):
     module = _load_module()
 

@@ -422,7 +422,12 @@ def _build_step_commands(args: argparse.Namespace, repo_root: Path) -> tuple[lis
             ["--fail-on-extension-total-rss-mb", str(args.fail_on_extension_total_rss_mb)]
         )
     for spec in args.fail_on_extension_rss:
-        runtime_cmd.extend(["--fail-on-extension-rss", spec])
+        if not isinstance(spec, str):
+            continue
+        normalized_spec = spec.strip()
+        if not normalized_spec:
+            continue
+        runtime_cmd.extend(["--fail-on-extension-rss", normalized_spec])
     if run_id:
         runtime_cmd.extend(["--run-id", run_id])
 
