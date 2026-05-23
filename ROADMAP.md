@@ -43,7 +43,8 @@ For a quick status read, jump straight to the milestone table that matches the a
 - Script-level guardrails now enforce structured JSON failure emission markers in JSON-capable reliability CLIs to protect machine-readable contract continuity.
 - Key reliability suites now have guardrail enforcement for unexpected runtime-exception regression markers (`...failed...`, non-zero exit expectations) to keep runtime-failure paths continuously exercised.
 - Runtime-exception guardrails are now expanded across orchestration/enforcement/watcher/autorun/aggregation reliability suites to reduce drift risk in top-level `Exception -> 1` behavior tests.
-- Regression tests were added for each hardening slice and full-suite stability remains green in the `1146+` passing range after each wave.
+- Guardrails now also enforce machine-readable failure-schema/failure-gate assertion markers in fleet orchestration/runtime-report reliability suites to protect JSON contract continuity.
+- Regression tests were added for each hardening slice and full-suite stability remains green in the `1147+` passing range after each wave.
 
 ## Core Principle
 

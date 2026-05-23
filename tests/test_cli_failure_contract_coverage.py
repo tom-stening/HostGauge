@@ -310,6 +310,11 @@ def test_key_reliability_suites_keep_json_failure_schema_assertions() -> None:
     repo_root = Path(__file__).resolve().parent.parent
 
     required_markers: dict[str, list[str]] = {
+        "tests/test_run_fleet_guard_cycle.py": [
+            "payload = json.loads",
+            "payload.get(\"ok\") is False",
+            "payload.get(\"errors\", [])",
+        ],
         "tests/test_benchmark_runtime_guard_cli.py": [
             "payload = json.loads",
             "payload.get(\"ok\") is False",
@@ -358,6 +363,28 @@ def test_key_reliability_suites_keep_json_failure_schema_assertions() -> None:
         content = path.read_text(encoding="utf-8")
         for marker in markers:
             assert marker in content, f"{rel_path} missing JSON schema assertion marker: {marker}"
+
+
+def test_runtime_report_suite_keeps_machine_readable_failure_gate_assertions() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+
+    required_markers: dict[str, list[str]] = {
+        "tests/test_repo_guard_fleet_report.py": [
+            "runtime = json.loads",
+            "runtime.get(\"summary\", {})",
+            "runtime.get(\"failed_gates\", [])",
+            "error: runtime report generation failed",
+        ],
+    }
+
+    for rel_path, markers in required_markers.items():
+        path = repo_root / rel_path
+        assert path.exists(), f"missing expected test file: {rel_path}"
+        content = path.read_text(encoding="utf-8")
+        for marker in markers:
+            assert marker in content, (
+                f"{rel_path} missing machine-readable failure-gate marker: {marker}"
+            )
 
 
 def test_json_capable_reliability_clis_keep_structured_failure_emission_markers() -> None:
