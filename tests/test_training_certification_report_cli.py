@@ -266,3 +266,43 @@ def test_main_returns_1_when_attendee_evaluation_raises(monkeypatch, capsys) -> 
 
     assert result_code == 1
     assert "error: training certification report failed: boom" in captured.err
+
+
+def test_training_report_writes_valid_json_to_output_file(tmp_path: Path) -> None:
+    attendees = tmp_path / "attendees.json"
+    output_path = tmp_path / "report.json"
+    attendees.write_text(
+        json.dumps(
+            [
+                {
+                    "name": "alice",
+                    "labs_completed": 5,
+                    "capstone_submitted": True,
+                    "framework_demo": True,
+                    "automation_demo": True,
+                    "assessment_score": 85,
+                },
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(_script_path()),
+            "--attendees",
+            str(attendees),
+            "--output",
+            str(output_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert proc.returncode == 0
+    assert proc.stdout == "", "stdout must be empty when --output is given"
+    assert output_path.exists(), "output file must be created"
+    written = json.loads(output_path.read_text(encoding="utf-8"))
+    assert "all_certified" in written

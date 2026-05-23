@@ -96,6 +96,41 @@ def test_soc2_cli_ready_with_required_controls_scope_exits_0(tmp_path: Path):
     assert payload["missing_required_controls"] == []
 
 
+def test_soc2_cli_writes_valid_json_to_output_file(tmp_path: Path):
+    import json as _json
+
+    controls = tmp_path / "controls.json"
+    evidence = tmp_path / "evidence.json"
+    output_path = tmp_path / "readiness.json"
+
+    controls.write_text(_json.dumps({"CC6.1": True}), encoding="utf-8")
+    evidence.write_text(
+        _json.dumps({"CC6.1": ["access-review-log"]}), encoding="utf-8"
+    )
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(_script_path()),
+            "--controls",
+            str(controls),
+            "--evidence",
+            str(evidence),
+            "--output",
+            str(output_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert proc.returncode == 0
+    assert proc.stdout == "", "stdout must be empty when --output is given"
+    assert output_path.exists(), "output file must be created"
+    written = _json.loads(output_path.read_text(encoding="utf-8"))
+    assert "status" in written
+
+
 def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) -> None:
     module = _load_module()
     monkeypatch.setattr(

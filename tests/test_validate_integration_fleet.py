@@ -1706,3 +1706,38 @@ def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) ->
     assert module.main() == 2
     captured = capsys.readouterr()
     assert "error: integration fleet report I/O failed: bad parser" in captured.err
+
+
+def test_main_writes_valid_json_to_output_file(monkeypatch, tmp_path, capsys) -> None:
+    module = _load_module()
+    output_path = tmp_path / "fleet.json"
+    expected_payload = {"ok": True, "components": [], "summary": {"overall_healthy": True}}
+
+    class _Args:
+        json = False
+        output = str(output_path)
+        require_healthy = False
+        include_wsl_diagnosis = False
+        timeout_s = 1
+        polars_report = None
+        dask_report = None
+        ray_report = None
+        otel_report = None
+        fallback_on_pressure = False
+        fallback_report_dir = "reports"
+        run_id = ""
+        max_fallback_report_age_hours = 0
+        require_signed_report_inputs = False
+        verify_report_input_signatures = False
+        report_signature_public_key = ""
+        report_allowed_key_id: list[str] = []
+        max_report_signature_age_hours = 0
+
+    monkeypatch.setattr(module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})())
+    monkeypatch.setattr(module, "_build_payload", lambda *args, **kwargs: expected_payload)
+
+    assert module.main() == 0
+    assert output_path.exists(), "output file must be created"
+    written = json.loads(output_path.read_text(encoding="utf-8"))
+    assert written["ok"] is True
+    assert "components" in written

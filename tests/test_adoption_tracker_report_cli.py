@@ -183,3 +183,47 @@ def test_main_returns_1_when_scorecard_builder_raises(monkeypatch, capsys) -> No
 
     assert result_code == 1
     assert "error: adoption tracker report failed: boom" in captured.err
+
+
+def test_tracker_report_writes_valid_json_to_output_file(tmp_path: Path):
+    tracker = tmp_path / "ADOPTION_TRACKER.md"
+    output_path = tmp_path / "report.json"
+    tracker.write_text(
+        "\n".join(
+            [
+                "# Enterprise Adoption Tracker",
+                "",
+                "## Tracking Fields",
+                "",
+                "| Team ID | Organization | Industry | Stage | Primary Use Case | Integration Mode | Start Date | Last Update | Outcome Metric | Next Action |",
+                "|---|---|---|---|---|---|---|---|---|---|",
+                "| T01 | Org1 | Fin | Pilot | Use case A | Library | 2026-01-01 | 2026-01-02 | Metric A | Next |",
+                "| T02 | Org2 | Fin | Production | Use case B | CLI | 2026-01-01 | 2026-01-02 | Metric B | Next |",
+                "| T03 | Org3 | Fin | Pilot | Use case C | Background | 2026-01-01 | 2026-01-02 | Metric C | Next |",
+                "| T04 | Org4 | Fin | Expanded | Use case D | Pytest | 2026-01-01 | 2026-01-02 | Metric D | Next |",
+                "| T05 | Org5 | Fin | Pilot | Use case E | Audit | 2026-01-01 | 2026-01-02 | Metric E | Next |",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(_script_path()),
+            "--tracker",
+            str(tracker),
+            "--output",
+            str(output_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert proc.returncode == 0
+    assert proc.stdout == "", "stdout must be empty when --output is given"
+    assert output_path.exists(), "output file must be created"
+    written = json.loads(output_path.read_text(encoding="utf-8"))
+    assert "all_criteria_met" in written
+    assert "criteria" in written
