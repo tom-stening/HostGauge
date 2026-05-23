@@ -536,6 +536,7 @@ def test_key_reliability_suites_keep_runtime_exception_regressions() -> None:
         "tests/test_aggregate_worker_reports.py": [
             "test_returns_1_when_runtime_guard_import_unavailable",
             "aggregate worker reports failed",
+            "RuntimeError(\"boom\")",
             "code == 1",
         ],
         "tests/test_aggregate_workers_cli.py": [

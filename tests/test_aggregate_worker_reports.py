@@ -639,3 +639,21 @@ def test_returns_2_when_output_directory_creation_fails(monkeypatch, tmp_path, c
 
     assert code == 2
     assert "error: could not create output directory" in captured.err
+
+
+def test_main_returns_1_when_unexpected_exception_raised(
+    monkeypatch, tmp_path, capsys
+) -> None:
+    module = _load_module()
+    monkeypatch.setattr(
+        sys, "argv", ["aggregate_worker_reports", "--input", str(tmp_path / "x.jsonl")]
+    )
+    monkeypatch.setattr(
+        module,
+        "_validate_cli_configuration",
+        lambda _args: (_ for _ in ()).throw(RuntimeError("boom")),
+    )
+    result_code = module.main()
+    captured = capsys.readouterr()
+    assert result_code == 1
+    assert "aggregate worker reports failed: boom" in captured.err
