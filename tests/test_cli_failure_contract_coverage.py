@@ -565,18 +565,26 @@ def test_key_reliability_suites_keep_runtime_exception_regressions() -> None:
         ],
         "tests/test_validate_ray_integration_script.py": [
             "runtime guard validation failed",
+            "RuntimeError(\"boom\")",
+            "ray integration validation failed: boom",
             "result_code == 1",
         ],
         "tests/test_validate_dask_integration_script.py": [
             "runtime guard validation failed",
+            "RuntimeError(\"boom\")",
+            "dask integration validation failed: boom",
             "result_code == 1",
         ],
         "tests/test_validate_polars_integration_script.py": [
             "runtime guard validation failed",
+            "RuntimeError(\"boom\")",
+            "polars integration validation failed: boom",
             "result_code == 1",
         ],
         "tests/test_validate_otel_integration_script.py": [
             "runtime guard validation failed",
+            "RuntimeError(\"boom\")",
+            "otel integration validation failed: boom",
             "result_code == 1",
         ],
     }

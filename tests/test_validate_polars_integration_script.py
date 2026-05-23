@@ -292,3 +292,18 @@ def test_main_returns_1_with_stderr_when_runtime_guard_import_unavailable(
 
     assert result_code == 1
     assert "[FAIL] runtime_guard not importable: missing runtime_guard" in captured.err
+
+
+def test_main_returns_1_when_validation_raises_unexpected_exception(
+    monkeypatch, capsys
+) -> None:
+    module = _load_module()
+    monkeypatch.setattr(
+        module,
+        "_build_parser",
+        lambda: (_ for _ in ()).throw(RuntimeError("boom")),
+    )
+    result_code = module.main()
+    captured = capsys.readouterr()
+    assert result_code == 1
+    assert "polars integration validation failed: boom" in captured.err
