@@ -156,3 +156,30 @@ def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) ->
 
     assert result_code == 2
     assert "error: tracker report I/O failed: bad parser" in captured.err
+
+
+def test_main_returns_1_when_scorecard_builder_raises(monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    class _Args:
+        tracker = "ADOPTION_TRACKER.md"
+        output = ""
+        fail_on_gaps = False
+
+    monkeypatch.setattr(
+        module.argparse.ArgumentParser,
+        "parse_args",
+        lambda self: _Args(),
+    )
+    monkeypatch.setattr(module.Path, "read_text", lambda self, encoding="utf-8": "")
+    monkeypatch.setattr(
+        module,
+        "build_adoption_scorecard",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("boom")),
+    )
+
+    result_code = module.main()
+    captured = capsys.readouterr()
+
+    assert result_code == 1
+    assert "error: adoption tracker report failed: boom" in captured.err

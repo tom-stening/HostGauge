@@ -443,6 +443,16 @@ def test_key_reliability_suites_keep_runtime_exception_regressions() -> None:
     repo_root = Path(__file__).resolve().parent.parent
 
     required_runtime_markers: dict[str, list[str]] = {
+        "tests/test_adoption_scorecard_cli.py": [
+            "RuntimeError(\"boom\")",
+            "adoption scorecard failed",
+            "result_code == 1",
+        ],
+        "tests/test_adoption_tracker_report_cli.py": [
+            "RuntimeError(\"boom\")",
+            "adoption tracker report failed",
+            "result_code == 1",
+        ],
         "tests/test_run_fleet_guard_cycle.py": [
             "RuntimeError(\"boom\")",
             "payload.get(\"ok\") is False",
