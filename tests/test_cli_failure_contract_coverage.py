@@ -410,3 +410,53 @@ def test_json_capable_reliability_clis_keep_structured_failure_emission_markers(
         content = path.read_text(encoding="utf-8")
         for marker in markers:
             assert marker in content, f"{script_name} missing JSON failure emission marker: {marker}"
+
+
+def test_key_reliability_suites_keep_runtime_exception_regressions() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+
+    required_runtime_markers: dict[str, list[str]] = {
+        "tests/test_benchmark_runtime_guard_cli.py": [
+            "RuntimeError(\"boom\")",
+            "benchmark failed",
+            "result_code == 1",
+        ],
+        "tests/test_stress_runtime_guard.py": [
+            "RuntimeError(\"boom\")",
+            "stress test failed",
+            "result_code == 1",
+        ],
+        "tests/test_validate_integration_fleet.py": [
+            "integration fleet validation failed",
+            "payload.get(\"ok\") is False",
+            "module.main() == 1",
+        ],
+        "tests/test_verify_fleet_artifact_lineage.py": [
+            "lineage verification failed",
+            "payload.get(\"ok\") is False",
+            "result_code == 1",
+        ],
+        "tests/test_validate_ray_integration_script.py": [
+            "runtime guard validation failed",
+            "result_code == 1",
+        ],
+        "tests/test_validate_dask_integration_script.py": [
+            "runtime guard validation failed",
+            "result_code == 1",
+        ],
+        "tests/test_validate_polars_integration_script.py": [
+            "runtime guard validation failed",
+            "result_code == 1",
+        ],
+        "tests/test_validate_otel_integration_script.py": [
+            "runtime guard validation failed",
+            "result_code == 1",
+        ],
+    }
+
+    for rel_path, markers in required_runtime_markers.items():
+        path = repo_root / rel_path
+        assert path.exists(), f"missing expected test file: {rel_path}"
+        content = path.read_text(encoding="utf-8")
+        for marker in markers:
+            assert marker in content, f"{rel_path} missing runtime regression marker: {marker}"
