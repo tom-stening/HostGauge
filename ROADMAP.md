@@ -47,7 +47,7 @@ For a quick status read, jump straight to the milestone table that matches the a
 - Runtime-exception behavior regressions were added for adoption governance CLIs (`adoption_scorecard`, `adoption_tracker_report`) and folded into guardrail coverage to prevent `Exception -> 1` drift.
 - Runtime-exception behavior regressions were added for SOC2/training reliability CLIs (`soc2_audit_initiation_bundle`, `soc2_audit_kickoff_pack`, `soc2_readiness_report`, `training_certification_report`) and folded into guardrail coverage to prevent `Exception -> 1` drift.
 - WSL crash-triage reliability guardrails now also enforce runtime-exception regression markers in `test_wsl_preflight.py` to protect top-level `wsl preflight failed` classification continuity.
-- Added `scripts/pytest_low_memory.py` plus focused coverage to run pytest in bounded file batches (fresh process per batch), providing a repeatable local OOM-mitigation path for crash-prone WSL/editor sessions.
+- Added `scripts/pytest_low_memory.py` plus focused coverage to run pytest in bounded file batches (fresh process per batch), providing a repeatable local OOM-mitigation path for crash-prone WSL/editor sessions, now with resumable persisted batch state (`--resume`, `--state-file`, `--clear-state`) so interrupted/OOM runs can continue from the last completed batch instead of restarting from batch 1.
 - Regression tests were added for each hardening slice and full-suite stability remains green in the `1153+` passing range after each wave.
 
 ## Core Principle

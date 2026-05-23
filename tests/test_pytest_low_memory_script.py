@@ -52,6 +52,9 @@ def test_main_returns_2_when_tests_root_missing(monkeypatch, capsys) -> None:
         max_batches = 0
         dry_run = False
         json = True
+        resume = False
+        state_file = ".runtime_guard_pytest_low_memory_state.json"
+        clear_state = False
         pytest_args: list[str] = []
 
     monkeypatch.setattr(module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})())
@@ -76,6 +79,9 @@ def test_main_returns_0_in_dry_run(monkeypatch, tmp_path, capsys) -> None:
         max_batches = 0
         dry_run = True
         json = True
+        resume = False
+        state_file = ".runtime_guard_pytest_low_memory_state.json"
+        clear_state = False
         pytest_args: list[str] = []
 
     repo_root = Path(__file__).resolve().parent.parent
@@ -106,6 +112,9 @@ def test_main_returns_1_when_a_batch_fails(monkeypatch, tmp_path, capsys) -> Non
         max_batches = 0
         dry_run = False
         json = True
+        resume = False
+        state_file = ".runtime_guard_pytest_low_memory_state.json"
+        clear_state = False
         pytest_args: list[str] = ["--", "-q"]
 
     repo_root = Path(__file__).resolve().parent.parent
@@ -128,3 +137,110 @@ def test_main_returns_1_when_a_batch_fails(monkeypatch, tmp_path, capsys) -> Non
     assert payload.get("ok") is False
     assert payload.get("batches_executed") == 2
     assert any("failed with exit code" in row for row in payload.get("errors", []))
+
+
+def test_main_resume_starts_after_completed_batches(monkeypatch, tmp_path, capsys) -> None:
+    module = _load_module()
+    t1 = tmp_path / "test_a.py"
+    t2 = tmp_path / "test_b.py"
+    t1.write_text("", encoding="utf-8")
+    t2.write_text("", encoding="utf-8")
+
+    class _Args:
+        tests_root = "tests"
+        pattern = "test_*.py"
+        batch_size = 1
+        max_batches = 0
+        dry_run = False
+        json = True
+        resume = True
+        state_file = ".pytest-low-mem-state.json"
+        clear_state = False
+        pytest_args: list[str] = ["--", "-q"]
+
+    repo_root = Path(__file__).resolve().parent.parent
+    monkeypatch.setattr(module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})())
+    monkeypatch.setattr(module.Path, "resolve", lambda self: repo_root / "scripts" / "pytest_low_memory.py")
+    monkeypatch.setattr(module, "_discover_test_files", lambda *_args, **_kwargs: [t1, t2])
+
+    pytest_args = module._sanitize_pytest_args(list(_Args.pytest_args))
+    signature = module._plan_signature(
+        tests_root=_Args.tests_root,
+        pattern=_Args.pattern,
+        batch_size=_Args.batch_size,
+        max_batches=_Args.max_batches,
+        files=[t1, t2],
+        pytest_args=pytest_args,
+    )
+    state_path = repo_root / _Args.state_file
+    state_path.write_text(
+        json.dumps({"completed_batches": 1, "plan_signature": signature}),
+        encoding="utf-8",
+    )
+
+    calls = {"count": 0}
+
+    def _fake_run_batch(_repo_root, _files, _args):
+        calls["count"] += 1
+        return 0
+
+    monkeypatch.setattr(module, "_run_batch", _fake_run_batch)
+
+    result_code = module.main()
+    payload = json.loads(capsys.readouterr().out)
+
+    assert result_code == 0
+    assert payload.get("ok") is True
+    assert payload.get("resume_start_batch") == 2
+    assert payload.get("state_status") == "resumed"
+    assert calls["count"] == 1
+    assert not state_path.exists()
+
+
+def test_main_clear_state_ignores_previous_progress(monkeypatch, tmp_path, capsys) -> None:
+    module = _load_module()
+    t1 = tmp_path / "test_a.py"
+    t2 = tmp_path / "test_b.py"
+    t1.write_text("", encoding="utf-8")
+    t2.write_text("", encoding="utf-8")
+
+    class _Args:
+        tests_root = "tests"
+        pattern = "test_*.py"
+        batch_size = 1
+        max_batches = 0
+        dry_run = False
+        json = True
+        resume = True
+        state_file = ".pytest-low-mem-state-clear.json"
+        clear_state = True
+        pytest_args: list[str] = ["--", "-q"]
+
+    repo_root = Path(__file__).resolve().parent.parent
+    monkeypatch.setattr(module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})())
+    monkeypatch.setattr(module.Path, "resolve", lambda self: repo_root / "scripts" / "pytest_low_memory.py")
+    monkeypatch.setattr(module, "_discover_test_files", lambda *_args, **_kwargs: [t1, t2])
+
+    state_path = repo_root / _Args.state_file
+    state_path.write_text(
+        json.dumps({"completed_batches": 99, "plan_signature": "stale"}),
+        encoding="utf-8",
+    )
+
+    calls = {"count": 0}
+
+    def _fake_run_batch(_repo_root, _files, _args):
+        calls["count"] += 1
+        return 0
+
+    monkeypatch.setattr(module, "_run_batch", _fake_run_batch)
+
+    result_code = module.main()
+    payload = json.loads(capsys.readouterr().out)
+
+    assert result_code == 0
+    assert payload.get("ok") is True
+    assert payload.get("resume_start_batch") == 1
+    assert payload.get("state_status") == "none"
+    assert calls["count"] == 2
+    assert not state_path.exists()

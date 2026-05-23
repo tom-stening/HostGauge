@@ -51,6 +51,24 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Emit machine-readable JSON summary",
     )
     parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Resume from last completed batch recorded in --state-file",
+    )
+    parser.add_argument(
+        "--state-file",
+        default=".runtime_guard_pytest_low_memory_state.json",
+        help=(
+            "Path to persisted batch progress state "
+            "(default: .runtime_guard_pytest_low_memory_state.json)"
+        ),
+    )
+    parser.add_argument(
+        "--clear-state",
+        action="store_true",
+        help="Clear any existing --state-file before execution",
+    )
+    parser.add_argument(
         "pytest_args",
         nargs=argparse.REMAINDER,
         help="Extra args passed to pytest (prefix with --)",
@@ -85,6 +103,18 @@ def _validate_cli_configuration(args: argparse.Namespace) -> list[str]:
     if not isinstance(json_output, bool):
         errors.append("--json flag must be boolean")
 
+    resume = getattr(args, "resume", False)
+    if not isinstance(resume, bool):
+        errors.append("--resume flag must be boolean")
+
+    clear_state = getattr(args, "clear_state", False)
+    if not isinstance(clear_state, bool):
+        errors.append("--clear-state flag must be boolean")
+
+    state_file = getattr(args, "state_file", "")
+    if not isinstance(state_file, str) or not state_file.strip():
+        errors.append("--state-file must be a non-empty string path")
+
     return errors
 
 
@@ -101,6 +131,40 @@ def _sanitize_pytest_args(raw_args: list[str]) -> list[str]:
     if args and args[0] == "--":
         args = args[1:]
     return args
+
+
+def _plan_signature(
+    *,
+    tests_root: str,
+    pattern: str,
+    batch_size: int,
+    max_batches: int,
+    files: list[Path],
+    pytest_args: list[str],
+) -> str:
+    payload = {
+        "tests_root": tests_root,
+        "pattern": pattern,
+        "batch_size": batch_size,
+        "max_batches": max_batches,
+        "files": [str(path) for path in files],
+        "pytest_args": list(pytest_args),
+    }
+    return json.dumps(payload, sort_keys=True, separators=(",", ":"))
+
+
+def _load_state(path: Path) -> dict[str, Any] | None:
+    if not path.exists():
+        return None
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        return None
+    return raw
+
+
+def _write_state(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def _run_batch(repo_root: Path, files: list[Path], pytest_args: list[str]) -> int:
@@ -158,9 +222,40 @@ def main() -> int:
             )
             return 2
 
+        pytest_args = _sanitize_pytest_args(list(args.pytest_args))
+        if not pytest_args:
+            pytest_args = ["-q"]
+
+        state_path = repo_root / str(args.state_file)
+        if args.clear_state and state_path.exists():
+            state_path.unlink()
+
         batches = _chunk(discovered, int(args.batch_size))
         if int(args.max_batches) > 0:
             batches = batches[: int(args.max_batches)]
+
+        plan_signature = _plan_signature(
+            tests_root=str(args.tests_root),
+            pattern=str(args.pattern),
+            batch_size=int(args.batch_size),
+            max_batches=int(args.max_batches),
+            files=discovered,
+            pytest_args=pytest_args,
+        )
+
+        start_batch = 1
+        state_status = "none"
+        if args.resume:
+            state = _load_state(state_path)
+            if isinstance(state, dict):
+                state_sig = state.get("plan_signature")
+                completed = state.get("completed_batches")
+                if state_sig == plan_signature and isinstance(completed, int) and completed >= 0:
+                    start_batch = min(len(batches) + 1, completed + 1)
+                    state_status = "resumed"
+                else:
+                    state_status = "ignored"
+                    start_batch = 1
 
         if args.dry_run:
             _emit(
@@ -170,21 +265,42 @@ def main() -> int:
                     "files_discovered": len(discovered),
                     "batches_total": len(batches),
                     "batches_executed": 0,
+                    "resume_start_batch": start_batch,
+                    "state_status": state_status,
                 },
                 as_json=args.json,
             )
             return 0
 
-        pytest_args = _sanitize_pytest_args(list(args.pytest_args))
-        if not pytest_args:
-            pytest_args = ["-q"]
-
         executed = 0
+        if start_batch > len(batches):
+            _emit(
+                {
+                    "ok": True,
+                    "files_discovered": len(discovered),
+                    "batches_total": len(batches),
+                    "batches_executed": 0,
+                    "resume_start_batch": start_batch,
+                    "state_status": state_status,
+                },
+                as_json=args.json,
+            )
+            return 0
+
         for idx, batch in enumerate(batches, start=1):
+            if idx < start_batch:
+                continue
             print(f"[batch {idx}/{len(batches)}] files={len(batch)}", file=sys.stderr)
             result_code = _run_batch(repo_root, batch, pytest_args)
             executed += 1
             if result_code != 0:
+                _write_state(
+                    state_path,
+                    {
+                        "completed_batches": idx - 1,
+                        "plan_signature": plan_signature,
+                    },
+                )
                 _emit(
                     {
                         "ok": False,
@@ -194,10 +310,23 @@ def main() -> int:
                         "files_discovered": len(discovered),
                         "batches_total": len(batches),
                         "batches_executed": executed,
+                        "resume_start_batch": start_batch,
+                        "state_status": state_status,
                     },
                     as_json=args.json,
                 )
                 return 1
+
+            _write_state(
+                state_path,
+                {
+                    "completed_batches": idx,
+                    "plan_signature": plan_signature,
+                },
+            )
+
+        if state_path.exists():
+            state_path.unlink()
 
         _emit(
             {
@@ -205,6 +334,8 @@ def main() -> int:
                 "files_discovered": len(discovered),
                 "batches_total": len(batches),
                 "batches_executed": executed,
+                "resume_start_batch": start_batch,
+                "state_status": state_status,
             },
             as_json=args.json,
         )

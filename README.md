@@ -380,6 +380,12 @@ python3 scripts/pytest_low_memory.py --dry-run --json
 
 # Run only the first 2 batches while triaging a crash-prone workspace
 python3 scripts/pytest_low_memory.py --batch-size 10 --max-batches 2 -- --maxfail=1 -q
+
+# Resume after an OOM or editor restart from the last completed batch
+python3 scripts/pytest_low_memory.py --resume --batch-size 20 -- --maxfail=1 -q
+
+# Reset saved progress and start from batch 1
+python3 scripts/pytest_low_memory.py --clear-state --batch-size 20 -- --maxfail=1 -q
 ```
 
 ---
