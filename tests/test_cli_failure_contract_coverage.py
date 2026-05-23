@@ -601,3 +601,61 @@ def test_key_reliability_suites_keep_runtime_exception_regressions() -> None:
         content = path.read_text(encoding="utf-8")
         for marker in markers:
             assert marker in content, f"{rel_path} missing runtime regression marker: {marker}"
+
+
+def test_key_cli_scripts_keep_output_file_write_contract_tests() -> None:
+    """Guard against drift in --output file-write contract tests.
+
+    Every script with a --output flag must have at least one test that:
+    - passes --output <path> end-to-end
+    - reads the written file with read_text()
+    - parses it with json.loads() or asserts written keys
+    """
+    repo_root = Path(__file__).resolve().parent.parent
+
+    required_write_markers: dict[str, list[str]] = {
+        "tests/test_adoption_scorecard_cli.py": [
+            "output_path",
+            "output_path.read_text",
+            "written",
+        ],
+        "tests/test_aggregate_worker_reports.py": [
+            "output_path",
+            "output_path.read_text",
+            "written",
+        ],
+        "tests/test_aggregate_workers_cli.py": [
+            "output_path",
+            "output_path.read_text",
+            "written",
+        ],
+        "tests/test_adoption_tracker_report_cli.py": [
+            "output_path",
+            "output_path.read_text",
+            "written",
+        ],
+        "tests/test_soc2_readiness_report_cli.py": [
+            "output_path",
+            "output_path.read_text",
+            "written",
+        ],
+        "tests/test_training_certification_report_cli.py": [
+            "output_path",
+            "output_path.read_text",
+            "written",
+        ],
+        "tests/test_validate_integration_fleet.py": [
+            "output_path",
+            "output_path.read_text",
+            "written",
+        ],
+    }
+
+    for rel_path, markers in required_write_markers.items():
+        path = repo_root / rel_path
+        assert path.exists(), f"missing expected test file: {rel_path}"
+        content = path.read_text(encoding="utf-8")
+        for marker in markers:
+            assert marker in content, (
+                f"{rel_path} missing --output file-write contract marker: {marker!r}"
+            )
