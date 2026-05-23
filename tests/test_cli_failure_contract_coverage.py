@@ -358,3 +358,55 @@ def test_key_reliability_suites_keep_json_failure_schema_assertions() -> None:
         content = path.read_text(encoding="utf-8")
         for marker in markers:
             assert marker in content, f"{rel_path} missing JSON schema assertion marker: {marker}"
+
+
+def test_json_capable_reliability_clis_keep_structured_failure_emission_markers() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    scripts_dir = repo_root / "scripts"
+
+    required_script_markers: dict[str, list[str]] = {
+        "benchmark_runtime_guard.py": [
+            "if args.json:",
+            "json.dumps({\"ok\": False, \"errors\": [msg]}",
+        ],
+        "stress_test_runtime_guard.py": [
+            "if args.json:",
+            "json.dumps({\"ok\": False, \"errors\": [msg]}",
+        ],
+        "validate_integration_fleet.py": [
+            "if args.json:",
+            "json.dumps({\"ok\": False, \"errors\":",
+        ],
+        "verify_fleet_artifact_lineage.py": [
+            "if args.json:",
+            "\"ok\": False,",
+            "lineage verification I/O failed:",
+        ],
+        "validate_ray_integration.py": [
+            "if args.json:",
+            "json.dumps(report, sort_keys=True)",
+            "report[\"api_importable\"] = False",
+        ],
+        "validate_dask_integration.py": [
+            "if args.json:",
+            "json.dumps(report, sort_keys=True)",
+            "report[\"api_importable\"] = False",
+        ],
+        "validate_polars_integration.py": [
+            "if args.json:",
+            "json.dumps(report, sort_keys=True)",
+            "report[\"api_importable\"] = False",
+        ],
+        "validate_otel_integration.py": [
+            "if args.json:",
+            "json.dumps(report, sort_keys=True)",
+            "report[\"api_importable\"] = False",
+        ],
+    }
+
+    for script_name, markers in required_script_markers.items():
+        path = scripts_dir / script_name
+        assert path.exists(), f"missing expected script: {script_name}"
+        content = path.read_text(encoding="utf-8")
+        for marker in markers:
+            assert marker in content, f"{script_name} missing JSON failure emission marker: {marker}"
