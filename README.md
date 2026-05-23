@@ -362,6 +362,26 @@ def _memory_gate():
     _guard.check_and_log(stage="pytest")
 ```
 
+### Low-memory suite execution (WSL/OOM mitigation)
+
+When editor + browser + test processes compete for RAM, running the full suite in
+one pytest process can destabilize the session. Use the batched runner to keep
+peak memory lower by restarting pytest between file groups:
+
+```bash
+python3 scripts/pytest_low_memory.py --batch-size 20 -- --maxfail=1 -q
+```
+
+Useful variants:
+
+```bash
+# Preview plan without executing tests
+python3 scripts/pytest_low_memory.py --dry-run --json
+
+# Run only the first 2 batches while triaging a crash-prone workspace
+python3 scripts/pytest_low_memory.py --batch-size 10 --max-batches 2 -- --maxfail=1 -q
+```
+
 ---
 
 ## Background Monitoring
