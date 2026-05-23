@@ -1299,6 +1299,63 @@ def test_build_payload_rejects_empty_component_report_path_strings(tmp_path: Pat
             raise AssertionError(f"expected ValueError for empty {report_name} path")
 
 
+def test_build_payload_normalizes_and_forwards_report_allowed_key_ids(
+    tmp_path: Path, monkeypatch
+):
+    module = _load_module()
+
+    polars_report = tmp_path / "polars.json"
+    dask_report = tmp_path / "dask.json"
+    ray_report = tmp_path / "ray.json"
+    otel_report = tmp_path / "otel.json"
+    for path in (polars_report, dask_report, ray_report, otel_report):
+        path.write_text("{}", encoding="utf-8")
+
+    captured_allowed_keys: dict[str, set[str]] = {}
+    captured_signature_age: dict[str, int] = {}
+
+    def _fake_component_from_report(tool_name, report_path, **kwargs):
+        allowed = kwargs.get("allowed_key_ids", set())
+        captured_allowed_keys[tool_name] = set(allowed)
+        captured_signature_age[tool_name] = int(kwargs.get("max_signature_age_hours", 0))
+        return {
+            "tool": tool_name,
+            "healthy": True,
+            "api_importable": True,
+            "required_checks_ok": True,
+            "source": "report",
+            "warnings": [],
+            "errors": [],
+        }
+
+    monkeypatch.setattr(module, "_component_from_report", _fake_component_from_report)
+
+    payload = module._build_payload(
+        tmp_path,
+        timeout_s=1,
+        include_wsl_diagnosis=False,
+        polars_report=str(polars_report),
+        dask_report=str(dask_report),
+        ray_report=str(ray_report),
+        otel_report=str(otel_report),
+        fallback_on_pressure=False,
+        fallback_report_dir="reports",
+        max_fallback_report_age_hours=0,
+        require_signed_report_inputs=True,
+        verify_report_input_signatures=True,
+        report_signature_public_key="/tmp/public.pem",
+        report_allowed_key_ids=[" key-a ", "", "   ", "key-b", "key-a"],
+        max_report_signature_age_hours=24,
+        run_id="ci-run-signature-policy",
+    )
+
+    assert payload.get("summary", {}).get("overall_healthy") is True
+    assert set(captured_allowed_keys) == {"polars", "dask", "ray", "otel"}
+    for tool_name, keys in captured_allowed_keys.items():
+        assert keys == {"key-a", "key-b"}, f"unexpected keys for {tool_name}: {keys}"
+        assert captured_signature_age[tool_name] == 24
+
+
 def test_run_validator_timeout_returns_unhealthy_component(tmp_path: Path, monkeypatch):
     module = _load_module()
 

@@ -820,3 +820,25 @@ def test_fleet_cycle_suite_keeps_step_command_policy_wiring_markers() -> None:
         assert marker in content, (
             f"{rel_path} missing step command policy wiring marker: {marker!r}"
         )
+
+
+def test_validate_integration_fleet_suite_keeps_signature_policy_forwarding_markers() -> None:
+    """Protect report-signature policy normalization in fleet payload assembly."""
+    repo_root = Path(__file__).resolve().parent.parent
+    rel_path = "tests/test_validate_integration_fleet.py"
+    path = repo_root / rel_path
+
+    assert path.exists(), f"missing expected test file: {rel_path}"
+    content = path.read_text(encoding="utf-8")
+
+    required_markers = [
+        "test_build_payload_normalizes_and_forwards_report_allowed_key_ids",
+        "report_allowed_key_ids=[\" key-a \", \"\", \"   \", \"key-b\", \"key-a\"]",
+        "captured_allowed_keys",
+        "keys == {\"key-a\", \"key-b\"}",
+    ]
+
+    for marker in required_markers:
+        assert marker in content, (
+            f"{rel_path} missing signature policy forwarding marker: {marker!r}"
+        )
