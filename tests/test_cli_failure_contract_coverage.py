@@ -416,6 +416,41 @@ def test_key_reliability_suites_keep_runtime_exception_regressions() -> None:
     repo_root = Path(__file__).resolve().parent.parent
 
     required_runtime_markers: dict[str, list[str]] = {
+        "tests/test_run_fleet_guard_cycle.py": [
+            "RuntimeError(\"boom\")",
+            "payload.get(\"ok\") is False",
+            "result_code == 1",
+        ],
+        "tests/test_repo_guard_fleet_report.py": [
+            "RuntimeError(\"boom\")",
+            "runtime report generation failed",
+            "result_code == 1",
+        ],
+        "tests/test_enforce_runtime_guard_all_repos.py": [
+            "RuntimeError(\"boom\")",
+            "error: enforcement failed",
+            "code == 1",
+        ],
+        "tests/test_runtime_guard_repo_watcher.py": [
+            "test_main_returns_1_when_runtime_guard_constructor_raises",
+            "error: watcher failed",
+            "module.main() == 1",
+        ],
+        "tests/test_seed_repo_autorun.py": [
+            "test_main_returns_1_when_content_generation_raises",
+            "repo autostart seeding failed",
+            "code == 1",
+        ],
+        "tests/test_aggregate_worker_reports.py": [
+            "test_returns_1_when_runtime_guard_import_unavailable",
+            "aggregate worker reports failed",
+            "code == 1",
+        ],
+        "tests/test_aggregate_workers_cli.py": [
+            "test_main_returns_1_when_aggregation_raises_unexpected_exception",
+            "aggregate workers failed",
+            "code == 1",
+        ],
         "tests/test_benchmark_runtime_guard_cli.py": [
             "RuntimeError(\"boom\")",
             "benchmark failed",
