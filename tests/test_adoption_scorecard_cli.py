@@ -94,6 +94,38 @@ def test_cli_warns_and_sets_unknown_stage_for_non_string_stage(tmp_path: Path):
     assert payload["stage_counts"]["unknown"] == 1
 
 
+def test_cli_writes_valid_json_to_output_file(tmp_path: Path) -> None:
+    input_path = tmp_path / "records.json"
+    output_path = tmp_path / "scorecard.json"
+    input_path.write_text(
+        json.dumps(
+            [{"team": "alpha", "stage": "production", "evidence": ["access-review-log"]}]
+        ),
+        encoding="utf-8",
+    )
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(_script_path()),
+            "--input",
+            str(input_path),
+            "--output",
+            str(output_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert proc.returncode == 0
+    assert proc.stdout == "", "stdout must be empty when --output is given"
+    assert output_path.exists(), "output file must be created"
+    written = json.loads(output_path.read_text(encoding="utf-8"))
+    assert written["input_records"] == 1
+    assert isinstance(written["validation_warnings"], list)
+
+
 def test_cli_rejects_non_object_input_rows(tmp_path: Path):
     input_path = tmp_path / "records.json"
     input_path.write_text(

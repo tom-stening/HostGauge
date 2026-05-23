@@ -451,3 +451,33 @@ def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) ->
 
     assert code == 2
     assert "error: aggregate workers I/O failed: bad parser" in captured.err
+
+
+def test_main_writes_valid_json_to_output_file(monkeypatch, tmp_path) -> None:
+    import json
+
+    module = _load_module()
+    input_path = tmp_path / "workers.jsonl"
+    input_path.write_text("{}\n", encoding="utf-8")
+    output_path = tmp_path / "summary.json"
+
+    monkeypatch.setattr(
+        module,
+        "aggregate_worker_reports_jsonl",
+        lambda _path: {
+            "any_pressure": False,
+            "pressured_workers": 0,
+            "critical_workers": 0,
+            "total_workers": 0,
+        },
+    )
+
+    code = module.main(
+        ["--input", str(input_path), "--output", str(output_path)]
+    )
+
+    assert code == 0
+    assert output_path.exists(), "output file must be created"
+    written = json.loads(output_path.read_text(encoding="utf-8"))
+    assert written["any_pressure"] is False
+    assert written["total_workers"] == 0

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -521,6 +522,9 @@ def test_writes_output_when_parent_directory_missing(monkeypatch, tmp_path) -> N
 
     assert module.main() == 0
     assert output_path.exists()
+    written = json.loads(output_path.read_text(encoding="utf-8"))
+    assert written["any_pressure"] is False
+    assert written["total_workers"] == 0
 
 
 def test_returns_1_when_runtime_guard_import_unavailable(monkeypatch, tmp_path, capsys) -> None:
