@@ -463,6 +463,11 @@ def test_key_reliability_suites_keep_runtime_exception_regressions() -> None:
             "training certification report failed",
             "result_code == 1",
         ],
+        "tests/test_wsl_preflight.py": [
+            "RuntimeError(\"diagnose boom\")",
+            "error: wsl preflight failed",
+            "rc == 1",
+        ],
         "tests/test_adoption_scorecard_cli.py": [
             "RuntimeError(\"boom\")",
             "adoption scorecard failed",

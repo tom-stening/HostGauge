@@ -46,6 +46,7 @@ For a quick status read, jump straight to the milestone table that matches the a
 - Guardrails now also enforce machine-readable failure-schema/failure-gate assertion markers in fleet orchestration/runtime-report reliability suites to protect JSON contract continuity.
 - Runtime-exception behavior regressions were added for adoption governance CLIs (`adoption_scorecard`, `adoption_tracker_report`) and folded into guardrail coverage to prevent `Exception -> 1` drift.
 - Runtime-exception behavior regressions were added for SOC2/training reliability CLIs (`soc2_audit_initiation_bundle`, `soc2_audit_kickoff_pack`, `soc2_readiness_report`, `training_certification_report`) and folded into guardrail coverage to prevent `Exception -> 1` drift.
+- WSL crash-triage reliability guardrails now also enforce runtime-exception regression markers in `test_wsl_preflight.py` to protect top-level `wsl preflight failed` classification continuity.
 - Regression tests were added for each hardening slice and full-suite stability remains green in the `1153+` passing range after each wave.
 
 ## Core Principle
