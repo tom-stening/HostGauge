@@ -707,3 +707,17 @@ def test_fleet_cycle_suite_keeps_child_output_wiring_markers() -> None:
         assert marker in content, (
             f"{rel_path} missing fleet-cycle output wiring marker: {marker!r}"
         )
+
+
+def test_fleet_cycle_suite_has_no_nested_test_functions() -> None:
+    """Prevent silently skipped tests caused by nested test defs."""
+    repo_root = Path(__file__).resolve().parent.parent
+    rel_path = "tests/test_run_fleet_guard_cycle.py"
+    path = repo_root / rel_path
+
+    assert path.exists(), f"missing expected test file: {rel_path}"
+    content = path.read_text(encoding="utf-8")
+
+    assert "\n    def test_" not in content, (
+        f"{rel_path} contains nested test defs that pytest will not collect"
+    )

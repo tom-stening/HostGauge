@@ -571,40 +571,40 @@ def test_validate_run_id_consistency_returns_false_for_mismatched_reports(tmp_pa
     assert run_ids["repo_guard_runtime_status"] == "ci-a"
 
 
-    def test_validate_run_id_consistency_handles_invalid_report_json(tmp_path: Path):
-        module = _load_module()
+def test_validate_run_id_consistency_handles_invalid_report_json(tmp_path: Path):
+    module = _load_module()
 
-        enforcement = tmp_path / "repo_guard_enforcement.json"
-        integration = tmp_path / "integration_fleet_status.json"
-        runtime = tmp_path / "repo_guard_runtime_status.json"
+    enforcement = tmp_path / "repo_guard_enforcement.json"
+    integration = tmp_path / "integration_fleet_status.json"
+    runtime = tmp_path / "repo_guard_runtime_status.json"
 
-        enforcement.write_text(json.dumps({"run_id": "ci-a"}), encoding="utf-8")
-        integration.write_text("{not json", encoding="utf-8")
-        runtime.write_text(json.dumps({"run_id": "ci-a"}), encoding="utf-8")
+    enforcement.write_text(json.dumps({"run_id": "ci-a"}), encoding="utf-8")
+    integration.write_text("{not json", encoding="utf-8")
+    runtime.write_text(json.dumps({"run_id": "ci-a"}), encoding="utf-8")
 
-        ok, run_ids = module._validate_run_id_consistency(enforcement, integration, runtime)
-        assert ok is False
-        assert run_ids["repo_guard_enforcement"] == "ci-a"
-        assert run_ids["integration_fleet_status"] == ""
-        assert run_ids["repo_guard_runtime_status"] == "ci-a"
+    ok, run_ids = module._validate_run_id_consistency(enforcement, integration, runtime)
+    assert ok is False
+    assert run_ids["repo_guard_enforcement"] == "ci-a"
+    assert run_ids["integration_fleet_status"] == ""
+    assert run_ids["repo_guard_runtime_status"] == "ci-a"
 
 
-    def test_validate_run_id_consistency_rejects_non_string_run_ids(tmp_path: Path):
-        module = _load_module()
+def test_validate_run_id_consistency_rejects_non_string_run_ids(tmp_path: Path):
+    module = _load_module()
 
-        enforcement = tmp_path / "repo_guard_enforcement.json"
-        integration = tmp_path / "integration_fleet_status.json"
-        runtime = tmp_path / "repo_guard_runtime_status.json"
+    enforcement = tmp_path / "repo_guard_enforcement.json"
+    integration = tmp_path / "integration_fleet_status.json"
+    runtime = tmp_path / "repo_guard_runtime_status.json"
 
-        enforcement.write_text(json.dumps({"run_id": 123}), encoding="utf-8")
-        integration.write_text(json.dumps({"summary": {"run_id": "ci-a"}}), encoding="utf-8")
-        runtime.write_text(json.dumps({"run_id": "ci-a"}), encoding="utf-8")
+    enforcement.write_text(json.dumps({"run_id": 123}), encoding="utf-8")
+    integration.write_text(json.dumps({"summary": {"run_id": "ci-a"}}), encoding="utf-8")
+    runtime.write_text(json.dumps({"run_id": "ci-a"}), encoding="utf-8")
 
-        ok, run_ids = module._validate_run_id_consistency(enforcement, integration, runtime)
-        assert ok is False
-        assert run_ids["repo_guard_enforcement"] == ""
-        assert run_ids["integration_fleet_status"] == "ci-a"
-        assert run_ids["repo_guard_runtime_status"] == "ci-a"
+    ok, run_ids = module._validate_run_id_consistency(enforcement, integration, runtime)
+    assert ok is False
+    assert run_ids["repo_guard_enforcement"] == ""
+    assert run_ids["integration_fleet_status"] == "ci-a"
+    assert run_ids["repo_guard_runtime_status"] == "ci-a"
 
 
 def test_summarize_runtime_report(tmp_path: Path):
@@ -724,89 +724,89 @@ def test_main_returns_1_with_structured_error_when_run_step_raises(
     assert any("fleet guard cycle failed" in row for row in payload.get("errors", []))
 
 
-    def test_summarize_runtime_report_handles_invalid_json(tmp_path: Path):
-        module = _load_module()
-        path = tmp_path / "runtime.json"
-        path.write_text("{not json", encoding="utf-8")
+def test_summarize_runtime_report_handles_invalid_json(tmp_path: Path):
+    module = _load_module()
+    path = tmp_path / "runtime.json"
+    path.write_text("{not json", encoding="utf-8")
 
-        summary = module._summarize_runtime_report(path)
-        assert summary["run_id"] == ""
-        assert summary["overall_runtime_healthy"] is False
-        assert summary["fully_enforced"] is False
-        assert summary["recommendation_count"] == 0
-        assert "parse_error" in summary
-
-
-    def test_summarize_runtime_report_handles_non_object_payload(tmp_path: Path):
-        module = _load_module()
-        path = tmp_path / "runtime.json"
-        path.write_text(json.dumps([]), encoding="utf-8")
-
-        summary = module._summarize_runtime_report(path)
-        assert summary["run_id"] == ""
-        assert summary["overall_runtime_healthy"] is False
-        assert summary["fully_enforced"] is False
-        assert summary["recommendation_count"] == 0
-        assert "must be a JSON object" in summary["parse_error"]
+    summary = module._summarize_runtime_report(path)
+    assert summary["run_id"] == ""
+    assert summary["overall_runtime_healthy"] is False
+    assert summary["fully_enforced"] is False
+    assert summary["recommendation_count"] == 0
+    assert "parse_error" in summary
 
 
-    def test_summarize_runtime_report_rejects_malformed_summary_field_types(tmp_path: Path):
-        module = _load_module()
-        path = tmp_path / "runtime.json"
-        path.write_text(
-            json.dumps(
-                {
-                    "run_id": "ci-1",
-                    "summary": {
-                        "overall_runtime_healthy": "true",
-                        "fully_enforced": "true",
-                        "integration_overall_healthy": "false",
-                        "wsl_risk_level": {"level": "high"},
-                        "recommendation_count": "5",
-                    },
-                }
-            ),
-            encoding="utf-8",
-        )
+def test_summarize_runtime_report_handles_non_object_payload(tmp_path: Path):
+    module = _load_module()
+    path = tmp_path / "runtime.json"
+    path.write_text(json.dumps([]), encoding="utf-8")
 
-        summary = module._summarize_runtime_report(path)
-        assert summary["run_id"] == "ci-1"
-        assert summary["overall_runtime_healthy"] is False
-        assert summary["fully_enforced"] is False
-        assert summary["integration_overall_healthy"] is None
-        assert summary["wsl_risk_level"] is None
-        assert summary["recommendation_count"] == 0
-        assert any("summary.overall_runtime_healthy must be boolean" in row for row in summary["parse_warnings"])
-        assert any("summary.fully_enforced must be boolean" in row for row in summary["parse_warnings"])
-        assert any("summary.integration_overall_healthy must be boolean or null" in row for row in summary["parse_warnings"])
-        assert any("summary.wsl_risk_level must be string or null" in row for row in summary["parse_warnings"])
-        assert any("summary.recommendation_count must be a non-negative integer" in row for row in summary["parse_warnings"])
+    summary = module._summarize_runtime_report(path)
+    assert summary["run_id"] == ""
+    assert summary["overall_runtime_healthy"] is False
+    assert summary["fully_enforced"] is False
+    assert summary["recommendation_count"] == 0
+    assert "must be a JSON object" in summary["parse_error"]
 
 
-    def test_summarize_runtime_report_rejects_non_string_run_id_fields(tmp_path: Path):
-        module = _load_module()
-        path = tmp_path / "runtime.json"
-        path.write_text(
-            json.dumps(
-                {
-                    "run_id": 321,
-                    "summary": {
-                        "run_id": ["ci-1"],
-                        "overall_runtime_healthy": True,
-                        "fully_enforced": True,
-                        "integration_overall_healthy": True,
-                        "wsl_risk_level": "low",
-                        "recommendation_count": 1,
-                    },
-                }
-            ),
-            encoding="utf-8",
-        )
+def test_summarize_runtime_report_rejects_malformed_summary_field_types(tmp_path: Path):
+    module = _load_module()
+    path = tmp_path / "runtime.json"
+    path.write_text(
+        json.dumps(
+            {
+                "run_id": "ci-1",
+                "summary": {
+                    "overall_runtime_healthy": "true",
+                    "fully_enforced": "true",
+                    "integration_overall_healthy": "false",
+                    "wsl_risk_level": {"level": "high"},
+                    "recommendation_count": "5",
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
 
-        summary = module._summarize_runtime_report(path)
-        assert summary["run_id"] == ""
-        assert summary["overall_runtime_healthy"] is True
-        assert summary["fully_enforced"] is True
+    summary = module._summarize_runtime_report(path)
+    assert summary["run_id"] == "ci-1"
+    assert summary["overall_runtime_healthy"] is False
+    assert summary["fully_enforced"] is False
+    assert summary["integration_overall_healthy"] is None
+    assert summary["wsl_risk_level"] is None
+    assert summary["recommendation_count"] == 0
+    assert any("summary.overall_runtime_healthy must be boolean" in row for row in summary["parse_warnings"])
+    assert any("summary.fully_enforced must be boolean" in row for row in summary["parse_warnings"])
+    assert any("summary.integration_overall_healthy must be boolean or null" in row for row in summary["parse_warnings"])
+    assert any("summary.wsl_risk_level must be string or null" in row for row in summary["parse_warnings"])
+    assert any("summary.recommendation_count must be a non-negative integer" in row for row in summary["parse_warnings"])
+
+
+def test_summarize_runtime_report_rejects_non_string_run_id_fields(tmp_path: Path):
+    module = _load_module()
+    path = tmp_path / "runtime.json"
+    path.write_text(
+        json.dumps(
+            {
+                "run_id": 321,
+                "summary": {
+                    "run_id": ["ci-1"],
+                    "overall_runtime_healthy": True,
+                    "fully_enforced": True,
+                    "integration_overall_healthy": True,
+                    "wsl_risk_level": "low",
+                    "recommendation_count": 1,
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    summary = module._summarize_runtime_report(path)
+    assert summary["run_id"] == ""
+    assert summary["overall_runtime_healthy"] is True
+    assert summary["fully_enforced"] is True
 
 
 def test_build_lineage_verify_command_contains_expected_paths(tmp_path: Path):
