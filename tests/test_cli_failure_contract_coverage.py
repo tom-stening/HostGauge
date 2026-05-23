@@ -798,3 +798,25 @@ def test_fleet_cycle_suite_keeps_lineage_command_assembly_markers() -> None:
         assert marker in content, (
             f"{rel_path} missing lineage command assembly marker: {marker!r}"
         )
+
+
+def test_fleet_cycle_suite_keeps_step_command_policy_wiring_markers() -> None:
+    """Protect integration step-command signature policy wiring contracts."""
+    repo_root = Path(__file__).resolve().parent.parent
+    rel_path = "tests/test_run_fleet_guard_cycle.py"
+    path = repo_root / rel_path
+
+    assert path.exists(), f"missing expected test file: {rel_path}"
+    content = path.read_text(encoding="utf-8")
+
+    required_markers = [
+        "test_build_step_commands_omits_integration_signature_key_without_verification",
+        "test_build_step_commands_normalizes_integration_allowed_key_ids",
+        "--report-signature-public-key",
+        "--report-allowed-key-id",
+    ]
+
+    for marker in required_markers:
+        assert marker in content, (
+            f"{rel_path} missing step command policy wiring marker: {marker!r}"
+        )
