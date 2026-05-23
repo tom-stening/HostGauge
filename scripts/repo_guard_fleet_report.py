@@ -175,6 +175,8 @@ def _validate_cli_configuration(args: argparse.Namespace) -> list[str]:
         value = getattr(args, field, "")
         if not isinstance(value, str):
             errors.append(f"--{field.replace('_', '-')} must be a string")
+        elif not value.strip():
+            errors.append(f"--{field.replace('_', '-')} must be a non-empty string path")
 
     for field in [
         "no_proc_scan",
@@ -207,7 +209,7 @@ def _validate_cli_configuration(args: argparse.Namespace) -> list[str]:
         errors.append("--fail-on-extension-rss values must be strings")
     else:
         for item in fail_on_extension_rss:
-            if not isinstance(item, str):
+            if not isinstance(item, str) or not item.strip():
                 errors.append("--fail-on-extension-rss values must be strings")
                 break
 

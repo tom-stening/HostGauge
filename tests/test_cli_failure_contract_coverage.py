@@ -375,6 +375,8 @@ def test_runtime_report_suite_keeps_machine_readable_failure_gate_assertions() -
             "runtime.get(\"summary\", {})",
             "runtime.get(\"failed_gates\", [])",
             "error: runtime report generation failed",
+            "test_validate_cli_configuration_rejects_empty_path_like_arguments",
+            "test_validate_cli_configuration_rejects_empty_extension_specs",
         ],
     }
 

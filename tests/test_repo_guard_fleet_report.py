@@ -236,6 +236,50 @@ def test_validate_cli_configuration_rejects_non_string_extension_specs() -> None
     assert any("--fail-on-extension-rss values must be strings" in row for row in errors)
 
 
+def test_validate_cli_configuration_rejects_empty_path_like_arguments() -> None:
+    module = _load_module()
+
+    class _Args:
+        enforcement_report = "   "
+        output = ""
+        integration_report = "\t"
+        run_id = ""
+        no_proc_scan = False
+        include_wsl_diagnosis = False
+        fail_on_unenforced = False
+        fail_on_integration_unhealthy = False
+        fail_on_run_id_mismatch = False
+        fail_on_wsl_risk = None
+        fail_on_extension_total_rss_mb = 0
+        fail_on_extension_rss: list[str] = []
+
+    errors = module._validate_cli_configuration(_Args())
+    assert any("--enforcement-report must be a non-empty string path" in row for row in errors)
+    assert any("--output must be a non-empty string path" in row for row in errors)
+    assert any("--integration-report must be a non-empty string path" in row for row in errors)
+
+
+def test_validate_cli_configuration_rejects_empty_extension_specs() -> None:
+    module = _load_module()
+
+    class _Args:
+        enforcement_report = "reports/repo_guard_enforcement.json"
+        output = "reports/repo_guard_runtime_status.json"
+        integration_report = "reports/integration_fleet_status.json"
+        run_id = ""
+        no_proc_scan = False
+        include_wsl_diagnosis = False
+        fail_on_unenforced = False
+        fail_on_integration_unhealthy = False
+        fail_on_run_id_mismatch = False
+        fail_on_wsl_risk = None
+        fail_on_extension_total_rss_mb = 0
+        fail_on_extension_rss = [" ", "ms-python.vscode-pylance=500"]
+
+    errors = module._validate_cli_configuration(_Args())
+    assert any("--fail-on-extension-rss values must be strings" in row for row in errors)
+
+
 def test_validate_cli_configuration_rejects_invalid_wsl_threshold_type() -> None:
     module = _load_module()
 
