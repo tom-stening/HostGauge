@@ -831,6 +831,31 @@ def test_fleet_cycle_suite_keeps_step_command_policy_wiring_markers() -> None:
         )
 
 
+def test_benchmark_and_stress_suites_keep_out_path_config_validation_markers() -> None:
+    """Protect whitespace-safe out-path config validation in reliability benchmark CLIs."""
+    repo_root = Path(__file__).resolve().parent.parent
+
+    required_markers: dict[str, list[str]] = {
+        "tests/test_benchmark_runtime_guard_cli.py": [
+            "test_validate_cli_configuration_rejects_whitespace_out_path",
+            "--out must be a non-empty string path when provided",
+        ],
+        "tests/test_stress_runtime_guard.py": [
+            "test_validate_cli_configuration_rejects_whitespace_out_path",
+            "--out must be a non-empty string path when provided",
+        ],
+    }
+
+    for rel_path, markers in required_markers.items():
+        path = repo_root / rel_path
+        assert path.exists(), f"missing expected test file: {rel_path}"
+        content = path.read_text(encoding="utf-8")
+        for marker in markers:
+            assert marker in content, (
+                f"{rel_path} missing out-path config validation marker: {marker!r}"
+            )
+
+
 def test_validate_integration_fleet_suite_keeps_signature_policy_forwarding_markers() -> None:
     """Protect report-signature policy normalization in fleet payload assembly."""
     repo_root = Path(__file__).resolve().parent.parent

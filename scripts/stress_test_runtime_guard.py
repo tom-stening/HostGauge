@@ -103,6 +103,8 @@ def _validate_cli_configuration(args: argparse.Namespace) -> list[str]:
     out = getattr(args, "out", "")
     if not isinstance(out, str):
         errors.append("--out must be a string")
+    elif out != "" and not out.strip():
+        errors.append("--out must be a non-empty string path when provided")
 
     for field in ["fail_on_p99_ms"]:
         value = getattr(args, field, -1.0)

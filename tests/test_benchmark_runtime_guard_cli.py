@@ -76,6 +76,24 @@ def test_validate_cli_configuration_rejects_warmup_greater_or_equal_iterations()
     assert any("--warmup must be less than --iterations" in row for row in errors)
 
 
+def test_validate_cli_configuration_rejects_whitespace_out_path() -> None:
+    module = _load_module()
+
+    class _Args:
+        json = False
+        disable_top_procs = False
+        out = "   "
+        iterations = 100
+        warmup = 10
+        stage = "benchmark"
+        fail_on_check_p99_ms = -1.0
+        fail_on_snapshot_p99_ms = -1.0
+        fail_on_peak_kib = -1
+
+    errors = module._validate_cli_configuration(_Args())
+    assert any("--out must be a non-empty string path when provided" in row for row in errors)
+
+
 def test_validate_cli_configuration_accepts_valid_inputs() -> None:
     module = _load_module()
 

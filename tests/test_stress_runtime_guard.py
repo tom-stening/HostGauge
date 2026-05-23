@@ -151,6 +151,21 @@ class TestStressRuntimeGuardCli:
         assert result.returncode == 2
         assert "stage must be a non-empty string" in result.stderr
 
+    def test_validate_cli_configuration_rejects_whitespace_out_path(self) -> None:
+        module = _load_module()
+
+        class _Args:
+            workers = 1
+            duration_s = 1.0
+            json = False
+            out = "   "
+            stage = "stress"
+            fail_on_p99_ms = -1.0
+            fail_on_peak_kib = -1
+
+        errors = module._validate_cli_configuration(_Args())
+        assert any("--out must be a non-empty string path when provided" in row for row in errors)
+
     def test_main_returns_1_with_structured_json_when_runtime_fails(
         self, monkeypatch, capsys
     ) -> None:
