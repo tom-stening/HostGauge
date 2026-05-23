@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 from pathlib import Path
 
 
@@ -734,4 +735,43 @@ def test_validate_integration_fleet_suite_has_no_nested_test_functions() -> None
 
     assert "\n    def test_" not in content, (
         f"{rel_path} contains nested test defs that pytest will not collect"
+    )
+
+
+def test_all_test_modules_have_no_nested_test_functions() -> None:
+    """Global guardrail against silently uncollected nested tests."""
+    repo_root = Path(__file__).resolve().parent.parent
+    test_files = sorted((repo_root / "tests").glob("test_*.py"))
+
+    assert test_files, "expected at least one test module"
+
+    nested_hits: list[str] = []
+
+    for path in test_files:
+        content = path.read_text(encoding="utf-8")
+        tree = ast.parse(content)
+
+        class _Visitor(ast.NodeVisitor):
+            def __init__(self) -> None:
+                self.parents: list[ast.AST] = []
+
+            def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+                if self.parents and node.name.startswith("test_"):
+                    nested_hits.append(f"{path.relative_to(repo_root)}:{node.lineno}:{node.name}")
+                self.parents.append(node)
+                self.generic_visit(node)
+                self.parents.pop()
+
+            def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+                if self.parents and node.name.startswith("test_"):
+                    nested_hits.append(f"{path.relative_to(repo_root)}:{node.lineno}:{node.name}")
+                self.parents.append(node)
+                self.generic_visit(node)
+                self.parents.pop()
+
+        _Visitor().visit(tree)
+
+    assert not nested_hits, (
+        "found nested test definitions that pytest will not collect: "
+        + ", ".join(nested_hits)
     )
