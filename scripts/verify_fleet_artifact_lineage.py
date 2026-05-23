@@ -104,6 +104,16 @@ def _build_parser() -> argparse.ArgumentParser:
 def _validate_cli_configuration(args: argparse.Namespace) -> list[str]:
     errors: list[str] = []
 
+    for field in ["enforcement_report", "integration_report", "runtime_report"]:
+        if not hasattr(args, field):
+            continue
+        value = getattr(args, field, "")
+        option = f"--{field.replace('_', '-')}"
+        if not isinstance(value, str):
+            errors.append(f"{option} must be a string path")
+        elif not value.strip():
+            errors.append(f"{option} must be a non-empty string path")
+
     verify_signatures_raw = getattr(args, "verify_signatures", False)
     if isinstance(verify_signatures_raw, bool):
         verify_signatures = verify_signatures_raw

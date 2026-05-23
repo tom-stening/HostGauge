@@ -284,6 +284,29 @@ def test_validate_cli_configuration_rejects_non_string_key_id_values() -> None:
     assert any("--expected-report-allowed-key-id values must be strings" in row for row in errors)
 
 
+def test_validate_cli_configuration_rejects_empty_artifact_path_like_arguments() -> None:
+    module = _load_module()
+
+    class _Args:
+        enforcement_report = "   "
+        integration_report = ""
+        runtime_report = "\t"
+        verify_signatures = False
+        require_signed = False
+        signature_public_key = ""
+        allowed_key_id: list[str] = []
+        max_signature_age_hours = 0
+        expected_verify_report_input_signatures = False
+        expected_require_signed_report_inputs = False
+        expected_report_allowed_key_id: list[str] = []
+        expected_max_report_signature_age_hours = 0
+
+    errors = module._validate_cli_configuration(_Args())
+    assert any("--enforcement-report must be a non-empty string path" in row for row in errors)
+    assert any("--integration-report must be a non-empty string path" in row for row in errors)
+    assert any("--runtime-report must be a non-empty string path" in row for row in errors)
+
+
 def test_validate_provenance_rejects_invalid_core_field_types():
     module = _load_module()
     errors = module._validate_provenance(
@@ -2343,6 +2366,40 @@ def test_main_returns_2_on_config_validation_errors(monkeypatch, capsys) -> None
     assert result_code == 2
     assert payload.get("ok") is False
     assert payload.get("errors") == ["bad config"]
+
+
+def test_main_returns_2_for_empty_artifact_path_like_config(monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    class _Args:
+        enforcement_report = "   "
+        integration_report = ""
+        runtime_report = "\t"
+        strict = True
+        require_signed = False
+        verify_signatures = False
+        signature_public_key = ""
+        allowed_key_id: list[str] = []
+        max_signature_age_hours = 0
+        expected_require_signed_report_inputs = False
+        expected_verify_report_input_signatures = False
+        expected_report_allowed_key_id: list[str] = []
+        expected_max_report_signature_age_hours = 0
+        json = True
+
+    monkeypatch.setattr(
+        module,
+        "_build_parser",
+        lambda: type("_P", (), {"parse_args": lambda self: _Args()})(),
+    )
+
+    result_code = module.main()
+    payload = json.loads(capsys.readouterr().out)
+    assert result_code == 2
+    assert payload.get("ok") is False
+    assert any("--enforcement-report must be a non-empty string path" in row for row in payload.get("errors", []))
+    assert any("--integration-report must be a non-empty string path" in row for row in payload.get("errors", []))
+    assert any("--runtime-report must be a non-empty string path" in row for row in payload.get("errors", []))
 
 
 def test_main_returns_1_with_text_output_when_build_result_raises(

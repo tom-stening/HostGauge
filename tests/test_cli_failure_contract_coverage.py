@@ -566,6 +566,8 @@ def test_key_reliability_suites_keep_runtime_exception_regressions() -> None:
             "lineage verification failed",
             "payload.get(\"ok\") is False",
             "result_code == 1",
+            "test_validate_cli_configuration_rejects_empty_artifact_path_like_arguments",
+            "test_main_returns_2_for_empty_artifact_path_like_config",
         ],
         "tests/test_validate_ray_integration_script.py": [
             "runtime guard validation failed",
