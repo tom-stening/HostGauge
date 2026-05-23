@@ -183,6 +183,32 @@ def test_validate_cli_configuration_rejects_non_string_allowed_key_ids() -> None
     assert any("--report-allowed-key-id values must be strings" in row for row in errors)
 
 
+def test_validate_cli_configuration_rejects_invalid_path_like_arguments() -> None:
+    module = _load_module()
+
+    class _Args:
+        verify_report_input_signatures = False
+        require_signed_report_inputs = False
+        report_signature_public_key = ""
+        report_allowed_key_id: list[str] = []
+        max_report_signature_age_hours = 0
+        max_fallback_report_age_hours = 0
+
+        fallback_report_dir = "   "
+        output = "   "
+        polars_report = "   "
+        dask_report = None
+        ray_report = 101  # type: ignore[assignment]
+        otel_report = []  # type: ignore[assignment]
+
+    errors = module._validate_cli_configuration(_Args())
+    assert any("--fallback-report-dir must be a non-empty string path" in row for row in errors)
+    assert any("--output must be a non-empty string path when provided" in row for row in errors)
+    assert any("--polars-report must be a non-empty string path when provided" in row for row in errors)
+    assert any("--ray-report must be a non-empty string path when provided" in row for row in errors)
+    assert any("--otel-report must be a non-empty string path when provided" in row for row in errors)
+
+
 def test_validate_report_signature_rejects_non_typed_policy_inputs():
     module = _load_module()
 
@@ -1705,6 +1731,41 @@ def test_main_returns_2_for_non_boolean_overall_healthy(monkeypatch) -> None:
     )
 
     assert module.main() == 2
+
+
+def test_main_returns_2_for_invalid_fallback_report_dir_config(monkeypatch, capsys) -> None:
+    module = _load_module()
+
+    class _Args:
+        json = True
+        output = ""
+        require_healthy = False
+        include_wsl_diagnosis = False
+        timeout_s = 1
+        polars_report = None
+        dask_report = None
+        ray_report = None
+        otel_report = None
+        fallback_on_pressure = False
+        fallback_report_dir = "   "
+        run_id = ""
+        max_fallback_report_age_hours = 0
+        require_signed_report_inputs = False
+        verify_report_input_signatures = False
+        report_signature_public_key = ""
+        report_allowed_key_id: list[str] = []
+        max_report_signature_age_hours = 0
+
+    monkeypatch.setattr(
+        module,
+        "_build_parser",
+        lambda: type("_P", (), {"parse_args": lambda self: _Args()})(),
+    )
+
+    assert module.main() == 2
+    payload = json.loads(capsys.readouterr().out)
+    assert payload.get("ok") is False
+    assert any("--fallback-report-dir must be a non-empty string path" in row for row in payload.get("errors", []))
 
 
 def test_main_returns_1_with_structured_json_when_build_payload_raises(monkeypatch, capsys) -> None:

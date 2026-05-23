@@ -130,6 +130,27 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def _validate_cli_configuration(args: argparse.Namespace) -> list[str]:
     errors: list[str] = []
+
+    if hasattr(args, "fallback_report_dir"):
+        fallback_report_dir_raw = getattr(args, "fallback_report_dir", "")
+        if not isinstance(fallback_report_dir_raw, str) or not fallback_report_dir_raw.strip():
+            errors.append("--fallback-report-dir must be a non-empty string path")
+
+    for option, value in (
+        ("--output", getattr(args, "output", None)),
+        ("--polars-report", getattr(args, "polars_report", None)),
+        ("--dask-report", getattr(args, "dask_report", None)),
+        ("--ray-report", getattr(args, "ray_report", None)),
+        ("--otel-report", getattr(args, "otel_report", None)),
+    ):
+        if value is None:
+            continue
+        if isinstance(value, str) and value == "":
+            # Treat explicit empty strings like omitted optional paths.
+            continue
+        if not isinstance(value, str) or not value.strip():
+            errors.append(f"{option} must be a non-empty string path when provided")
+
     verify_signatures_raw = getattr(args, "verify_report_input_signatures", False)
     if isinstance(verify_signatures_raw, bool):
         verify_signatures = verify_signatures_raw
