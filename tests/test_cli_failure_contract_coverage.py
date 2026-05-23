@@ -775,3 +775,25 @@ def test_all_test_modules_have_no_nested_test_functions() -> None:
         "found nested test definitions that pytest will not collect: "
         + ", ".join(nested_hits)
     )
+
+
+def test_fleet_cycle_suite_keeps_lineage_command_assembly_markers() -> None:
+    """Protect lineage verify command normalization and argv-shape contracts."""
+    repo_root = Path(__file__).resolve().parent.parent
+    rel_path = "tests/test_run_fleet_guard_cycle.py"
+    path = repo_root / rel_path
+
+    assert path.exists(), f"missing expected test file: {rel_path}"
+    content = path.read_text(encoding="utf-8")
+
+    required_markers = [
+        "test_build_lineage_verify_command_normalizes_key_id_values",
+        "test_build_lineage_verify_command_keeps_flag_value_adjacency",
+        "--signature-public-key",
+        "--expected-report-allowed-key-id",
+    ]
+
+    for marker in required_markers:
+        assert marker in content, (
+            f"{rel_path} missing lineage command assembly marker: {marker!r}"
+        )

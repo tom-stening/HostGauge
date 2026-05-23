@@ -950,6 +950,61 @@ def test_build_lineage_verify_command_rejects_non_typed_policy_inputs(tmp_path: 
         raise AssertionError("expected ValueError for non-typed lineage policy input")
 
 
+def test_build_lineage_verify_command_normalizes_key_id_values(tmp_path: Path):
+    module = _load_module()
+
+    cmd = module._build_lineage_verify_command(
+        Path("/repo"),
+        tmp_path / "repo_guard_enforcement.json",
+        tmp_path / "integration_fleet_status.json",
+        tmp_path / "repo_guard_runtime_status.json",
+        require_signed=False,
+        verify_signatures=False,
+        signature_public_key="",
+        allowed_key_ids=[" key-a ", "", "   ", "key-b"],
+        max_signature_age_hours=0,
+        expected_require_signed_report_inputs=False,
+        expected_verify_report_input_signatures=False,
+        expected_report_allowed_key_ids=[" report-a ", "", "   ", "report-b"],
+        expected_max_report_signature_age_hours=0,
+    )
+
+    assert cmd.count("--allowed-key-id") == 2
+    assert "key-a" in cmd
+    assert "key-b" in cmd
+    assert "" not in cmd
+
+    assert cmd.count("--expected-report-allowed-key-id") == 2
+    assert "report-a" in cmd
+    assert "report-b" in cmd
+
+
+def test_build_lineage_verify_command_keeps_flag_value_adjacency(tmp_path: Path):
+    module = _load_module()
+
+    cmd = module._build_lineage_verify_command(
+        Path("/repo"),
+        tmp_path / "repo_guard_enforcement.json",
+        tmp_path / "integration_fleet_status.json",
+        tmp_path / "repo_guard_runtime_status.json",
+        require_signed=True,
+        verify_signatures=True,
+        signature_public_key=" /tmp/public.pem ",
+        allowed_key_ids=[" key-a "],
+        max_signature_age_hours=24,
+        expected_require_signed_report_inputs=True,
+        expected_verify_report_input_signatures=True,
+        expected_report_allowed_key_ids=[" report-key-a "],
+        expected_max_report_signature_age_hours=12,
+    )
+
+    assert cmd[cmd.index("--signature-public-key") + 1] == "/tmp/public.pem"
+    assert cmd[cmd.index("--allowed-key-id") + 1] == "key-a"
+    assert cmd[cmd.index("--max-signature-age-hours") + 1] == "24"
+    assert cmd[cmd.index("--expected-report-allowed-key-id") + 1] == "report-key-a"
+    assert cmd[cmd.index("--expected-max-report-signature-age-hours") + 1] == "12"
+
+
 def test_main_returns_2_when_repo_root_resolution_fails(monkeypatch, capsys) -> None:
     module = _load_module()
 
