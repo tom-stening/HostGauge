@@ -39,7 +39,8 @@ For a quick status read, jump straight to the milestone table that matches the a
 - Guardrail coverage now explicitly enforces import-unavailable return-code behavior (`return 1`) for guarded CLI paths to preserve machine-verifiable failure semantics.
 - Guardrail checks now also enforce explicit `I/O failed` messaging markers across critical CLI OSError branches for consistent operator and CI diagnostics.
 - Guardrail checks now also enforce explicit runtime-failure marker presence across critical CLI exception paths, further standardizing diagnostics.
-- Regression tests were added for each hardening slice and full-suite stability remains green in the `1143+` passing range after each wave.
+- Guardrail coverage now enforces machine-readable JSON failure-schema assertion markers (`ok`/`errors` and `api_importable` where applicable) in key reliability suites.
+- Regression tests were added for each hardening slice and full-suite stability remains green in the `1144+` passing range after each wave.
 
 ## Core Principle
 
