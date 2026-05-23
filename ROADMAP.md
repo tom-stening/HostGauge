@@ -40,7 +40,8 @@ For a quick status read, jump straight to the milestone table that matches the a
 - Guardrail checks now also enforce explicit `I/O failed` messaging markers across critical CLI OSError branches for consistent operator and CI diagnostics.
 - Guardrail checks now also enforce explicit runtime-failure marker presence across critical CLI exception paths, further standardizing diagnostics.
 - Guardrail coverage now enforces machine-readable JSON failure-schema assertion markers (`ok`/`errors` and `api_importable` where applicable) in key reliability suites.
-- Regression tests were added for each hardening slice and full-suite stability remains green in the `1144+` passing range after each wave.
+- Script-level guardrails now enforce structured JSON failure emission markers in JSON-capable reliability CLIs to protect machine-readable contract continuity.
+- Regression tests were added for each hardening slice and full-suite stability remains green in the `1145+` passing range after each wave.
 
 ## Core Principle
 
