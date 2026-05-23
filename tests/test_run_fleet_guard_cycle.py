@@ -407,6 +407,40 @@ def test_validate_cli_configuration_rejects_non_string_extension_rss_specs() -> 
     assert any("--fail-on-extension-rss values must be non-empty strings" in row for row in errors)
 
 
+def test_validate_cli_configuration_rejects_invalid_path_like_arguments() -> None:
+    module = _load_module()
+
+    class _Args:
+        root = 101  # type: ignore[assignment]
+        reports_dir = "   "
+        integration_fallback_report_dir = None  # type: ignore[assignment]
+
+        integration_fallback_on_pressure = False
+        include_wsl_diagnosis = False
+        fail_on_unenforced = False
+        fail_on_integration_unhealthy = False
+        dry_run = False
+        skip_lineage_verify = False
+        require_signed_artifacts = False
+        integration_verify_report_input_signatures = False
+        integration_require_signed_report_inputs = False
+        integration_report_signature_public_key = ""
+        integration_report_allowed_key_id: list[str] = []
+        integration_max_fallback_report_age_hours = 0
+        integration_max_report_signature_age_hours = 0
+        max_signature_age_hours = 0
+        fail_on_extension_total_rss_mb = 0
+        fail_on_extension_rss: list[str] = []
+        verify_signed_artifacts = False
+        signature_public_key = ""
+        allowed_key_id: list[str] = []
+
+    errors = module._validate_cli_configuration(_Args())
+    assert any("--root must be a non-empty string path" in row for row in errors)
+    assert any("--reports-dir must be a non-empty string path" in row for row in errors)
+    assert any("--integration-fallback-report-dir must be a non-empty string path" in row for row in errors)
+
+
 def test_build_step_commands_generates_and_propagates_run_id_when_missing(tmp_path: Path):
     module = _load_module()
 
@@ -595,6 +629,39 @@ def test_build_step_commands_normalizes_runtime_extension_rss_specs(tmp_path: Pa
     values = [runtime_cmd[idx + 1] for idx in indices]
 
     assert values == ["ms-python.vscode-pylance=800", "ms-toolsai.jupyter=600"]
+
+
+def test_build_step_commands_normalizes_path_like_arguments(tmp_path: Path):
+    module = _load_module()
+
+    class _Args:
+        root = " /tmp/workspace "
+        reports_dir = " reports "
+        include_wsl_diagnosis = False
+        integration_fallback_on_pressure = True
+        integration_fallback_report_dir = " reports/fallback "
+        integration_max_fallback_report_age_hours = 0
+        integration_require_signed_report_inputs = False
+        integration_verify_report_input_signatures = False
+        integration_report_signature_public_key = ""
+        integration_report_allowed_key_id: list[str] = []
+        integration_max_report_signature_age_hours = 0
+        fail_on_unenforced = False
+        fail_on_integration_unhealthy = False
+        fail_on_wsl_risk = None
+        fail_on_extension_total_rss_mb = 0
+        fail_on_extension_rss: list[str] = []
+        run_id = "ci-path-normalization"
+
+    enforce_cmd, integration_cmd, _, enforcement_report, integration_report, runtime_report = module._build_step_commands(
+        _Args(), Path("/repo")
+    )
+
+    assert enforce_cmd[enforce_cmd.index("--root") + 1] == "/tmp/workspace"
+    assert integration_cmd[integration_cmd.index("--fallback-report-dir") + 1] == "reports/fallback"
+    assert str(enforcement_report) == "/repo/reports/repo_guard_enforcement.json"
+    assert str(integration_report) == "/repo/reports/integration_fleet_status.json"
+    assert str(runtime_report) == "/repo/reports/repo_guard_runtime_status.json"
 
 
 def test_build_step_commands_preserves_child_output_path_wiring(tmp_path: Path):

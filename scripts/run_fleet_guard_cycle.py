@@ -162,6 +162,24 @@ def _build_parser() -> argparse.ArgumentParser:
 def _validate_cli_configuration(args: argparse.Namespace) -> list[str]:
     errors: list[str] = []
 
+    if hasattr(args, "root"):
+        root_raw = getattr(args, "root", "")
+        if not isinstance(root_raw, str) or not root_raw.strip():
+            errors.append("--root must be a non-empty string path")
+
+    if hasattr(args, "reports_dir"):
+        reports_dir_raw = getattr(args, "reports_dir", "")
+        if not isinstance(reports_dir_raw, str) or not reports_dir_raw.strip():
+            errors.append("--reports-dir must be a non-empty string path")
+
+    if hasattr(args, "integration_fallback_report_dir"):
+        integration_fallback_report_dir_raw = getattr(args, "integration_fallback_report_dir", "")
+        if (
+            not isinstance(integration_fallback_report_dir_raw, str)
+            or not integration_fallback_report_dir_raw.strip()
+        ):
+            errors.append("--integration-fallback-report-dir must be a non-empty string path")
+
     def _bool_arg(name: str, option: str) -> bool:
         raw = getattr(args, name, False)
         if isinstance(raw, bool):
@@ -337,9 +355,17 @@ def _validate_cli_configuration(args: argparse.Namespace) -> list[str]:
 
 
 def _build_step_commands(args: argparse.Namespace, repo_root: Path) -> tuple[list[str], list[str], list[str], Path, Path, Path]:
-    reports_dir = Path(args.reports_dir)
+    reports_dir_raw = args.reports_dir.strip() if isinstance(args.reports_dir, str) else ""
+    reports_dir = Path(reports_dir_raw or "reports")
     if not reports_dir.is_absolute():
         reports_dir = repo_root / reports_dir
+
+    root_path_raw = args.root.strip() if isinstance(args.root, str) else ""
+    integration_fallback_dir_raw = (
+        args.integration_fallback_report_dir.strip()
+        if isinstance(args.integration_fallback_report_dir, str)
+        else ""
+    )
 
     enforcement_report = reports_dir / "repo_guard_enforcement.json"
     integration_report = reports_dir / "integration_fleet_status.json"
@@ -352,7 +378,7 @@ def _build_step_commands(args: argparse.Namespace, repo_root: Path) -> tuple[lis
         sys.executable,
         str(repo_root / "scripts" / "enforce_runtime_guard_all_repos.py"),
         "--root",
-        str(Path(args.root).expanduser()),
+        str(Path(root_path_raw).expanduser()),
         "--enforce-all-repos",
         "--force-runtime-guard-sitecustomize",
         "--report-path",
@@ -369,7 +395,11 @@ def _build_step_commands(args: argparse.Namespace, repo_root: Path) -> tuple[lis
         str(integration_report),
     ]
     if args.integration_fallback_on_pressure:
-        integration_cmd.extend(["--fallback-on-pressure", "--fallback-report-dir", str(args.integration_fallback_report_dir)])
+        integration_cmd.extend([
+            "--fallback-on-pressure",
+            "--fallback-report-dir",
+            integration_fallback_dir_raw,
+        ])
     if args.integration_max_fallback_report_age_hours > 0:
         integration_cmd.extend(
             [
