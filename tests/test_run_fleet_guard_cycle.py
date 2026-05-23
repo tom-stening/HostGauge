@@ -502,6 +502,42 @@ def test_build_step_commands_omits_fallback_age_flag_when_disabled(tmp_path: Pat
     assert "--max-fallback-report-age-hours" not in integration_cmd
 
 
+def test_build_step_commands_preserves_child_output_path_wiring(tmp_path: Path):
+    module = _load_module()
+
+    class _Args:
+        root = "/tmp/workspace"
+        reports_dir = str(tmp_path / "reports")
+        include_wsl_diagnosis = False
+        integration_fallback_on_pressure = False
+        integration_fallback_report_dir = "reports"
+        integration_max_fallback_report_age_hours = 0
+        integration_require_signed_report_inputs = False
+        integration_verify_report_input_signatures = False
+        integration_report_signature_public_key = ""
+        integration_report_allowed_key_id: list[str] = []
+        integration_max_report_signature_age_hours = 0
+        fail_on_unenforced = False
+        fail_on_integration_unhealthy = False
+        fail_on_wsl_risk = None
+        fail_on_extension_total_rss_mb = 0
+        fail_on_extension_rss: list[str] = []
+        run_id = "cycle-output-contract"
+
+    enforce_cmd, integration_cmd, runtime_cmd, enforcement_report, integration_report, runtime_report = module._build_step_commands(
+        _Args(), Path("/repo")
+    )
+
+    assert "--report-path" in enforce_cmd
+    assert enforce_cmd[enforce_cmd.index("--report-path") + 1] == str(enforcement_report)
+
+    assert "--output" in integration_cmd
+    assert integration_cmd[integration_cmd.index("--output") + 1] == str(integration_report)
+
+    assert "--output" in runtime_cmd
+    assert runtime_cmd[runtime_cmd.index("--output") + 1] == str(runtime_report)
+
+
 def test_validate_run_id_consistency_returns_true_for_matching_reports(tmp_path: Path):
     module = _load_module()
 

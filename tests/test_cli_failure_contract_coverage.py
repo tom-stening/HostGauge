@@ -686,3 +686,24 @@ def test_key_cli_scripts_keep_out_file_write_contract_tests() -> None:
             assert marker in content, (
                 f"{rel_path} missing --out file-write contract marker: {marker!r}"
             )
+
+
+def test_fleet_cycle_suite_keeps_child_output_wiring_markers() -> None:
+    """Guard orchestration wiring for child report output paths."""
+    repo_root = Path(__file__).resolve().parent.parent
+    rel_path = "tests/test_run_fleet_guard_cycle.py"
+    path = repo_root / rel_path
+
+    assert path.exists(), f"missing expected test file: {rel_path}"
+    content = path.read_text(encoding="utf-8")
+
+    required_markers = [
+        "--report-path",
+        "--output",
+        "test_build_step_commands_preserves_child_output_path_wiring",
+    ]
+
+    for marker in required_markers:
+        assert marker in content, (
+            f"{rel_path} missing fleet-cycle output wiring marker: {marker!r}"
+        )
