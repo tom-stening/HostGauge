@@ -49,6 +49,7 @@ For a quick status read, jump straight to the milestone table that matches the a
 - WSL crash-triage reliability guardrails now also enforce runtime-exception regression markers in `test_wsl_preflight.py` to protect top-level `wsl preflight failed` classification continuity.
 - Added `scripts/pytest_low_memory.py` plus focused coverage to run pytest in bounded file batches (fresh process per batch), providing a repeatable local OOM-mitigation path for crash-prone WSL/editor sessions, now with resumable persisted batch state (`--resume`, `--state-file`, `--clear-state`) so interrupted/OOM runs can continue from the last completed batch instead of restarting from batch 1.
 - Regression tests were added for each hardening slice and full-suite stability remains green in the `1153+` passing range after each wave.
+- **Full `except Exception → exit 1` regression closure (May 2026):** RuntimeError("boom") regression tests were added for all remaining scripts with a top-level `except Exception` path lacking such coverage — dask/otel/polars/ray integration validators, the low-memory pytest runner, and aggregate_worker_reports. Guardrail map entries were strengthened to enforce the new marker strings, achieving zero remaining unguarded `except Exception → 1` branches across the scripts suite.
 
 ## Core Principle
 
