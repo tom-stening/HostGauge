@@ -659,3 +659,30 @@ def test_key_cli_scripts_keep_output_file_write_contract_tests() -> None:
             assert marker in content, (
                 f"{rel_path} missing --output file-write contract marker: {marker!r}"
             )
+
+
+def test_key_cli_scripts_keep_out_file_write_contract_tests() -> None:
+    """Guard against drift in --out file-write contract tests."""
+    repo_root = Path(__file__).resolve().parent.parent
+
+    required_write_markers: dict[str, list[str]] = {
+        "tests/test_benchmark_runtime_guard_cli.py": [
+            "out =",
+            "read_text",
+            "written",
+        ],
+        "tests/test_stress_runtime_guard.py": [
+            "--out",
+            "read_text",
+            "payload",
+        ],
+    }
+
+    for rel_path, markers in required_write_markers.items():
+        path = repo_root / rel_path
+        assert path.exists(), f"missing expected test file: {rel_path}"
+        content = path.read_text(encoding="utf-8")
+        for marker in markers:
+            assert marker in content, (
+                f"{rel_path} missing --out file-write contract marker: {marker!r}"
+            )

@@ -332,3 +332,56 @@ def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) ->
     captured = capsys.readouterr()
     assert result_code == 2
     assert "benchmark I/O failed: bad parser" in captured.err
+
+
+def test_main_writes_valid_json_to_out_file(monkeypatch, tmp_path) -> None:
+    module = _load_module()
+
+    class _Args:
+        json = False
+        disable_top_procs = False
+        out = str(tmp_path / "bench.json")
+        iterations = 100
+        warmup = 10
+        stage = "benchmark"
+        fail_on_check_p99_ms = -1.0
+        fail_on_snapshot_p99_ms = -1.0
+        fail_on_peak_kib = -1
+
+    payload = {
+        "benchmarks": {
+            "check": {
+                "p99_ms": 0.1,
+                "peak_traced_kib": 10,
+                "current_traced_kib": 5,
+                "p50_ms": 0.05,
+            },
+            "snapshot": {
+                "p99_ms": 0.2,
+                "p50_ms": 0.1,
+            },
+        },
+        "config": {
+            "iterations": 100,
+            "warmup": 10,
+            "stage": "benchmark",
+        },
+    }
+
+    monkeypatch.setattr(
+        module,
+        "_build_parser",
+        lambda: type("_P", (), {"parse_args": lambda self: _Args()})(),
+    )
+    monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
+    monkeypatch.setattr(module, "run_benchmark", lambda _args: payload)
+
+    result_code = module.main()
+    out_path = Path(_Args.out)
+    written = json.loads(out_path.read_text(encoding="utf-8"))
+
+    assert result_code == 0
+    assert out_path.exists()
+    assert "benchmarks" in written
+    assert "check" in written["benchmarks"]
+    assert written["config"]["iterations"] == 100
