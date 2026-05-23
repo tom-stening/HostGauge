@@ -587,6 +587,11 @@ def test_key_reliability_suites_keep_runtime_exception_regressions() -> None:
             "otel integration validation failed: boom",
             "result_code == 1",
         ],
+        "tests/test_pytest_low_memory_script.py": [
+            "RuntimeError(\"boom\")",
+            "low-memory pytest failed: boom",
+            "result_code == 1",
+        ],
     }
 
     for rel_path, markers in required_runtime_markers.items():

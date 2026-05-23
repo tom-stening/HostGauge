@@ -244,3 +244,16 @@ def test_main_clear_state_ignores_previous_progress(monkeypatch, tmp_path, capsy
     assert payload.get("state_status") == "none"
     assert calls["count"] == 2
     assert not state_path.exists()
+
+
+def test_main_returns_1_when_unexpected_exception_raised(monkeypatch, capsys) -> None:
+    module = _load_module()
+    monkeypatch.setattr(
+        module,
+        "_build_parser",
+        lambda: (_ for _ in ()).throw(RuntimeError("boom")),
+    )
+    result_code = module.main()
+    captured = capsys.readouterr()
+    assert result_code == 1
+    assert "low-memory pytest failed: boom" in captured.err
