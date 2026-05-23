@@ -443,6 +443,36 @@ def test_key_reliability_suites_keep_runtime_exception_regressions() -> None:
     repo_root = Path(__file__).resolve().parent.parent
 
     required_runtime_markers: dict[str, list[str]] = {
+        "tests/test_adoption_scorecard_config.py": [
+            "RuntimeError(\"scorecard boom\")",
+            "adoption scorecard failed",
+            "code == 1",
+        ],
+        "tests/test_adoption_tracker_report_config.py": [
+            "RuntimeError(\"boom\")",
+            "adoption tracker report failed",
+            "code == 1",
+        ],
+        "tests/test_soc2_audit_initiation_bundle_config.py": [
+            "RuntimeError(\"manifest boom\")",
+            "audit initiation bundle failed",
+            "code == 1",
+        ],
+        "tests/test_soc2_audit_kickoff_pack_config.py": [
+            "RuntimeError(\"kickoff boom\")",
+            "audit kickoff package failed",
+            "code == 1",
+        ],
+        "tests/test_soc2_readiness_report_config.py": [
+            "RuntimeError(\"soc2 boom\")",
+            "soc2 readiness report failed",
+            "code == 1",
+        ],
+        "tests/test_training_certification_report_config.py": [
+            "RuntimeError(\"render boom\")",
+            "training certification report failed",
+            "code == 1",
+        ],
         "tests/test_soc2_audit_initiation_bundle_cli.py": [
             "RuntimeError(\"boom\")",
             "audit initiation bundle failed",
