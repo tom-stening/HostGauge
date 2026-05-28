@@ -333,6 +333,8 @@ class MemSnapshot:
     host_swap_total_mb: int = 0
     host_swap_free_mb: int = 0
     host_swap_used_pct: int = 0
+    # Overcommit pressure — Committed_AS from /proc/meminfo (Linux only)
+    committed_as_mb: int = 0
     # Drift fields (guest - host)
     drift_mem_total_mb: int = 0
     drift_mem_available_mb: int = 0
@@ -1475,6 +1477,7 @@ def _read_linux(snap: MemSnapshot) -> None:
         mem_available_kb = meminfo.get("MemAvailable", 0)
         swap_total_kb = meminfo.get("SwapTotal", 0)
         swap_free_kb = meminfo.get("SwapFree", 0)
+        committed_as_kb = meminfo.get("Committed_AS", 0)
         swap_used_pct = 0
         if swap_total_kb > 0:
             swap_used_pct = int(100 * (swap_total_kb - swap_free_kb) / swap_total_kb)
@@ -1483,6 +1486,7 @@ def _read_linux(snap: MemSnapshot) -> None:
         snap.swap_total_mb = swap_total_kb // 1024
         snap.swap_free_mb = swap_free_kb // 1024
         snap.swap_used_pct = swap_used_pct
+        snap.committed_as_mb = committed_as_kb // 1024
     except OSError:
         pass
 
@@ -8698,9 +8702,33 @@ def wsl_system_report() -> str:
         f"  Swap Free      : {snap.swap_free_mb:,} MB",
         f"  Swap Used      : {snap.swap_used_pct}%  "
         f"[{_fmt_status(snap.swap_used_pct < 75, warn_msg=swap_warn_msg)}]",
-        "",
-        "  \u2500\u2500 Kernel Parameters " + "\u2500" * 44,
     ]
+
+    # Committed_AS overcommit pressure — only meaningful on Linux
+    if snap.committed_as_mb:
+        address_budget_mb = snap.mem_total_mb + snap.swap_total_mb
+        overcommit_pct = (
+            int(100 * snap.committed_as_mb / address_budget_mb)
+            if address_budget_mb
+            else 0
+        )
+        commit_status = (
+            "OK"
+            if overcommit_pct < 80
+            else ("HIGH \u26a0" if overcommit_pct < 100 else "CRITICAL \u2716")
+        )
+        lines.append(
+            f"  Committed_AS   : {snap.committed_as_mb:,} MB  "
+            f"({overcommit_pct}% of RAM+Swap)  [{commit_status}]"
+        )
+        if overcommit_pct >= 80:
+            lines.append(
+                "  Overcommit pressure is high — OOM kills are unpredictable."
+            )
+            lines.append(
+                "  Close unused projects/windows or set vm.overcommit_memory=0."
+            )
+    lines.append("")
 
     recs = recommend_kernel_params(snap)
     for rec in recs:
@@ -8712,27 +8740,48 @@ def wsl_system_report() -> str:
 
     if is_wsl:
         lines.append("  \u2500\u2500 .wslconfig " + "\u2500" * 51)
-        wslconfig_candidates = [
-            os.path.expanduser("~/.wslconfig"),
-            "/mnt/c/Users/" + os.environ.get("USER", "") + "/.wslconfig",
-        ]
-        found_config: str | None = None
-        for candidate in wslconfig_candidates:
-            if os.path.isfile(candidate):
-                found_config = candidate
-                break
-        if found_config:
-            lines.append(f"  .wslconfig     : FOUND at {found_config}")
+        # Only the Windows-host path is effective.  A file at ~/.wslconfig
+        # (inside the WSL filesystem) is silently ignored by WSL2 — it never
+        # limits the VM's memory ceiling.  We detect both paths separately so
+        # we can warn when only the ineffective WSL-home copy is present.
+        win_user = os.environ.get("USER", "")
+        windows_host_path = f"/mnt/c/Users/{win_user}/.wslconfig"
+        wsl_home_path = os.path.expanduser("~/.wslconfig")
+        host_config_found = os.path.isfile(windows_host_path)
+        home_config_found = os.path.isfile(wsl_home_path)
+
+        if host_config_found:
+            lines.append(f"  .wslconfig     : FOUND (Windows host) at {windows_host_path}")
             try:
-                with open(found_config) as fh:
+                with open(windows_host_path) as fh:
                     for ln in fh:
                         lines.append(f"    {ln.rstrip()}")
             except OSError:
                 pass
+            if home_config_found:
+                lines.append(
+                    "  NOTE: A copy also exists at ~/.wslconfig (WSL home). "
+                    "That file has NO effect — only the Windows host path is read by WSL2."
+                )
         else:
-            lines.append("  .wslconfig     : NOT FOUND \u26a0\u26a0")
-            lines.append("  Without this file WSL2 has NO memory ceiling and can consume")
-            lines.append("  ALL Windows host RAM + pagefile \u2192 Windows stall \u2192 WSL crash.")
+            if home_config_found:
+                lines.append(
+                    "  .wslconfig     : WRONG LOCATION \u26a0\u26a0  "
+                    f"(found at {wsl_home_path} — WSL home, NOT the Windows host)"
+                )
+                lines.append(
+                    "  This file is IGNORED by WSL2. The VM has NO memory ceiling."
+                )
+                lines.append(
+                    "  Copy it to %UserProfile%\\.wslconfig on the Windows host and"
+                )
+                lines.append(
+                    "  run 'wsl --shutdown' in PowerShell to apply the limits."
+                )
+            else:
+                lines.append("  .wslconfig     : NOT FOUND \u26a0\u26a0")
+                lines.append("  Without this file WSL2 has NO memory ceiling and can consume")
+                lines.append("  ALL Windows host RAM + pagefile \u2192 Windows stall \u2192 WSL crash.")
             mem_gb = snap.mem_total_mb // 1024
             rec_mem = max(8, int(mem_gb * 0.65))
             rec_swap = max(4, rec_mem // 2)

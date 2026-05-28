@@ -28,6 +28,16 @@ For a quick status read, jump straight to the milestone table that matches the a
 
 - Deterministic import-failure guards are now in place across CLI entrypoints that depend on `runtime_guard`, so missing dependency/import faults no longer crash at module import time.
 - Fleet guard/report CLIs now avoid direct `SystemExit("error: ...")` paths in `main()` and consistently return deterministic non-zero codes with explicit stderr messages.
+- **OOM crash investigation (May 2026):** Root cause analysis of two consecutive OOM/crash events identified the following (see KNOWN_ISSUES for detail):
+  - `.wslconfig` placed in WSL home (`~/.wslconfig`) rather than the Windows host path (`%UserProfile%\.wslconfig`), so the `memory=12GB` limit was never applied and WSL2 was using all 16 GiB of host RAM.
+  - `Committed_AS` was 24 GiB (148% of physical RAM) due to multiple concurrent VS Code windows + ML projects running simultaneously.
+  - `overcommit_memory=1` masked the pressure until physical pages ran out.
+  - Mitigations shipped: `.wslconfig` detection now distinguishes WSL-home (wrong, ignored) from Windows-host path (effective); `committed_as_mb` added to `MemSnapshot`; `wsl_system_report()` shows overcommit pressure with tier warning.
+- **Wishlist — Future (post-May 2026):**
+  - **W4:** Multi-VSCode-window attribution: group `code-server` extension-host and language-server processes by their parent window, report combined RSS per window, and recommend closing idle windows when total overhead exceeds a threshold.
+  - **W5:** OOM score display for top-N processes (`/proc/<pid>/oom_score` + `oom_score_adj`): surfaces which process the kernel will kill first, enabling pre-emptive action. Corresponds to RESEARCH.md R1.3.
+  - **W6:** Cross-project memory budget advisor: detect when multiple unrelated project environments are loaded simultaneously (by scanning `/proc/*/cmdline` for distinct venv/project paths) and emit a "N projects active, consider closing M" advisory.
+  - **W7:** Automated `.wslconfig` Windows-host deployment helper: offer to write the config directly to `/mnt/c/Users/<user>/.wslconfig` (with backup) and print the `wsl --shutdown` reminder.
 - Worker aggregation/reporting CLIs now classify top-level failures into I/O (`2`) versus runtime (`1`) to preserve machine-verifiable CI behavior under setup and parser faults.
 - Parser/setup OSError regressions were expanded across remaining CLI and config suites (including benchmark and watcher paths), closing remaining parser-fault contract gaps under `main()`.
 - Integration validator CLIs now also assert deterministic `runtime_guard` import-unavailable behavior with structured failure payloads (Ray/Dask/Polars/OTEL + benchmark runtime import path).
