@@ -1843,6 +1843,147 @@ def _top_memory_process_details(n: int = 5) -> list[dict[str, Any]]:
         return []
 
 
+def _summarize_vscode_window_rss(limit: int = 5) -> list[dict[str, Any]]:
+    """Summarize RSS by VS Code extension-host process tree.
+
+    Each extension-host root PID is treated as one VS Code window bucket.
+    The total includes the extension-host process, descendants in the same
+    process tree, and any process that explicitly references the root via
+    ``--clientProcessId=<pid>``.
+    """
+
+    if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
+        limit = 5
+
+    try:
+        result = subprocess.run(
+            ["ps", "axo", "pid,ppid,rss,args", "--no-headers"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except Exception:
+        return []
+
+    proc_rows: dict[int, dict[str, Any]] = {}
+    children_by_ppid: dict[int, set[int]] = {}
+
+    for raw_line in result.stdout.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        parts = line.split(None, 3)
+        if len(parts) < 4:
+            continue
+        try:
+            pid = int(parts[0])
+            ppid = int(parts[1])
+            rss_mb = int(parts[2]) // 1024
+        except ValueError:
+            continue
+        cmd = parts[3].strip()
+        proc_rows[pid] = {
+            "pid": pid,
+            "ppid": ppid,
+            "rss_mb": rss_mb,
+            "command": cmd,
+        }
+        if ppid not in children_by_ppid:
+            children_by_ppid[ppid] = set()
+        children_by_ppid[ppid].add(pid)
+
+    if not proc_rows:
+        return []
+
+    ext_hosts = [
+        row
+        for row in proc_rows.values()
+        if isinstance(row.get("command"), str)
+        and "--type=extensionHost" in row["command"]
+    ]
+    if not ext_hosts:
+        return []
+
+    summaries: list[dict[str, Any]] = []
+
+    for host in ext_hosts:
+        host_pid = host["pid"]
+        host_cmd = host.get("command", "")
+        if not isinstance(host_pid, int) or isinstance(host_pid, bool) or host_pid <= 0:
+            continue
+        if not isinstance(host_cmd, str):
+            host_cmd = ""
+
+        member_pids: set[int] = {host_pid}
+
+        # Descendants by process tree
+        queue: list[int] = [host_pid]
+        while queue:
+            current = queue.pop(0)
+            for child in children_by_ppid.get(current, set()):
+                if child in member_pids:
+                    continue
+                member_pids.add(child)
+                queue.append(child)
+
+        # Affiliated language servers often expose --clientProcessId=<host_pid>
+        affinity_token = f"--clientProcessId={host_pid}"
+        for pid, row in proc_rows.items():
+            if pid in member_pids:
+                continue
+            cmd = row.get("command", "")
+            if isinstance(cmd, str) and affinity_token in cmd:
+                member_pids.add(pid)
+
+        total_rss_mb = 0
+        child_rows: list[dict[str, Any]] = []
+        for pid in member_pids:
+            row = proc_rows.get(pid)
+            if not isinstance(row, dict):
+                continue
+            rss_mb = row.get("rss_mb", 0)
+            if isinstance(rss_mb, int) and not isinstance(rss_mb, bool) and rss_mb >= 0:
+                total_rss_mb += rss_mb
+            if pid != host_pid:
+                child_rows.append(row)
+
+        child_rows.sort(
+            key=lambda r: r.get("rss_mb", 0)
+            if isinstance(r.get("rss_mb"), int) and not isinstance(r.get("rss_mb"), bool)
+            else 0,
+            reverse=True,
+        )
+        top_children = []
+        for row in child_rows[:3]:
+            cmd = row.get("command", "")
+            comm = ""
+            if isinstance(cmd, str) and cmd.strip():
+                comm = os.path.basename(cmd.split()[0])
+            if not comm:
+                comm = "proc"
+            child_rss = row.get("rss_mb", 0)
+            if isinstance(child_rss, int) and not isinstance(child_rss, bool) and child_rss >= 0:
+                top_children.append(f"{comm}:{child_rss}MB")
+
+        summaries.append(
+            {
+                "root_pid": host_pid,
+                "root_rss_mb": host.get("rss_mb", 0),
+                "total_rss_mb": total_rss_mb,
+                "process_count": len(member_pids),
+                "top_children": top_children,
+            }
+        )
+
+    summaries.sort(
+        key=lambda r: r.get("total_rss_mb", 0)
+        if isinstance(r.get("total_rss_mb"), int) and not isinstance(r.get("total_rss_mb"), bool)
+        else 0,
+        reverse=True,
+    )
+    return summaries[:limit]
+
+
 def _read_wsl_running_distros() -> dict[str, Any]:
     """Return the currently running WSL distros as seen from the host."""
     out: dict[str, Any] = {
@@ -8804,6 +8945,28 @@ def wsl_system_report() -> str:
                 '  Run: python -c "from runtime_guard import generate_wslconfig; '
                 'print(generate_wslconfig())"'
             )
+        lines.append("")
+
+    vscode_windows = _summarize_vscode_window_rss(limit=5)
+    if vscode_windows:
+        lines.append("  \u2500\u2500 VS Code Window Memory Attribution " + "\u2500" * 28)
+        lines.append("   ROOT PID   TREE RSS   ROOT RSS   PROCS   TOP CHILDREN")
+        for row in vscode_windows:
+            root_pid = row.get("root_pid", 0)
+            total_rss_mb = row.get("total_rss_mb", 0)
+            root_rss_mb = row.get("root_rss_mb", 0)
+            process_count = row.get("process_count", 0)
+            top_children = row.get("top_children", [])
+            if not isinstance(top_children, list):
+                top_children = []
+            children_label = ", ".join(str(item) for item in top_children if isinstance(item, str))
+            lines.append(
+                f"  {int(root_pid):>9}  {int(total_rss_mb):>7} MB  {int(root_rss_mb):>7} MB"
+                f"  {int(process_count):>5}  {children_label}"
+            )
+        lines.append(
+            "  Tip: Close idle windows with the highest TREE RSS first to reduce OOM risk."
+        )
         lines.append("")
 
     top = _top_memory_processes(n=10)

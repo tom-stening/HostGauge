@@ -1404,6 +1404,39 @@ class TestTopMemoryProcesses:
         assert rows[0]["command"].startswith("/home/u/.vscode-server/bin/hash/node")
         assert len(rows[0]["command"]) <= 220
 
+    def test_summarize_vscode_window_rss_groups_tree_and_client_affinity(self, monkeypatch):
+        from runtime_guard import _summarize_vscode_window_rss
+
+        monkeypatch.setattr(
+            "subprocess.run",
+            mock.Mock(
+                return_value=mock.Mock(
+                    stdout=(
+                        "100 1 204800 node /vscode/out/bootstrap-fork --type=extensionHost\n"
+                        "101 100 102400 node /vscode/pylance --clientProcessId=100\n"
+                        "102 1 51200 node /vscode/server.bundle.js --clientProcessId=100\n"
+                        "200 1 153600 node /vscode/out/bootstrap-fork --type=extensionHost\n"
+                        "201 200 51200 node /vscode/toml\n"
+                    )
+                )
+            ),
+        )
+
+        rows = _summarize_vscode_window_rss(limit=5)
+        assert len(rows) == 2
+        assert rows[0]["root_pid"] == 100
+        assert rows[0]["total_rss_mb"] == 350
+        assert rows[0]["process_count"] == 3
+        assert rows[1]["root_pid"] == 200
+        assert rows[1]["total_rss_mb"] == 200
+        assert rows[1]["process_count"] == 2
+
+    def test_summarize_vscode_window_rss_returns_empty_when_ps_fails(self, monkeypatch):
+        from runtime_guard import _summarize_vscode_window_rss
+
+        monkeypatch.setattr("subprocess.run", mock.Mock(side_effect=RuntimeError("ps failed")))
+        assert _summarize_vscode_window_rss(limit=3) == []
+
 
 class TestWslRuntimeContext:
     def test_read_wsl_running_distros_parses_running_rows(self, monkeypatch):
@@ -11644,6 +11677,47 @@ class TestWslSystemReport:
         assert "VM Ceiling Gap" in report
         assert "GPU VRAM is separate from system RAM" in report
         assert "Committed_AS" in report
+
+    def test_wsl_system_report_includes_vscode_window_attribution_section(self, monkeypatch):
+        import runtime_guard as rg
+
+        monkeypatch.setattr("runtime_guard._is_wsl", lambda: True)
+        monkeypatch.setattr("runtime_guard._read_proc_version", lambda: "Linux test")
+        monkeypatch.setattr("runtime_guard.recommend_kernel_params", lambda _snap: [])
+        monkeypatch.setattr("runtime_guard._top_memory_processes", lambda n=10: "")
+        monkeypatch.setattr(
+            "runtime_guard._summarize_vscode_window_rss",
+            lambda limit=5: [
+                {
+                    "root_pid": 100,
+                    "total_rss_mb": 2500,
+                    "root_rss_mb": 900,
+                    "process_count": 6,
+                    "top_children": ["node:800MB", "python:500MB"],
+                }
+            ],
+        )
+        monkeypatch.setattr(
+            "runtime_guard._read_snapshot",
+            lambda: rg.MemSnapshot(
+                mem_total_mb=16384,
+                mem_available_mb=4096,
+                swap_total_mb=8192,
+                swap_free_mb=4096,
+                swap_used_pct=50,
+                host_mem_total_mb=65536,
+            ),
+        )
+        monkeypatch.setattr("os.path.expanduser", lambda p: "/home/test/.wslconfig")
+        monkeypatch.setattr("os.path.isfile", lambda p: True)
+        monkeypatch.setenv("USER", "test")
+
+        report = rg.wsl_system_report()
+        assert "VS Code Window Memory Attribution" in report
+        assert "ROOT PID" in report
+        assert "100" in report
+        assert "2500 MB" in report
+        assert "Close idle windows with the highest TREE RSS first" in report
 
 
 # ---------------------------------------------------------------------------

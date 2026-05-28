@@ -33,6 +33,7 @@ For a quick status read, jump straight to the milestone table that matches the a
   - `Committed_AS` was 24 GiB (148% of physical RAM) due to multiple concurrent VS Code windows + ML projects running simultaneously.
   - `overcommit_memory=1` masked the pressure until physical pages ran out.
   - Mitigations shipped: `.wslconfig` detection now distinguishes WSL-home (wrong, ignored) from Windows-host path (effective); `committed_as_mb` added to `MemSnapshot`; `wsl_system_report()` shows overcommit pressure with tier warning.
+- **VS Code window memory attribution (May 2026):** Implemented per-window RSS accounting in `wsl_system_report()` by grouping each `--type=extensionHost` root process with its descendants and `--clientProcessId=<pid>` affiliates. The report now includes a `VS Code Window Memory Attribution` table (root PID, tree RSS, root RSS, process count, top children) and a close-idle-windows-first guidance line for OOM mitigation.
 - **Wishlist — Future (post-May 2026):**
   - **W4:** Multi-VSCode-window attribution: group `code-server` extension-host and language-server processes by their parent window, report combined RSS per window, and recommend closing idle windows when total overhead exceeds a threshold.
   - **W5:** OOM score display for top-N processes (`/proc/<pid>/oom_score` + `oom_score_adj`): surfaces which process the kernel will kill first, enabling pre-emptive action. Corresponds to RESEARCH.md R1.3.
