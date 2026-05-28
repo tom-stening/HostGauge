@@ -8704,6 +8704,18 @@ def wsl_system_report() -> str:
         f"[{_fmt_status(snap.swap_used_pct < 75, warn_msg=swap_warn_msg)}]",
     ]
 
+    if is_wsl and snap.host_mem_total_mb:
+        lines.append(f"  WSL Guest RAM  : {snap.mem_total_mb:,} MB")
+        lines.append(f"  Host RAM       : {snap.host_mem_total_mb:,} MB")
+        if snap.host_mem_total_mb > snap.mem_total_mb:
+            delta_mb = snap.host_mem_total_mb - snap.mem_total_mb
+            lines.append(
+                f"  VM Ceiling Gap : {delta_mb:,} MB (host minus WSL guest budget)"
+            )
+        lines.append(
+            "  Note: GPU VRAM is separate from system RAM and is not included above."
+        )
+
     # Committed_AS overcommit pressure — only meaningful on Linux
     if snap.committed_as_mb:
         address_budget_mb = snap.mem_total_mb + snap.swap_total_mb

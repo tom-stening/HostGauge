@@ -11570,6 +11570,82 @@ class TestWslconfigMerge:
         assert "swap=0GB" in content
 
 
+class TestWslSystemReport:
+    def test_wsl_system_report_flags_wsl_home_only_wslconfig_as_wrong_location(
+        self, monkeypatch
+    ):
+        import runtime_guard as rg
+
+        monkeypatch.setattr("runtime_guard._is_wsl", lambda: True)
+        monkeypatch.setattr("runtime_guard._read_proc_version", lambda: "Linux test")
+        monkeypatch.setattr("runtime_guard.recommend_kernel_params", lambda _snap: [])
+        monkeypatch.setattr("runtime_guard._top_memory_processes", lambda n=10: "")
+        monkeypatch.setattr(
+            "runtime_guard._read_snapshot",
+            lambda: rg.MemSnapshot(
+                mem_total_mb=16384,
+                mem_available_mb=4096,
+                swap_total_mb=8192,
+                swap_free_mb=4096,
+                swap_used_pct=50,
+            ),
+        )
+        monkeypatch.setattr("os.path.expanduser", lambda p: "/home/test/.wslconfig")
+
+        def fake_isfile(path: str) -> bool:
+            if path == "/home/test/.wslconfig":
+                return True
+            if path == "/mnt/c/Users/test/.wslconfig":
+                return False
+            return False
+
+        monkeypatch.setattr("os.path.isfile", fake_isfile)
+        monkeypatch.setenv("USER", "test")
+
+        report = rg.wsl_system_report()
+        assert "WRONG LOCATION" in report
+        assert "IGNORED by WSL2" in report
+        assert "%UserProfile%\\.wslconfig" in report
+
+    def test_wsl_system_report_includes_guest_host_memory_context_and_vram_note(
+        self, monkeypatch
+    ):
+        import runtime_guard as rg
+
+        monkeypatch.setattr("runtime_guard._is_wsl", lambda: True)
+        monkeypatch.setattr("runtime_guard._read_proc_version", lambda: "Linux test")
+        monkeypatch.setattr("runtime_guard.recommend_kernel_params", lambda _snap: [])
+        monkeypatch.setattr("runtime_guard._top_memory_processes", lambda n=10: "")
+        monkeypatch.setattr(
+            "runtime_guard._read_snapshot",
+            lambda: rg.MemSnapshot(
+                mem_total_mb=16384,
+                mem_available_mb=4096,
+                swap_total_mb=8192,
+                swap_free_mb=4096,
+                swap_used_pct=50,
+                host_mem_total_mb=65536,
+                committed_as_mb=30000,
+            ),
+        )
+        monkeypatch.setattr("os.path.expanduser", lambda p: "/home/test/.wslconfig")
+
+        def fake_isfile(path: str) -> bool:
+            if path == "/mnt/c/Users/test/.wslconfig":
+                return True
+            return False
+
+        monkeypatch.setattr("os.path.isfile", fake_isfile)
+        monkeypatch.setenv("USER", "test")
+
+        report = rg.wsl_system_report()
+        assert "WSL Guest RAM" in report
+        assert "Host RAM" in report
+        assert "VM Ceiling Gap" in report
+        assert "GPU VRAM is separate from system RAM" in report
+        assert "Committed_AS" in report
+
+
 # ---------------------------------------------------------------------------
 # CLI — argument parsing
 # ---------------------------------------------------------------------------
