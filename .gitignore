@@ -15,3 +15,8 @@ venv/
 *.egg
 emails/
 .runtime_guard_pytest_low_memory_state.json
+*.py[cod]
+*:Zone.Identifier
+.history/
+emails/git_issues/
+.github/emails/
