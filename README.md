@@ -1,5 +1,8 @@
 # runtime-guard
 
+> **Archived project (23 Dec 2026).** This work is now part of the **ops-automation** project. Its key notes are in `UNIFIED_STATE.md` (branch `claude/agent-work-import`) in tom-stening/ops-automation, section "Folded projects".
+> Start new work there. This repo is kept as it is; nothing was deleted.
+
 **Attribution-aware resource-pressure monitor for any Python project.**
 
 Instead of a generic "memory is low" alert, runtime-guard tells you _which side_ the pressure is on — _this process_ or _something else on the host_ — and surfaces actionable guidance pre-filled with your PID and process name.
