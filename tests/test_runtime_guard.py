@@ -4713,7 +4713,6 @@ class TestOtelMemoryExporter:
     def test_with_mock_tracer_creates_span(self):
         """Span is created when a mock tracer is provided."""
         guard = RuntimeGuard()
-        original_cal = guard.check_and_log
         spans_started: list[str] = []
         attrs: dict[str, object] = {}
 
@@ -4742,11 +4741,6 @@ class TestOtelMemoryExporter:
 
     def test_restore_reverts_check_and_log(self):
         guard = RuntimeGuard()
-        calls_original: list[str] = []
-        calls_wrapped: list[str] = []
-
-        # Patch the class-level method to track original calls.
-        original_cal = guard.check_and_log
 
         class _MockTracer:
             def start_as_current_span(self, name: str) -> object:
@@ -7944,7 +7938,7 @@ class TestRayActorMemoryMonitoring:
         wrapped = config["remote_wrapper"](compute)
         assert wrapped(1, node_id="node-a", actor_id="actor-1") == 2
 
-        all_nodes = config["get_all_node_reports"]()
+        config["get_all_node_reports"]()
 
     def test_actor_monitoring_recovers_from_malformed_actor_container(self, monkeypatch):
         from runtime_guard import enable_ray_actor_memory_monitoring
@@ -10071,11 +10065,6 @@ class TestSignalRecovery:
         def _capture(sig, handler):
             installed_sigs.append(sig)
             return original_signal(sig, handler)
-
-        import runtime_guard as rg
-
-        saved = rg.attach_signal_recovery.__module__
-        import signal as real_sig
 
         restore = attach_signal_recovery(guard)
         restore()

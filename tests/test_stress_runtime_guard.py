@@ -9,12 +9,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
+_REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def _load_module():
-    repo_root = Path(__file__).resolve().parent.parent
-    script_path = repo_root / "scripts" / "stress_test_runtime_guard.py"
+    script_path = _REPO_ROOT / "scripts" / "stress_test_runtime_guard.py"
     spec = importlib.util.spec_from_file_location("stress_test_runtime_guard", script_path)
     assert spec is not None
     assert spec.loader is not None
@@ -42,7 +41,7 @@ class TestStressRuntimeGuardCli:
                 str(report_path),
                 "--json",
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )
@@ -72,7 +71,7 @@ class TestStressRuntimeGuardCli:
                 "--fail-on-p99-ms",
                 "0.001",
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )
@@ -96,7 +95,7 @@ class TestStressRuntimeGuardCli:
                 "--fail-on-peak-kib",
                 "1",
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )
@@ -112,7 +111,7 @@ class TestStressRuntimeGuardCli:
                 "--workers",
                 "0",
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )
@@ -128,7 +127,7 @@ class TestStressRuntimeGuardCli:
                 "--duration-s",
                 "-1",
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )
@@ -144,7 +143,7 @@ class TestStressRuntimeGuardCli:
                 "--stage",
                 "",
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )
@@ -368,7 +367,7 @@ class TestStressReportStructure:
                 "--out",
                 str(report_path),
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )
@@ -407,7 +406,7 @@ class TestStressReportStructure:
                 "--out",
                 str(report_path),
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )
@@ -437,7 +436,7 @@ class TestStressReportStructure:
                 "--out",
                 str(report_path),
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )
@@ -465,7 +464,7 @@ class TestStressReportStructure:
                 "--out",
                 str(report_path),
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )

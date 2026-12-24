@@ -6,7 +6,7 @@ callback signature drift across multiple Polars versions (0.20, 0.32, 1.0, 1.1+)
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from typing import Callable
 
 import pytest
 
