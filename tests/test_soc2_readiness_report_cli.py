@@ -104,9 +104,7 @@ def test_soc2_cli_writes_valid_json_to_output_file(tmp_path: Path):
     output_path = tmp_path / "readiness.json"
 
     controls.write_text(_json.dumps({"CC6.1": True}), encoding="utf-8")
-    evidence.write_text(
-        _json.dumps({"CC6.1": ["access-review-log"]}), encoding="utf-8"
-    )
+    evidence.write_text(_json.dumps({"CC6.1": ["access-review-log"]}), encoding="utf-8")
 
     proc = subprocess.run(
         [

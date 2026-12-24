@@ -366,9 +366,7 @@ def test_main_returns_2_when_output_write_fails(monkeypatch, tmp_path, capsys) -
     assert "error: could not write" in captured.err
 
 
-def test_main_returns_2_when_output_directory_creation_fails(
-    monkeypatch, tmp_path, capsys
-) -> None:
+def test_main_returns_2_when_output_directory_creation_fails(monkeypatch, tmp_path, capsys) -> None:
     module = _load_module()
     input_path = tmp_path / "workers.jsonl"
     input_path.write_text("{}\n", encoding="utf-8")
@@ -423,7 +421,9 @@ def test_main_returns_1_when_aggregation_raises_unexpected_exception(
     assert "error: aggregate workers failed: aggregate boom" in captured.err
 
 
-def test_main_returns_1_when_runtime_guard_import_unavailable(monkeypatch, tmp_path, capsys) -> None:
+def test_main_returns_1_when_runtime_guard_import_unavailable(
+    monkeypatch, tmp_path, capsys
+) -> None:
     module = _load_module()
     input_path = tmp_path / "workers.jsonl"
     input_path.write_text("{}\n", encoding="utf-8")
@@ -435,7 +435,10 @@ def test_main_returns_1_when_runtime_guard_import_unavailable(monkeypatch, tmp_p
     captured = capsys.readouterr()
 
     assert code == 1
-    assert "error: aggregate workers failed: runtime_guard import failed: missing runtime_guard" in captured.err
+    assert (
+        "error: aggregate workers failed: runtime_guard import failed: missing runtime_guard"
+        in captured.err
+    )
 
 
 def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) -> None:
@@ -472,9 +475,7 @@ def test_main_writes_valid_json_to_output_file(monkeypatch, tmp_path) -> None:
         },
     )
 
-    code = module.main(
-        ["--input", str(input_path), "--output", str(output_path)]
-    )
+    code = module.main(["--input", str(input_path), "--output", str(output_path)])
 
     assert code == 0
     assert output_path.exists(), "output file must be created"

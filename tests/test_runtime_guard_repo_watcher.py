@@ -195,7 +195,9 @@ def test_main_returns_2_when_repo_path_resolution_fails(monkeypatch, capsys) -> 
     monkeypatch.setattr(module, "_STOP", False)
     monkeypatch.setattr(module, "_parse_args", lambda: _Args())
     monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
-    monkeypatch.setattr(module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path")))
+    monkeypatch.setattr(
+        module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path"))
+    )
 
     assert module.main() == 2
     assert "error: watcher I/O failed: bad path" in capsys.readouterr().err

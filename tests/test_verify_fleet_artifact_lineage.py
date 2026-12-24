@@ -234,12 +234,10 @@ def test_validate_cli_configuration_rejects_non_boolean_policy_flags() -> None:
     assert any("--verify-signatures flag must be boolean" in row for row in errors)
     assert any("--require-signed flag must be boolean" in row for row in errors)
     assert any(
-        "--expected-verify-report-input-signatures flag must be boolean" in row
-        for row in errors
+        "--expected-verify-report-input-signatures flag must be boolean" in row for row in errors
     )
     assert any(
-        "--expected-require-signed-report-inputs flag must be boolean" in row
-        for row in errors
+        "--expected-require-signed-report-inputs flag must be boolean" in row for row in errors
     )
 
 
@@ -400,8 +398,7 @@ def test_validate_expected_report_allowed_key_policy_rejects_non_string_expected
         expected_max_report_signature_age_hours=0,
     )
     assert any(
-        "expected report_allowed_key_ids policy values must be strings" in row
-        for row in errors
+        "expected report_allowed_key_ids policy values must be strings" in row for row in errors
     )
 
 
@@ -424,8 +421,7 @@ def test_validate_expected_report_allowed_key_policy_rejects_non_list_expected_v
         expected_max_report_signature_age_hours=0,
     )
     assert any(
-        "expected report_allowed_key_ids policy must be a list of strings" in row
-        for row in errors
+        "expected report_allowed_key_ids policy must be a list of strings" in row for row in errors
     )
 
 
@@ -448,12 +444,10 @@ def test_validate_expected_report_signature_policy_rejects_non_boolean_expected_
         expected_max_report_signature_age_hours=0,
     )
     assert any(
-        "expected require_signed_report_inputs policy must be boolean" in row
-        for row in errors
+        "expected require_signed_report_inputs policy must be boolean" in row for row in errors
     )
     assert any(
-        "expected verify_report_input_signatures policy must be boolean" in row
-        for row in errors
+        "expected verify_report_input_signatures policy must be boolean" in row for row in errors
     )
 
 
@@ -609,47 +603,53 @@ def test_build_result_fails_on_hash_or_run_id_mismatch(tmp_path: Path):
     integration_path = tmp_path / "integration_fleet_status.json"
     runtime_path = tmp_path / "repo_guard_runtime_status.json"
 
-    enforcement = _stamp_signature_envelope(_stamp_artifact_sha256(
-        {
-            "run_id": "ci-a",
-            "provenance": {
-                "schema_version": 1,
-                "tool": "enforce_runtime_guard_all_repos",
-                "generated_at_utc": "2026-05-12T00:00:00Z",
+    enforcement = _stamp_signature_envelope(
+        _stamp_artifact_sha256(
+            {
                 "run_id": "ci-a",
-                "inputs": {},
-            },
-        }
-    ))
-    integration = _stamp_signature_envelope(_stamp_artifact_sha256(
-        {
-            "run_id": "ci-b",
-            "provenance": {
-                "schema_version": 1,
-                "tool": "validate_integration_fleet",
-                "generated_at_utc": "2026-05-12T00:00:01Z",
-                "run_id": "ci-b",
-                "inputs": {},
-            },
-        }
-    ))
-    runtime = _stamp_signature_envelope(_stamp_artifact_sha256(
-        {
-            "run_id": "ci-a",
-            "provenance": {
-                "schema_version": 1,
-                "tool": "repo_guard_fleet_report",
-                "generated_at_utc": "2026-05-12T00:00:02Z",
-                "run_id": "ci-a",
-                "inputs": {
-                    "source_artifact_hashes": {
-                        "repo_guard_enforcement": "deadbeef",
-                        "integration_fleet_status": "deadbeef",
-                    }
+                "provenance": {
+                    "schema_version": 1,
+                    "tool": "enforce_runtime_guard_all_repos",
+                    "generated_at_utc": "2026-05-12T00:00:00Z",
+                    "run_id": "ci-a",
+                    "inputs": {},
                 },
-            },
-        }
-    ))
+            }
+        )
+    )
+    integration = _stamp_signature_envelope(
+        _stamp_artifact_sha256(
+            {
+                "run_id": "ci-b",
+                "provenance": {
+                    "schema_version": 1,
+                    "tool": "validate_integration_fleet",
+                    "generated_at_utc": "2026-05-12T00:00:01Z",
+                    "run_id": "ci-b",
+                    "inputs": {},
+                },
+            }
+        )
+    )
+    runtime = _stamp_signature_envelope(
+        _stamp_artifact_sha256(
+            {
+                "run_id": "ci-a",
+                "provenance": {
+                    "schema_version": 1,
+                    "tool": "repo_guard_fleet_report",
+                    "generated_at_utc": "2026-05-12T00:00:02Z",
+                    "run_id": "ci-a",
+                    "inputs": {
+                        "source_artifact_hashes": {
+                            "repo_guard_enforcement": "deadbeef",
+                            "integration_fleet_status": "deadbeef",
+                        }
+                    },
+                },
+            }
+        )
+    )
     enforcement_path.write_text(json.dumps(enforcement), encoding="utf-8")
     integration_path.write_text(json.dumps(integration), encoding="utf-8")
     runtime_path.write_text(json.dumps(runtime), encoding="utf-8")
@@ -681,47 +681,53 @@ def test_build_result_rejects_non_string_runtime_source_hash_values(tmp_path: Pa
     integration_path = tmp_path / "integration_fleet_status.json"
     runtime_path = tmp_path / "repo_guard_runtime_status.json"
 
-    enforcement = _stamp_signature_envelope(_stamp_artifact_sha256(
-        {
-            "run_id": "ci-1",
-            "provenance": {
-                "schema_version": 1,
-                "tool": "enforce_runtime_guard_all_repos",
-                "generated_at_utc": "2026-05-12T00:00:00Z",
+    enforcement = _stamp_signature_envelope(
+        _stamp_artifact_sha256(
+            {
                 "run_id": "ci-1",
-                "inputs": {},
-            },
-        }
-    ))
-    integration = _stamp_signature_envelope(_stamp_artifact_sha256(
-        {
-            "run_id": "ci-1",
-            "provenance": {
-                "schema_version": 1,
-                "tool": "validate_integration_fleet",
-                "generated_at_utc": "2026-05-12T00:00:01Z",
-                "run_id": "ci-1",
-                "inputs": {},
-            },
-        }
-    ))
-    runtime = _stamp_signature_envelope(_stamp_artifact_sha256(
-        {
-            "run_id": "ci-1",
-            "provenance": {
-                "schema_version": 1,
-                "tool": "repo_guard_fleet_report",
-                "generated_at_utc": "2026-05-12T00:00:02Z",
-                "run_id": "ci-1",
-                "inputs": {
-                    "source_artifact_hashes": {
-                        "repo_guard_enforcement": 101,
-                        "integration_fleet_status": "deadbeef",
-                    }
+                "provenance": {
+                    "schema_version": 1,
+                    "tool": "enforce_runtime_guard_all_repos",
+                    "generated_at_utc": "2026-05-12T00:00:00Z",
+                    "run_id": "ci-1",
+                    "inputs": {},
                 },
-            },
-        }
-    ))
+            }
+        )
+    )
+    integration = _stamp_signature_envelope(
+        _stamp_artifact_sha256(
+            {
+                "run_id": "ci-1",
+                "provenance": {
+                    "schema_version": 1,
+                    "tool": "validate_integration_fleet",
+                    "generated_at_utc": "2026-05-12T00:00:01Z",
+                    "run_id": "ci-1",
+                    "inputs": {},
+                },
+            }
+        )
+    )
+    runtime = _stamp_signature_envelope(
+        _stamp_artifact_sha256(
+            {
+                "run_id": "ci-1",
+                "provenance": {
+                    "schema_version": 1,
+                    "tool": "repo_guard_fleet_report",
+                    "generated_at_utc": "2026-05-12T00:00:02Z",
+                    "run_id": "ci-1",
+                    "inputs": {
+                        "source_artifact_hashes": {
+                            "repo_guard_enforcement": 101,
+                            "integration_fleet_status": "deadbeef",
+                        }
+                    },
+                },
+            }
+        )
+    )
 
     enforcement_path.write_text(json.dumps(enforcement), encoding="utf-8")
     integration_path.write_text(json.dumps(integration), encoding="utf-8")
@@ -777,8 +783,12 @@ def test_build_result_fails_safely_on_invalid_artifact_json(tmp_path: Path):
         expected_max_report_signature_age_hours=0,
     )
     assert ok is False
-    assert any("repo_guard_enforcement: unable to parse artifact JSON" in row for row in result["errors"])
-    assert any("integration_fleet_status: unable to parse artifact JSON" in row for row in result["errors"])
+    assert any(
+        "repo_guard_enforcement: unable to parse artifact JSON" in row for row in result["errors"]
+    )
+    assert any(
+        "integration_fleet_status: unable to parse artifact JSON" in row for row in result["errors"]
+    )
 
 
 def test_build_result_fails_on_artifact_digest_mismatch(tmp_path: Path):
@@ -788,53 +798,59 @@ def test_build_result_fails_on_artifact_digest_mismatch(tmp_path: Path):
     integration_path = tmp_path / "integration_fleet_status.json"
     runtime_path = tmp_path / "repo_guard_runtime_status.json"
 
-    enforcement = _stamp_signature_envelope(_stamp_artifact_sha256(
-        {
-            "run_id": "ci-1",
-            "summary": {"run_id": "ci-1"},
-            "provenance": {
-                "schema_version": 1,
-                "tool": "enforce_runtime_guard_all_repos",
-                "generated_at_utc": "2026-05-12T00:00:00Z",
+    enforcement = _stamp_signature_envelope(
+        _stamp_artifact_sha256(
+            {
                 "run_id": "ci-1",
-                "inputs": {},
-            },
-        }
-    ))
-    integration = _stamp_signature_envelope(_stamp_artifact_sha256(
-        {
-            "run_id": "ci-1",
-            "summary": {"run_id": "ci-1"},
-            "provenance": {
-                "schema_version": 1,
-                "tool": "validate_integration_fleet",
-                "generated_at_utc": "2026-05-12T00:00:01Z",
+                "summary": {"run_id": "ci-1"},
+                "provenance": {
+                    "schema_version": 1,
+                    "tool": "enforce_runtime_guard_all_repos",
+                    "generated_at_utc": "2026-05-12T00:00:00Z",
+                    "run_id": "ci-1",
+                    "inputs": {},
+                },
+            }
+        )
+    )
+    integration = _stamp_signature_envelope(
+        _stamp_artifact_sha256(
+            {
                 "run_id": "ci-1",
-                "inputs": {},
-            },
-        }
-    ))
+                "summary": {"run_id": "ci-1"},
+                "provenance": {
+                    "schema_version": 1,
+                    "tool": "validate_integration_fleet",
+                    "generated_at_utc": "2026-05-12T00:00:01Z",
+                    "run_id": "ci-1",
+                    "inputs": {},
+                },
+            }
+        )
+    )
     enforcement_path.write_text(json.dumps(enforcement), encoding="utf-8")
     integration_path.write_text(json.dumps(integration), encoding="utf-8")
 
-    runtime = _stamp_signature_envelope(_stamp_artifact_sha256(
-        {
-            "run_id": "ci-1",
-            "summary": {"run_id": "ci-1"},
-            "provenance": {
-                "schema_version": 1,
-                "tool": "repo_guard_fleet_report",
-                "generated_at_utc": "2026-05-12T00:00:02Z",
+    runtime = _stamp_signature_envelope(
+        _stamp_artifact_sha256(
+            {
                 "run_id": "ci-1",
-                "inputs": {
-                    "source_artifact_hashes": {
-                        "repo_guard_enforcement": _sha(enforcement_path),
-                        "integration_fleet_status": _sha(integration_path),
-                    }
+                "summary": {"run_id": "ci-1"},
+                "provenance": {
+                    "schema_version": 1,
+                    "tool": "repo_guard_fleet_report",
+                    "generated_at_utc": "2026-05-12T00:00:02Z",
+                    "run_id": "ci-1",
+                    "inputs": {
+                        "source_artifact_hashes": {
+                            "repo_guard_enforcement": _sha(enforcement_path),
+                            "integration_fleet_status": _sha(integration_path),
+                        }
+                    },
                 },
-            },
-        }
-    ))
+            }
+        )
+    )
     runtime["provenance"]["artifact_sha256"] = "badbadbad"
     runtime_path.write_text(json.dumps(runtime), encoding="utf-8")
 
@@ -864,53 +880,59 @@ def test_build_result_fails_on_artifact_tool_identity_mismatch(tmp_path: Path):
     integration_path = tmp_path / "integration_fleet_status.json"
     runtime_path = tmp_path / "repo_guard_runtime_status.json"
 
-    enforcement = _stamp_signature_envelope(_stamp_artifact_sha256(
-        {
-            "run_id": "ci-1",
-            "summary": {"run_id": "ci-1"},
-            "provenance": {
-                "schema_version": 1,
-                "tool": "validate_integration_fleet",
-                "generated_at_utc": "2026-05-12T00:00:00Z",
+    enforcement = _stamp_signature_envelope(
+        _stamp_artifact_sha256(
+            {
                 "run_id": "ci-1",
-                "inputs": {},
-            },
-        }
-    ))
-    integration = _stamp_signature_envelope(_stamp_artifact_sha256(
-        {
-            "run_id": "ci-1",
-            "summary": {"run_id": "ci-1"},
-            "provenance": {
-                "schema_version": 1,
-                "tool": "validate_integration_fleet",
-                "generated_at_utc": "2026-05-12T00:00:01Z",
+                "summary": {"run_id": "ci-1"},
+                "provenance": {
+                    "schema_version": 1,
+                    "tool": "validate_integration_fleet",
+                    "generated_at_utc": "2026-05-12T00:00:00Z",
+                    "run_id": "ci-1",
+                    "inputs": {},
+                },
+            }
+        )
+    )
+    integration = _stamp_signature_envelope(
+        _stamp_artifact_sha256(
+            {
                 "run_id": "ci-1",
-                "inputs": {},
-            },
-        }
-    ))
+                "summary": {"run_id": "ci-1"},
+                "provenance": {
+                    "schema_version": 1,
+                    "tool": "validate_integration_fleet",
+                    "generated_at_utc": "2026-05-12T00:00:01Z",
+                    "run_id": "ci-1",
+                    "inputs": {},
+                },
+            }
+        )
+    )
     enforcement_path.write_text(json.dumps(enforcement), encoding="utf-8")
     integration_path.write_text(json.dumps(integration), encoding="utf-8")
 
-    runtime = _stamp_signature_envelope(_stamp_artifact_sha256(
-        {
-            "run_id": "ci-1",
-            "summary": {"run_id": "ci-1"},
-            "provenance": {
-                "schema_version": 1,
-                "tool": "repo_guard_fleet_report",
-                "generated_at_utc": "2026-05-12T00:00:02Z",
+    runtime = _stamp_signature_envelope(
+        _stamp_artifact_sha256(
+            {
                 "run_id": "ci-1",
-                "inputs": {
-                    "source_artifact_hashes": {
-                        "repo_guard_enforcement": _sha(enforcement_path),
-                        "integration_fleet_status": _sha(integration_path),
-                    }
+                "summary": {"run_id": "ci-1"},
+                "provenance": {
+                    "schema_version": 1,
+                    "tool": "repo_guard_fleet_report",
+                    "generated_at_utc": "2026-05-12T00:00:02Z",
+                    "run_id": "ci-1",
+                    "inputs": {
+                        "source_artifact_hashes": {
+                            "repo_guard_enforcement": _sha(enforcement_path),
+                            "integration_fleet_status": _sha(integration_path),
+                        }
+                    },
                 },
-            },
-        }
-    ))
+            }
+        )
+    )
     runtime_path.write_text(json.dumps(runtime), encoding="utf-8")
 
     ok, result = module._build_result(
@@ -1213,8 +1235,12 @@ def test_build_result_rejects_non_string_signature_envelope_fields(tmp_path: Pat
     )
     assert ok is False
     assert any("signature mode must be a non-empty string" in row for row in result["errors"])
-    assert any("signature.signed_field must be a non-empty string" in row for row in result["errors"])
-    assert any("signature.signed_value must be a non-empty string" in row for row in result["errors"])
+    assert any(
+        "signature.signed_field must be a non-empty string" in row for row in result["errors"]
+    )
+    assert any(
+        "signature.signed_value must be a non-empty string" in row for row in result["errors"]
+    )
 
 
 def test_build_result_fails_on_disallowed_key_id(tmp_path: Path):
@@ -1818,11 +1844,24 @@ def test_build_result_fails_on_integration_fallback_policy_type_errors(tmp_path:
     )
     assert ok is False
     assert any("pressure_fallback.enabled must be a boolean" in row for row in result["errors"])
-    assert any("pressure_fallback.fallback_report_dir must be a string" in row for row in result["errors"])
-    assert any("pressure_fallback.max_report_age_hours must be a non-negative integer" in row for row in result["errors"])
-    assert any("provenance.inputs.fallback_on_pressure must be a boolean" in row for row in result["errors"])
-    assert any("provenance.inputs.fallback_report_dir must be a string" in row for row in result["errors"])
-    assert any("provenance.inputs.max_fallback_report_age_hours must be a non-negative integer" in row for row in result["errors"])
+    assert any(
+        "pressure_fallback.fallback_report_dir must be a string" in row for row in result["errors"]
+    )
+    assert any(
+        "pressure_fallback.max_report_age_hours must be a non-negative integer" in row
+        for row in result["errors"]
+    )
+    assert any(
+        "provenance.inputs.fallback_on_pressure must be a boolean" in row
+        for row in result["errors"]
+    )
+    assert any(
+        "provenance.inputs.fallback_report_dir must be a string" in row for row in result["errors"]
+    )
+    assert any(
+        "provenance.inputs.max_fallback_report_age_hours must be a non-negative integer" in row
+        for row in result["errors"]
+    )
 
 
 def test_build_result_fails_on_report_signature_policy_type_errors(tmp_path: Path):
@@ -1914,10 +1953,22 @@ def test_build_result_fails_on_report_signature_policy_type_errors(tmp_path: Pat
         expected_max_report_signature_age_hours=0,
     )
     assert ok is False
-    assert any("provenance.inputs.require_signed_report_inputs must be a boolean" in row for row in result["errors"])
-    assert any("provenance.inputs.verify_report_input_signatures must be a boolean" in row for row in result["errors"])
-    assert any("provenance.inputs.report_allowed_key_ids entries must be strings" in row for row in result["errors"])
-    assert any("provenance.inputs.max_report_signature_age_hours must be a non-negative integer" in row for row in result["errors"])
+    assert any(
+        "provenance.inputs.require_signed_report_inputs must be a boolean" in row
+        for row in result["errors"]
+    )
+    assert any(
+        "provenance.inputs.verify_report_input_signatures must be a boolean" in row
+        for row in result["errors"]
+    )
+    assert any(
+        "provenance.inputs.report_allowed_key_ids entries must be strings" in row
+        for row in result["errors"]
+    )
+    assert any(
+        "provenance.inputs.max_report_signature_age_hours must be a non-negative integer" in row
+        for row in result["errors"]
+    )
 
 
 def test_build_result_fails_when_runtime_source_hashes_is_not_object(tmp_path: Path):
@@ -2010,7 +2061,9 @@ def test_build_result_fails_when_runtime_source_hashes_is_not_object(tmp_path: P
     assert any("missing source hash" in row for row in result["errors"])
 
 
-def test_build_result_fails_on_expected_integration_report_signature_policy_mismatch(tmp_path: Path):
+def test_build_result_fails_on_expected_integration_report_signature_policy_mismatch(
+    tmp_path: Path,
+):
     module = _load_module()
 
     enforcement_path = tmp_path / "repo_guard_enforcement.json"
@@ -2106,10 +2159,15 @@ def test_build_result_fails_on_expected_integration_report_signature_policy_mism
         expected_max_report_signature_age_hours=0,
     )
     assert ok is False
-    assert any("expected require_signed_report_inputs policy does not match" in row for row in result["errors"])
+    assert any(
+        "expected require_signed_report_inputs policy does not match" in row
+        for row in result["errors"]
+    )
 
 
-def test_build_result_fails_when_default_expected_report_signature_policy_does_not_match(tmp_path: Path):
+def test_build_result_fails_when_default_expected_report_signature_policy_does_not_match(
+    tmp_path: Path,
+):
     module = _load_module()
 
     enforcement_path = tmp_path / "repo_guard_enforcement.json"
@@ -2198,13 +2256,26 @@ def test_build_result_fails_when_default_expected_report_signature_policy_does_n
         expected_max_report_signature_age_hours=0,
     )
     assert ok is False
-    assert any("expected require_signed_report_inputs policy does not match" in row for row in result["errors"])
-    assert any("expected verify_report_input_signatures policy does not match" in row for row in result["errors"])
-    assert any("expected report_allowed_key_ids policy does not match" in row for row in result["errors"])
-    assert any("expected max_report_signature_age_hours policy does not match" in row for row in result["errors"])
+    assert any(
+        "expected require_signed_report_inputs policy does not match" in row
+        for row in result["errors"]
+    )
+    assert any(
+        "expected verify_report_input_signatures policy does not match" in row
+        for row in result["errors"]
+    )
+    assert any(
+        "expected report_allowed_key_ids policy does not match" in row for row in result["errors"]
+    )
+    assert any(
+        "expected max_report_signature_age_hours policy does not match" in row
+        for row in result["errors"]
+    )
 
 
-def test_build_result_fails_when_report_signature_policy_keys_missing_from_provenance_inputs(tmp_path: Path):
+def test_build_result_fails_when_report_signature_policy_keys_missing_from_provenance_inputs(
+    tmp_path: Path,
+):
     module = _load_module()
 
     enforcement_path = tmp_path / "repo_guard_enforcement.json"
@@ -2295,9 +2366,7 @@ def test_build_result_fails_when_report_signature_policy_keys_missing_from_prove
     assert any("missing 'max_report_signature_age_hours'" in row for row in result["errors"])
 
 
-def test_main_returns_1_with_structured_json_when_build_result_raises(
-    monkeypatch, capsys
-) -> None:
+def test_main_returns_1_with_structured_json_when_build_result_raises(monkeypatch, capsys) -> None:
     module = _load_module()
 
     class _Args:
@@ -2397,14 +2466,21 @@ def test_main_returns_2_for_empty_artifact_path_like_config(monkeypatch, capsys)
     payload = json.loads(capsys.readouterr().out)
     assert result_code == 2
     assert payload.get("ok") is False
-    assert any("--enforcement-report must be a non-empty string path" in row for row in payload.get("errors", []))
-    assert any("--integration-report must be a non-empty string path" in row for row in payload.get("errors", []))
-    assert any("--runtime-report must be a non-empty string path" in row for row in payload.get("errors", []))
+    assert any(
+        "--enforcement-report must be a non-empty string path" in row
+        for row in payload.get("errors", [])
+    )
+    assert any(
+        "--integration-report must be a non-empty string path" in row
+        for row in payload.get("errors", [])
+    )
+    assert any(
+        "--runtime-report must be a non-empty string path" in row
+        for row in payload.get("errors", [])
+    )
 
 
-def test_main_returns_1_with_text_output_when_build_result_raises(
-    monkeypatch, capsys
-) -> None:
+def test_main_returns_1_with_text_output_when_build_result_raises(monkeypatch, capsys) -> None:
     module = _load_module()
 
     class _Args:
@@ -2442,9 +2518,7 @@ def test_main_returns_1_with_text_output_when_build_result_raises(
     assert "lineage verification failed" in output
 
 
-def test_main_returns_2_when_repo_root_resolution_fails(
-    monkeypatch, capsys
-) -> None:
+def test_main_returns_2_when_repo_root_resolution_fails(monkeypatch, capsys) -> None:
     module = _load_module()
 
     class _Args:
@@ -2469,13 +2543,17 @@ def test_main_returns_2_when_repo_root_resolution_fails(
         lambda: type("_P", (), {"parse_args": lambda self: _Args()})(),
     )
     monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
-    monkeypatch.setattr(module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path")))
+    monkeypatch.setattr(
+        module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path"))
+    )
 
     result_code = module.main()
     payload = json.loads(capsys.readouterr().out)
     assert result_code == 2
     assert payload.get("ok") is False
-    assert any("lineage verification I/O failed: bad path" in row for row in payload.get("errors", []))
+    assert any(
+        "lineage verification I/O failed: bad path" in row for row in payload.get("errors", [])
+    )
 
 
 def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) -> None:

@@ -8,7 +8,9 @@ import sys
 from pathlib import Path
 
 
-def _run_script(tmp_path: Path, enforcement_payload: dict[str, object], *args: str) -> subprocess.CompletedProcess[str]:
+def _run_script(
+    tmp_path: Path, enforcement_payload: dict[str, object], *args: str
+) -> subprocess.CompletedProcess[str]:
     script = Path("scripts/repo_guard_fleet_report.py").resolve()
     enforcement_path = tmp_path / "enforcement.json"
     output_path = tmp_path / "runtime.json"
@@ -32,7 +34,9 @@ def _run_script(tmp_path: Path, enforcement_payload: dict[str, object], *args: s
     )
 
 
-def _run_script_with_paths(enforcement_path: Path, output_path: Path, *args: str) -> subprocess.CompletedProcess[str]:
+def _run_script_with_paths(
+    enforcement_path: Path, output_path: Path, *args: str
+) -> subprocess.CompletedProcess[str]:
     script = Path("scripts/repo_guard_fleet_report.py").resolve()
     return subprocess.run(
         [
@@ -82,10 +86,7 @@ def test_builds_runtime_summary_from_enforcement_report(tmp_path: Path) -> None:
     assert runtime["summary"]["fully_enforced"] is False
     assert runtime["summary"]["active_repos"] == 0
     assert runtime["summary"]["recommendation_count"] >= 1
-    assert any(
-        "enforce_runtime_guard_all_repos.py" in row
-        for row in runtime["recommendations"]
-    )
+    assert any("enforce_runtime_guard_all_repos.py" in row for row in runtime["recommendations"])
 
 
 def test_marks_all_repos_enforced_when_statuses_are_enforced(tmp_path: Path) -> None:
@@ -212,7 +213,9 @@ def test_validate_cli_configuration_rejects_non_integer_extension_total_threshol
         fail_on_extension_rss: list[str] = []
 
     errors = module._validate_cli_configuration(_Args())
-    assert any("--fail-on-extension-total-rss-mb must be a non-negative integer" in row for row in errors)
+    assert any(
+        "--fail-on-extension-total-rss-mb must be a non-negative integer" in row for row in errors
+    )
 
 
 def test_validate_cli_configuration_rejects_non_string_extension_specs() -> None:
@@ -298,7 +301,9 @@ def test_validate_cli_configuration_rejects_invalid_wsl_threshold_type() -> None
         fail_on_extension_rss: list[str] = []
 
     errors = module._validate_cli_configuration(_Args())
-    assert any("--fail-on-wsl-risk must be one of: moderate, high, critical" in row for row in errors)
+    assert any(
+        "--fail-on-wsl-risk must be one of: moderate, high, critical" in row for row in errors
+    )
 
 
 def test_main_returns_1_when_runtime_guard_import_unavailable_for_wsl_diagnosis(
@@ -440,7 +445,8 @@ def test_fail_on_unenforced_exits_nonzero(tmp_path: Path) -> None:
     runtime = json.loads((tmp_path / "runtime.json").read_text(encoding="utf-8"))
     assert runtime["summary"]["failed_gate_count"] >= 1
     matched = [
-        row for row in runtime.get("failed_gates", [])
+        row
+        for row in runtime.get("failed_gates", [])
         if isinstance(row, dict) and row.get("gate") == "fail-on-unenforced"
     ]
     assert matched
@@ -522,7 +528,10 @@ def test_integration_report_invalid_types_fail_closed_with_parse_warnings(tmp_pa
     warnings = summary.get("parse_warnings", [])
     assert isinstance(warnings, list)
     assert any("integration.summary.overall_healthy must be boolean" in row for row in warnings)
-    assert any("integration.summary.components_total must be a non-negative integer" in row for row in warnings)
+    assert any(
+        "integration.summary.components_total must be a non-negative integer" in row
+        for row in warnings
+    )
     assert any("integration.execution_mode must be non-empty string" in row for row in warnings)
 
 
@@ -770,12 +779,18 @@ def test_fail_on_run_id_mismatch_exits_nonzero(tmp_path: Path) -> None:
 def test_non_string_run_id_generates_uuid_in_runtime_payload(tmp_path: Path, monkeypatch) -> None:
     enforcement_path = tmp_path / "enforcement.json"
     enforcement_path.write_text(
-        json.dumps({
-            "run_id": "ci-sync-1",
-            "repos": [
-                {"repo_path": "/tmp/repo-a", "repo_name": "repo-a", "status": "already_enforced"},
-            ],
-        }),
+        json.dumps(
+            {
+                "run_id": "ci-sync-1",
+                "repos": [
+                    {
+                        "repo_path": "/tmp/repo-a",
+                        "repo_name": "repo-a",
+                        "status": "already_enforced",
+                    },
+                ],
+            }
+        ),
         encoding="utf-8",
     )
     output_path = tmp_path / "runtime.json"
@@ -817,7 +832,11 @@ def test_malformed_extension_rss_rows_fail_safe_with_warning(tmp_path: Path, mon
             {
                 "run_id": "ci-sync-1",
                 "repos": [
-                    {"repo_path": "/tmp/repo-a", "repo_name": "repo-a", "status": "already_enforced"},
+                    {
+                        "repo_path": "/tmp/repo-a",
+                        "repo_name": "repo-a",
+                        "status": "already_enforced",
+                    },
                 ],
             }
         ),
@@ -870,7 +889,11 @@ def test_non_string_extension_name_fails_safe_with_warning(tmp_path: Path, monke
             {
                 "run_id": "ci-sync-1",
                 "repos": [
-                    {"repo_path": "/tmp/repo-a", "repo_name": "repo-a", "status": "already_enforced"},
+                    {
+                        "repo_path": "/tmp/repo-a",
+                        "repo_name": "repo-a",
+                        "status": "already_enforced",
+                    },
                 ],
             }
         ),
@@ -924,7 +947,11 @@ def test_malformed_activity_scan_count_fails_safe_with_warning(tmp_path: Path, m
             {
                 "run_id": "ci-sync-1",
                 "repos": [
-                    {"repo_path": "/tmp/repo-a", "repo_name": "repo-a", "status": "already_enforced"},
+                    {
+                        "repo_path": "/tmp/repo-a",
+                        "repo_name": "repo-a",
+                        "status": "already_enforced",
+                    },
                 ],
             }
         ),
@@ -966,14 +993,20 @@ def test_malformed_activity_scan_count_fails_safe_with_warning(tmp_path: Path, m
     assert any("activity_scan[/tmp/repo-a].active_pid_count" in row for row in warnings)
 
 
-def test_fail_on_unenforced_returns_2_for_non_integer_summary_value(tmp_path: Path, monkeypatch) -> None:
+def test_fail_on_unenforced_returns_2_for_non_integer_summary_value(
+    tmp_path: Path, monkeypatch
+) -> None:
     enforcement_path = tmp_path / "enforcement.json"
     enforcement_path.write_text(
         json.dumps(
             {
                 "run_id": "ci-sync-1",
                 "repos": [
-                    {"repo_path": "/tmp/repo-a", "repo_name": "repo-a", "status": "already_enforced"},
+                    {
+                        "repo_path": "/tmp/repo-a",
+                        "repo_name": "repo-a",
+                        "status": "already_enforced",
+                    },
                 ],
             }
         ),
@@ -1021,7 +1054,11 @@ def test_fail_on_extension_total_rss_returns_2_for_non_integer_summary_value(
             {
                 "run_id": "ci-sync-1",
                 "repos": [
-                    {"repo_path": "/tmp/repo-a", "repo_name": "repo-a", "status": "already_enforced"},
+                    {
+                        "repo_path": "/tmp/repo-a",
+                        "repo_name": "repo-a",
+                        "status": "already_enforced",
+                    },
                 ],
             }
         ),
@@ -1060,16 +1097,18 @@ def test_fail_on_extension_total_rss_returns_2_for_non_integer_summary_value(
     assert result_code == 2
 
 
-def test_fail_on_wsl_risk_returns_2_for_unknown_summary_value(
-    tmp_path: Path, monkeypatch
-) -> None:
+def test_fail_on_wsl_risk_returns_2_for_unknown_summary_value(tmp_path: Path, monkeypatch) -> None:
     enforcement_path = tmp_path / "enforcement.json"
     enforcement_path.write_text(
         json.dumps(
             {
                 "run_id": "ci-sync-1",
                 "repos": [
-                    {"repo_path": "/tmp/repo-a", "repo_name": "repo-a", "status": "already_enforced"},
+                    {
+                        "repo_path": "/tmp/repo-a",
+                        "repo_name": "repo-a",
+                        "status": "already_enforced",
+                    },
                 ],
             }
         ),
@@ -1117,7 +1156,11 @@ def test_fail_on_wsl_risk_returns_2_for_non_string_summary_value(
             {
                 "run_id": "ci-sync-1",
                 "repos": [
-                    {"repo_path": "/tmp/repo-a", "repo_name": "repo-a", "status": "already_enforced"},
+                    {
+                        "repo_path": "/tmp/repo-a",
+                        "repo_name": "repo-a",
+                        "status": "already_enforced",
+                    },
                 ],
             }
         ),
@@ -1165,7 +1208,11 @@ def test_fail_on_integration_unhealthy_returns_2_for_non_boolean_summary_value(
             {
                 "run_id": "ci-sync-1",
                 "repos": [
-                    {"repo_path": "/tmp/repo-a", "repo_name": "repo-a", "status": "already_enforced"},
+                    {
+                        "repo_path": "/tmp/repo-a",
+                        "repo_name": "repo-a",
+                        "status": "already_enforced",
+                    },
                 ],
             }
         ),
@@ -1296,9 +1343,7 @@ def test_invalid_enforcement_report_exits_with_config_error(tmp_path: Path) -> N
     assert "unable to read enforcement report" in result.stderr
 
 
-def test_main_returns_1_when_build_payload_raises(
-    tmp_path: Path, monkeypatch, capsys
-) -> None:
+def test_main_returns_1_when_build_payload_raises(tmp_path: Path, monkeypatch, capsys) -> None:
     enforcement_path = tmp_path / "enforcement.json"
     enforcement_path.write_text(
         json.dumps(
@@ -1347,9 +1392,7 @@ def test_main_returns_1_when_build_payload_raises(
     assert "error: runtime report generation failed" in captured.err
 
 
-def test_main_returns_1_when_source_hashing_raises(
-    tmp_path: Path, monkeypatch, capsys
-) -> None:
+def test_main_returns_1_when_source_hashing_raises(tmp_path: Path, monkeypatch, capsys) -> None:
     enforcement_path = tmp_path / "enforcement.json"
     enforcement_path.write_text(
         json.dumps(
@@ -1398,9 +1441,7 @@ def test_main_returns_1_when_source_hashing_raises(
     assert "error: runtime report generation failed" in captured.err
 
 
-def test_main_returns_2_when_output_write_fails(
-    tmp_path: Path, monkeypatch, capsys
-) -> None:
+def test_main_returns_2_when_output_write_fails(tmp_path: Path, monkeypatch, capsys) -> None:
     enforcement_path = tmp_path / "enforcement.json"
     enforcement_path.write_text(
         json.dumps(
@@ -1437,7 +1478,11 @@ def test_main_returns_2_when_output_write_fails(
 
     monkeypatch.setattr(module, "_parse_args", lambda: _Args())
     monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
-    monkeypatch.setattr(module.Path, "write_text", lambda *args, **kwargs: (_ for _ in ()).throw(OSError("disk full")))
+    monkeypatch.setattr(
+        module.Path,
+        "write_text",
+        lambda *args, **kwargs: (_ for _ in ()).throw(OSError("disk full")),
+    )
 
     result_code = module.main()
     captured = capsys.readouterr()
@@ -1457,7 +1502,9 @@ def test_enforcement_report_with_non_list_repos_exits_with_config_error(tmp_path
     assert "field 'repos' must be a list" in result.stderr
 
 
-def test_enforcement_report_with_non_object_repo_row_exits_with_config_error(tmp_path: Path) -> None:
+def test_enforcement_report_with_non_object_repo_row_exits_with_config_error(
+    tmp_path: Path,
+) -> None:
     enforcement_path = tmp_path / "enforcement.json"
     enforcement_path.write_text(json.dumps({"repos": ["bad-row"]}), encoding="utf-8")
     output_path = tmp_path / "runtime.json"
@@ -1540,7 +1587,9 @@ def test_enforcement_report_with_unknown_status_exits_with_config_error(tmp_path
     assert "field 'repos[0].status' must be one of:" in result.stderr
 
 
-def test_enforcement_report_with_duplicate_repo_path_exits_with_config_error(tmp_path: Path) -> None:
+def test_enforcement_report_with_duplicate_repo_path_exits_with_config_error(
+    tmp_path: Path,
+) -> None:
     enforcement_path = tmp_path / "enforcement.json"
     enforcement_path.write_text(
         json.dumps(

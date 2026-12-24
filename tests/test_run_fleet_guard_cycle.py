@@ -38,9 +38,14 @@ def test_build_step_commands_includes_flags(tmp_path: Path):
         fail_on_extension_rss = ["ms-python.vscode-pylance=800"]
         run_id = "ci-run-12345"
 
-    enforce_cmd, integration_cmd, runtime_cmd, enforcement_report, integration_report, runtime_report = module._build_step_commands(
-        _Args(), Path("/repo")
-    )
+    (
+        enforce_cmd,
+        integration_cmd,
+        runtime_cmd,
+        enforcement_report,
+        integration_report,
+        runtime_report,
+    ) = module._build_step_commands(_Args(), Path("/repo"))
 
     assert "enforce_runtime_guard_all_repos.py" in " ".join(enforce_cmd)
     assert "--enforce-all-repos" in enforce_cmd
@@ -238,12 +243,10 @@ def test_validate_cli_configuration_rejects_non_boolean_policy_flags() -> None:
 
     errors = module._validate_cli_configuration(_Args())
     assert any(
-        "--integration-verify-report-input-signatures flag must be boolean" in row
-        for row in errors
+        "--integration-verify-report-input-signatures flag must be boolean" in row for row in errors
     )
     assert any(
-        "--integration-require-signed-report-inputs flag must be boolean" in row
-        for row in errors
+        "--integration-require-signed-report-inputs flag must be boolean" in row for row in errors
     )
     assert any("--verify-signed-artifacts flag must be boolean" in row for row in errors)
 
@@ -323,7 +326,9 @@ def test_validate_cli_configuration_rejects_non_integer_extension_total_rss_type
         fail_on_extension_rss: list[str] = []
 
     errors = module._validate_cli_configuration(_Args())
-    assert any("--fail-on-extension-total-rss-mb must be a non-negative integer" in row for row in errors)
+    assert any(
+        "--fail-on-extension-total-rss-mb must be a non-negative integer" in row for row in errors
+    )
 
 
 def test_validate_cli_configuration_rejects_negative_extension_total_rss() -> None:
@@ -343,7 +348,10 @@ def test_validate_cli_configuration_rejects_negative_extension_total_rss() -> No
         fail_on_extension_rss: list[str] = []
 
     errors = module._validate_cli_configuration(_Args())
-    assert any("--fail-on-extension-total-rss-mb must be greater than or equal to 0" in row for row in errors)
+    assert any(
+        "--fail-on-extension-total-rss-mb must be greater than or equal to 0" in row
+        for row in errors
+    )
 
 
 def test_validate_cli_configuration_rejects_non_string_allowed_key_ids() -> None:
@@ -362,8 +370,7 @@ def test_validate_cli_configuration_rejects_non_string_allowed_key_ids() -> None
 
     errors = module._validate_cli_configuration(_Args())
     assert any(
-        "--integration-report-allowed-key-id values must be strings" in row
-        for row in errors
+        "--integration-report-allowed-key-id values must be strings" in row for row in errors
     )
 
 
@@ -438,7 +445,9 @@ def test_validate_cli_configuration_rejects_invalid_path_like_arguments() -> Non
     errors = module._validate_cli_configuration(_Args())
     assert any("--root must be a non-empty string path" in row for row in errors)
     assert any("--reports-dir must be a non-empty string path" in row for row in errors)
-    assert any("--integration-fallback-report-dir must be a non-empty string path" in row for row in errors)
+    assert any(
+        "--integration-fallback-report-dir must be a non-empty string path" in row for row in errors
+    )
 
 
 def test_build_step_commands_generates_and_propagates_run_id_when_missing(tmp_path: Path):
@@ -463,7 +472,9 @@ def test_build_step_commands_generates_and_propagates_run_id_when_missing(tmp_pa
         fail_on_extension_rss: list[str] = []
         run_id = ""
 
-    enforce_cmd, integration_cmd, runtime_cmd, _, _, _ = module._build_step_commands(_Args(), Path("/repo"))
+    enforce_cmd, integration_cmd, runtime_cmd, _, _, _ = module._build_step_commands(
+        _Args(), Path("/repo")
+    )
 
     assert "--run-id" in enforce_cmd
     assert "--run-id" in integration_cmd
@@ -499,7 +510,9 @@ def test_build_step_commands_rejects_non_string_run_id_and_generates_uuid(tmp_pa
         fail_on_extension_rss: list[str] = []
         run_id = 123
 
-    enforce_cmd, integration_cmd, runtime_cmd, _, _, _ = module._build_step_commands(_Args(), Path("/repo"))
+    enforce_cmd, integration_cmd, runtime_cmd, _, _, _ = module._build_step_commands(
+        _Args(), Path("/repo")
+    )
 
     enforce_run_id = enforce_cmd[enforce_cmd.index("--run-id") + 1]
     integration_run_id = integration_cmd[integration_cmd.index("--run-id") + 1]
@@ -653,8 +666,8 @@ def test_build_step_commands_normalizes_path_like_arguments(tmp_path: Path):
         fail_on_extension_rss: list[str] = []
         run_id = "ci-path-normalization"
 
-    enforce_cmd, integration_cmd, _, enforcement_report, integration_report, runtime_report = module._build_step_commands(
-        _Args(), Path("/repo")
+    enforce_cmd, integration_cmd, _, enforcement_report, integration_report, runtime_report = (
+        module._build_step_commands(_Args(), Path("/repo"))
     )
 
     assert enforce_cmd[enforce_cmd.index("--root") + 1] == "/tmp/workspace"
@@ -686,9 +699,14 @@ def test_build_step_commands_preserves_child_output_path_wiring(tmp_path: Path):
         fail_on_extension_rss: list[str] = []
         run_id = "cycle-output-contract"
 
-    enforce_cmd, integration_cmd, runtime_cmd, enforcement_report, integration_report, runtime_report = module._build_step_commands(
-        _Args(), Path("/repo")
-    )
+    (
+        enforce_cmd,
+        integration_cmd,
+        runtime_cmd,
+        enforcement_report,
+        integration_report,
+        runtime_report,
+    ) = module._build_step_commands(_Args(), Path("/repo"))
 
     assert "--report-path" in enforce_cmd
     assert enforce_cmd[enforce_cmd.index("--report-path") + 1] == str(enforcement_report)
@@ -872,7 +890,11 @@ def test_main_returns_1_with_structured_error_when_run_step_raises(
             runtime,
         ),
     )
-    monkeypatch.setattr(module, "_build_lineage_verify_command", lambda *_args, **_kwargs: ["python", "scripts/verify_fleet_artifact_lineage.py"])
+    monkeypatch.setattr(
+        module,
+        "_build_lineage_verify_command",
+        lambda *_args, **_kwargs: ["python", "scripts/verify_fleet_artifact_lineage.py"],
+    )
     monkeypatch.setattr(
         module,
         "_run_step",
@@ -938,11 +960,22 @@ def test_summarize_runtime_report_rejects_malformed_summary_field_types(tmp_path
     assert summary["integration_overall_healthy"] is None
     assert summary["wsl_risk_level"] is None
     assert summary["recommendation_count"] == 0
-    assert any("summary.overall_runtime_healthy must be boolean" in row for row in summary["parse_warnings"])
+    assert any(
+        "summary.overall_runtime_healthy must be boolean" in row
+        for row in summary["parse_warnings"]
+    )
     assert any("summary.fully_enforced must be boolean" in row for row in summary["parse_warnings"])
-    assert any("summary.integration_overall_healthy must be boolean or null" in row for row in summary["parse_warnings"])
-    assert any("summary.wsl_risk_level must be string or null" in row for row in summary["parse_warnings"])
-    assert any("summary.recommendation_count must be a non-negative integer" in row for row in summary["parse_warnings"])
+    assert any(
+        "summary.integration_overall_healthy must be boolean or null" in row
+        for row in summary["parse_warnings"]
+    )
+    assert any(
+        "summary.wsl_risk_level must be string or null" in row for row in summary["parse_warnings"]
+    )
+    assert any(
+        "summary.recommendation_count must be a non-negative integer" in row
+        for row in summary["parse_warnings"]
+    )
 
 
 def test_summarize_runtime_report_rejects_non_string_run_id_fields(tmp_path: Path):
@@ -1209,8 +1242,12 @@ def test_main_returns_2_when_repo_root_resolution_fails(monkeypatch, capsys) -> 
         integration_report_allowed_key_id: list[str] = []
         integration_max_report_signature_age_hours = 0
 
-    monkeypatch.setattr(module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})())
-    monkeypatch.setattr(module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path")))
+    monkeypatch.setattr(
+        module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})()
+    )
+    monkeypatch.setattr(
+        module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path"))
+    )
 
     assert module.main() == 2
     payload = json.loads(capsys.readouterr().out)
@@ -1229,4 +1266,6 @@ def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) ->
     assert module.main() == 2
     payload = json.loads(capsys.readouterr().out)
     assert payload.get("ok") is False
-    assert any("fleet guard cycle I/O failed: bad parser" in row for row in payload.get("errors", []))
+    assert any(
+        "fleet guard cycle I/O failed: bad parser" in row for row in payload.get("errors", [])
+    )

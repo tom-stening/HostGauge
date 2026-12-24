@@ -173,6 +173,8 @@ def _infer_polars_callback_kwargs(fn: Any) -> tuple[str, ...]:
         return ()
     # De-duplicate while preserving declared order in the function signature.
     return tuple(dict.fromkeys(callback_params).keys())
+
+
 _FIPS_HASH_ALGOS: set[str] = {"sha256", "sha384", "sha512"}
 _AUDIT_POLICY_SEVERITIES: set[str] = {"info", "warning", "critical"}
 _AUDIT_POLICY_CATEGORIES: set[str] = {
@@ -407,7 +409,7 @@ class PressureReport:
 
 class _GuardPhaseContext:
     """Sync/async context manager for phase-scoped RuntimeGuard checks.
-    
+
     Supports advanced span-linking (C08) via child span creation and memory attributes.
     """
 
@@ -461,7 +463,9 @@ class _GuardPhaseContext:
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> bool:
         if self._emit_phase_traces:
             lifecycle = "error" if exc is not None else "exit"
-            attrs = {"runtime_guard.phase.exception_type": str(exc_type.__name__)} if exc_type else None
+            attrs = (
+                {"runtime_guard.phase.exception_type": str(exc_type.__name__)} if exc_type else None
+            )
             emit_otel_phase_event(
                 self._stage,
                 lifecycle=lifecycle,
@@ -470,7 +474,7 @@ class _GuardPhaseContext:
             )
         if self._check_on_exit:
             self._safe_phase_check_and_log(stage=f"{self._stage}:exit")
-        
+
         # Close the phase span with final memory snapshot (C08 advanced linking)
         if self._emit_phase_traces:
             self._close_phase_span(with_error=exc_type is not None)
@@ -494,7 +498,9 @@ class _GuardPhaseContext:
     async def __aexit__(self, exc_type: Any, exc: Any, tb: Any) -> bool:
         if self._emit_phase_traces:
             lifecycle = "error" if exc is not None else "exit"
-            attrs = {"runtime_guard.phase.exception_type": str(exc_type.__name__)} if exc_type else None
+            attrs = (
+                {"runtime_guard.phase.exception_type": str(exc_type.__name__)} if exc_type else None
+            )
             emit_otel_phase_event(
                 self._stage,
                 lifecycle=lifecycle,
@@ -503,12 +509,11 @@ class _GuardPhaseContext:
             )
         if self._check_on_exit:
             self._safe_phase_check_and_log(stage=f"{self._stage}:exit")
-        
+
         # Close the phase span with final memory snapshot (C08 advanced linking)
         if self._emit_phase_traces:
             self._close_phase_span(with_error=exc_type is not None)
         return False
-
 
     def _create_phase_span(self) -> None:
         """Create a child span for this phase (advanced span-linking C08)."""
@@ -574,7 +579,9 @@ class _GuardPhaseContext:
                     try:
                         from opentelemetry.trace import Status, StatusCode
 
-                        set_status(Status(StatusCode.ERROR, description="phase exited with exception"))
+                        set_status(
+                            Status(StatusCode.ERROR, description="phase exited with exception")
+                        )
                     except Exception:
                         pass
         except Exception:
@@ -601,6 +608,7 @@ class _GuardPhaseContext:
             self._phase_span = None
             self._phase_span_ctx = None
             self._span_context_entered = False
+
 
 # Core class
 # ---------------------------------------------------------------------------
@@ -931,9 +939,15 @@ class RuntimeGuard:
             payload = json.dumps(json_log, separators=(",", ":"))
         json_log_fn(payload)
 
-    def check_and_log(self, stage: str = "", *, auto_intervene: bool = False, kill_hogs_above_mb: int | None = None) -> PressureReport | None:
+    def check_and_log(
+        self,
+        stage: str = "",
+        *,
+        auto_intervene: bool = False,
+        kill_hogs_above_mb: int | None = None,
+    ) -> PressureReport | None:
         """Convenience: check() then log() if pressure is found.
-        
+
         Args:
             stage: Name of the check stage for logging
             auto_intervene: If True, calls intervene() when critical pressure is detected
@@ -945,6 +959,7 @@ class RuntimeGuard:
             if auto_intervene and report.is_critical:
                 self.intervene(report, kill_hogs_above_mb=kill_hogs_above_mb)
         return report
+
     def phase(
         self,
         stage: str,
@@ -1376,11 +1391,15 @@ class RuntimeGuard:
 
         env_posture_key = os.environ.get(f"{self._prefix}_POSTURE", "").strip().lower()
         policy_posture_raw = self._policy_overrides.get("posture", "")
-        policy_posture_key = policy_posture_raw.strip().lower() if isinstance(policy_posture_raw, str) else ""
+        policy_posture_key = (
+            policy_posture_raw.strip().lower() if isinstance(policy_posture_raw, str) else ""
+        )
         posture_key = env_posture_key or policy_posture_key
         preset = _PRESETS.get(posture_key, (2048, 85, 1024, 95, 20))
 
-        def _policy_int(key: str, default: int, *, minimum: int = 0, maximum: int | None = None) -> int:
+        def _policy_int(
+            key: str, default: int, *, minimum: int = 0, maximum: int | None = None
+        ) -> int:
             raw = self._policy_overrides.get(key, default)
             if not isinstance(raw, int) or isinstance(raw, bool):
                 return default
@@ -1898,8 +1917,7 @@ def _summarize_vscode_window_rss(limit: int = 5) -> list[dict[str, Any]]:
     ext_hosts = [
         row
         for row in proc_rows.values()
-        if isinstance(row.get("command"), str)
-        and "--type=extensionHost" in row["command"]
+        if isinstance(row.get("command"), str) and "--type=extensionHost" in row["command"]
     ]
     if not ext_hosts:
         return []
@@ -1948,9 +1966,11 @@ def _summarize_vscode_window_rss(limit: int = 5) -> list[dict[str, Any]]:
                 child_rows.append(row)
 
         child_rows.sort(
-            key=lambda r: r.get("rss_mb", 0)
-            if isinstance(r.get("rss_mb"), int) and not isinstance(r.get("rss_mb"), bool)
-            else 0,
+            key=lambda r: (
+                r.get("rss_mb", 0)
+                if isinstance(r.get("rss_mb"), int) and not isinstance(r.get("rss_mb"), bool)
+                else 0
+            ),
             reverse=True,
         )
         top_children = []
@@ -1976,9 +1996,12 @@ def _summarize_vscode_window_rss(limit: int = 5) -> list[dict[str, Any]]:
         )
 
     summaries.sort(
-        key=lambda r: r.get("total_rss_mb", 0)
-        if isinstance(r.get("total_rss_mb"), int) and not isinstance(r.get("total_rss_mb"), bool)
-        else 0,
+        key=lambda r: (
+            r.get("total_rss_mb", 0)
+            if isinstance(r.get("total_rss_mb"), int)
+            and not isinstance(r.get("total_rss_mb"), bool)
+            else 0
+        ),
         reverse=True,
     )
     return summaries[:limit]
@@ -2224,11 +2247,15 @@ def attach_polars_guard(
     if original_collect is None or not _is_callable_lazyframe_attr(original_collect):
         raise RuntimeError("polars.LazyFrame.collect is missing or not callable.")
 
-
     # Dynamically discover all LazyFrame methods that look like execution or sink entry points.
     known_methods = {
-        "collect", "fetch", "collect_async",
-        "sink_parquet", "sink_csv", "sink_ipc", "sink_ndjson"
+        "collect",
+        "fetch",
+        "collect_async",
+        "sink_parquet",
+        "sink_csv",
+        "sink_ipc",
+        "sink_ndjson",
     }
     # Also match any method with 'sink' or 'collect' in the name, or with callback-like kwargs.
     dynamic_methods = set()
@@ -2330,7 +2357,8 @@ def attach_polars_guard(
                 pname
                 for pname, param in signature.parameters.items()
                 if pname in callback_kw_names
-                and param.kind in (
+                and param.kind
+                in (
                     inspect.Parameter.POSITIONAL_ONLY,
                     inspect.Parameter.POSITIONAL_OR_KEYWORD,
                     inspect.Parameter.KEYWORD_ONLY,
@@ -2425,7 +2453,9 @@ def attach_polars_guard(
                     canonical_key = _canonical_callback_key(callback_name)
                     if not canonical_key:
                         continue
-                    explicit_positional_alias_candidates.setdefault(canonical_key, []).append(callback_name)
+                    explicit_positional_alias_candidates.setdefault(canonical_key, []).append(
+                        callback_name
+                    )
                 explicit_positional_alias_map = {
                     canonical_key: _select_preferred_callback_name(tuple(candidate_names))
                     for canonical_key, candidate_names in explicit_positional_alias_candidates.items()
@@ -2433,7 +2463,9 @@ def attach_polars_guard(
                 explicit_positional_callback_names = set(explicit_positional_alias_map.values())
                 for kw_name in list(kwargs):
                     if kw_name in callback_kw_names:
-                        canonical_explicit_name = explicit_alias_map.get(_canonical_callback_key(kw_name), "")
+                        canonical_explicit_name = explicit_alias_map.get(
+                            _canonical_callback_key(kw_name), ""
+                        )
                         if (
                             canonical_explicit_name
                             and canonical_explicit_name != kw_name
@@ -2462,13 +2494,18 @@ def attach_polars_guard(
                         and accepts_var_kwargs
                         and positional_mapped_name not in positional_callback_alias_values
                     ):
-                        positional_callback_alias_values[positional_mapped_name] = kwargs.pop(kw_name)
+                        positional_callback_alias_values[positional_mapped_name] = kwargs.pop(
+                            kw_name
+                        )
 
                 if signature is not None and not accepts_var_kwargs:
                     for kw_name in list(kwargs):
                         if not _is_callback_like_name(kw_name):
                             continue
-                        if kw_name in callback_kw_names_set and kw_name in accepted_keyword_param_names:
+                        if (
+                            kw_name in callback_kw_names_set
+                            and kw_name in accepted_keyword_param_names
+                        ):
                             continue
                         if kw_name in accepted_keyword_param_names:
                             continue
@@ -2487,12 +2524,17 @@ def attach_polars_guard(
                         wrapped_any = False
                         saw_callback_arg = False
                         for kw_name in explicit_callback_kw_names:
-                            if kw_name not in bound.arguments and kw_name in positional_callback_alias_values:
+                            if (
+                                kw_name not in bound.arguments
+                                and kw_name in positional_callback_alias_values
+                            ):
                                 bound.arguments[kw_name] = positional_callback_alias_values[kw_name]
                             if kw_name in bound.arguments:
                                 saw_callback_arg = True
                                 user_callback = bound.arguments.get(kw_name)
-                                wrapped_callback, wrapped_value = _wrap_callback_value(user_callback)
+                                wrapped_callback, wrapped_value = _wrap_callback_value(
+                                    user_callback
+                                )
                                 if wrapped_value:
                                     bound.arguments[kw_name] = wrapped_callback
                                     wrapped_any = True
@@ -2504,13 +2546,17 @@ def attach_polars_guard(
                             if kw_name in bound_kwargs:
                                 saw_callback_arg = True
                                 user_callback = bound_kwargs.get(kw_name)
-                                wrapped_callback, wrapped_value = _wrap_callback_value(user_callback)
+                                wrapped_callback, wrapped_value = _wrap_callback_value(
+                                    user_callback
+                                )
                                 if wrapped_value:
                                     bound_kwargs[kw_name] = wrapped_callback
                                     wrapped_any = True
 
                         if not wrapped_any and not saw_callback_arg:
-                            bound.arguments[explicit_callback_kw_names[0]] = _chain_native_callback()
+                            bound.arguments[explicit_callback_kw_names[0]] = (
+                                _chain_native_callback()
+                            )
                         return fn(*bound.args, **bound_kwargs)
 
                 callback_candidates = list(callback_like_kwargs)
@@ -2734,8 +2780,12 @@ def attach_dask_guard(
 
     setattr(_guarded_compute, "_runtime_guard_wrapped", True)
     setattr(_guarded_compute, "_runtime_guard_original", original_compute)
-    setattr(_guarded_compute, "_runtime_guard_scheduler_callbacks_enabled", enable_scheduler_callbacks)
-    setattr(_guarded_compute, "_runtime_guard_scheduler_callback_api_available", callback_api_available)
+    setattr(
+        _guarded_compute, "_runtime_guard_scheduler_callbacks_enabled", enable_scheduler_callbacks
+    )
+    setattr(
+        _guarded_compute, "_runtime_guard_scheduler_callback_api_available", callback_api_available
+    )
     setattr(module, "compute", _guarded_compute)
 
     if _is_callable_dask_attr(original_persist):
@@ -2746,8 +2796,16 @@ def attach_dask_guard(
 
         setattr(_guarded_persist, "_runtime_guard_wrapped", True)
         setattr(_guarded_persist, "_runtime_guard_original", original_persist)
-        setattr(_guarded_persist, "_runtime_guard_scheduler_callbacks_enabled", enable_scheduler_callbacks)
-        setattr(_guarded_persist, "_runtime_guard_scheduler_callback_api_available", callback_api_available)
+        setattr(
+            _guarded_persist,
+            "_runtime_guard_scheduler_callbacks_enabled",
+            enable_scheduler_callbacks,
+        )
+        setattr(
+            _guarded_persist,
+            "_runtime_guard_scheduler_callback_api_available",
+            callback_api_available,
+        )
         setattr(module, "persist", _guarded_persist)
 
     if base_mod is not None and _is_callable_dask_attr(original_base_compute):
@@ -2759,8 +2817,16 @@ def attach_dask_guard(
 
         setattr(_guarded_base_compute, "_runtime_guard_wrapped", True)
         setattr(_guarded_base_compute, "_runtime_guard_original", original_base_compute)
-        setattr(_guarded_base_compute, "_runtime_guard_scheduler_callbacks_enabled", enable_scheduler_callbacks)
-        setattr(_guarded_base_compute, "_runtime_guard_scheduler_callback_api_available", callback_api_available)
+        setattr(
+            _guarded_base_compute,
+            "_runtime_guard_scheduler_callbacks_enabled",
+            enable_scheduler_callbacks,
+        )
+        setattr(
+            _guarded_base_compute,
+            "_runtime_guard_scheduler_callback_api_available",
+            callback_api_available,
+        )
         setattr(base_mod, "compute", _guarded_base_compute)
 
     if base_mod is not None and _is_callable_dask_attr(original_base_persist):
@@ -2772,8 +2838,16 @@ def attach_dask_guard(
 
         setattr(_guarded_base_persist, "_runtime_guard_wrapped", True)
         setattr(_guarded_base_persist, "_runtime_guard_original", original_base_persist)
-        setattr(_guarded_base_persist, "_runtime_guard_scheduler_callbacks_enabled", enable_scheduler_callbacks)
-        setattr(_guarded_base_persist, "_runtime_guard_scheduler_callback_api_available", callback_api_available)
+        setattr(
+            _guarded_base_persist,
+            "_runtime_guard_scheduler_callbacks_enabled",
+            enable_scheduler_callbacks,
+        )
+        setattr(
+            _guarded_base_persist,
+            "_runtime_guard_scheduler_callback_api_available",
+            callback_api_available,
+        )
         setattr(base_mod, "persist", _guarded_base_persist)
 
     # Guard extra compute-like methods
@@ -2783,7 +2857,9 @@ def attach_dask_guard(
         if not _is_callable_dask_attr(fn):
             continue
 
-        def _make_guarded(method: Callable[..., Any], wrapped_stage: str = stage) -> Callable[..., Any]:
+        def _make_guarded(
+            method: Callable[..., Any], wrapped_stage: str = stage
+        ) -> Callable[..., Any]:
             def _guarded(*args: Any, **kwargs: Any) -> Any:
                 _safe_check_and_log(wrapped_stage)
                 return _with_scheduler_context(method, *args, **kwargs)
@@ -2933,7 +3009,9 @@ def install_dask_scheduler_callbacks(
                             "address",
                         ):
                             attr_value = _safe_get_alias_attr(item, attr)
-                            if attr_value is not None and not _is_callable_alias_candidate(attr_value):
+                            if attr_value is not None and not _is_callable_alias_candidate(
+                                attr_value
+                            ):
                                 has_alias_attr = True
                                 break
                         if not has_alias_attr:
@@ -3378,7 +3456,9 @@ def install_dask_scheduler_callbacks(
             ) -> dict[str, Any]:
                 nonlocal parse_warning_count
                 merged = dict(target_row)
-                merged["worker_id"] = _normalize_worker_label(source_row.get("worker_id", worker_key))
+                merged["worker_id"] = _normalize_worker_label(
+                    source_row.get("worker_id", worker_key)
+                )
                 for counter_name in (
                     "task_count",
                     "completed_tasks",
@@ -3426,7 +3506,9 @@ def install_dask_scheduler_callbacks(
                 if not isinstance(worker_row, dict):
                     parse_warning_count += 1
                     safe_row = {
-                        "worker_id": worker_label if isinstance(worker_label, str) else "unknown-worker",
+                        "worker_id": worker_label
+                        if isinstance(worker_label, str)
+                        else "unknown-worker",
                         "task_count": 0,
                         "completed_tasks": 0,
                         "pressure_events": 0,
@@ -3441,7 +3523,9 @@ def install_dask_scheduler_callbacks(
                         worker_row = dict(worker_row)
                     except Exception:
                         worker_row = {
-                            "worker_id": worker_label if isinstance(worker_label, str) else "unknown-worker",
+                            "worker_id": worker_label
+                            if isinstance(worker_label, str)
+                            else "unknown-worker",
                             "task_count": 0,
                             "completed_tasks": 0,
                             "pressure_events": 0,
@@ -3671,7 +3755,9 @@ def install_dask_scheduler_callbacks(
             return None
 
     callbacks_mod = _safe_scheduler_attr(module, "callbacks") if module is not None else None
-    callback_base = _safe_scheduler_attr(callbacks_mod, "Callback") if callbacks_mod is not None else None
+    callback_base = (
+        _safe_scheduler_attr(callbacks_mod, "Callback") if callbacks_mod is not None else None
+    )
 
     def _is_callable_callback_api_attr(candidate: Any) -> bool:
         try:
@@ -3682,7 +3768,9 @@ def install_dask_scheduler_callbacks(
     if isinstance(callback_base, type):
         base_enter = _safe_scheduler_attr(callback_base, "__enter__")
         base_exit = _safe_scheduler_attr(callback_base, "__exit__")
-        callback_api_available = _is_callable_callback_api_attr(base_enter) and _is_callable_callback_api_attr(base_exit)
+        callback_api_available = _is_callable_callback_api_attr(
+            base_enter
+        ) and _is_callable_callback_api_attr(base_exit)
 
         if callback_api_available:
 
@@ -3782,7 +3870,9 @@ def validate_dask_integration(
         base_compute = _safe_dask_validation_attr(base_mod, "compute") if base_mod else None
         base_persist = _safe_dask_validation_attr(base_mod, "persist") if base_mod else None
         callbacks_mod = _safe_dask_validation_attr(dask_mod, "callbacks")
-        callback_cls = _safe_dask_validation_attr(callbacks_mod, "Callback") if callbacks_mod else None
+        callback_cls = (
+            _safe_dask_validation_attr(callbacks_mod, "Callback") if callbacks_mod else None
+        )
 
         # Validate scheduler telemetry report surface for machine-verifiable evidence.
         try:
@@ -4096,6 +4186,7 @@ def enable_ray_actor_memory_monitoring(
     - Each actor instance maintains independent pressure tracking
     - Remote function wrappers are recommended for lightweight monitoring
     """
+
     def _is_callable_actor_guard_attr(candidate: Any) -> bool:
         try:
             return callable(candidate)
@@ -4223,7 +4314,9 @@ def enable_ray_actor_memory_monitoring(
             node_exit_checks, _ = _strict_non_negative_counter(node_row.get("exit_checks", 0))
             node_row["exit_checks"] = node_exit_checks + 1
         if pressure_detected:
-            node_pressure_events, _ = _strict_non_negative_counter(node_row.get("pressure_events", 0))
+            node_pressure_events, _ = _strict_non_negative_counter(
+                node_row.get("pressure_events", 0)
+            )
             node_row["pressure_events"] = node_pressure_events + 1
         else:
             node_healthy_events, _ = _strict_non_negative_counter(node_row.get("healthy_events", 0))
@@ -4301,10 +4394,14 @@ def enable_ray_actor_memory_monitoring(
             actor_exit_checks, _ = _strict_non_negative_counter(actor_row.get("exit_checks", 0))
             actor_row["exit_checks"] = actor_exit_checks + 1
         if pressure_detected:
-            actor_pressure_events, _ = _strict_non_negative_counter(actor_row.get("pressure_events", 0))
+            actor_pressure_events, _ = _strict_non_negative_counter(
+                actor_row.get("pressure_events", 0)
+            )
             actor_row["pressure_events"] = actor_pressure_events + 1
         else:
-            actor_healthy_events, _ = _strict_non_negative_counter(actor_row.get("healthy_events", 0))
+            actor_healthy_events, _ = _strict_non_negative_counter(
+                actor_row.get("healthy_events", 0)
+            )
             actor_row["healthy_events"] = actor_healthy_events + 1
 
         methods = actor_row.get("methods")
@@ -4339,7 +4436,9 @@ def enable_ray_actor_memory_monitoring(
                 _warn_parse()
                 return default
 
-        safe_actor_id = _normalize_key(_safe_actor_row_get("actor_id", actor_key), fallback=actor_key)
+        safe_actor_id = _normalize_key(
+            _safe_actor_row_get("actor_id", actor_key), fallback=actor_key
+        )
         safe_row["actor_id"] = safe_actor_id
 
         for counter_name in (
@@ -4446,7 +4545,9 @@ def enable_ray_actor_memory_monitoring(
         safe_row["actors"] = safe_actors
         return safe_row
 
-    def _get_actor_report(*, node_id: str | None = None, actor_id: str | None = None) -> dict[str, Any]:
+    def _get_actor_report(
+        *, node_id: str | None = None, actor_id: str | None = None
+    ) -> dict[str, Any]:
         if node_id is None and actor_id is None:
             safe_nodes: dict[str, dict[str, Any]] = {}
             total_events = 0
@@ -4625,7 +4726,9 @@ def enable_ray_actor_memory_monitoring(
             actor_key: str,
         ) -> dict[str, Any]:
             merged = dict(target_actor)
-            merged["actor_id"] = _normalize_key(source_actor.get("actor_id", actor_key), fallback=actor_key)
+            merged["actor_id"] = _normalize_key(
+                source_actor.get("actor_id", actor_key), fallback=actor_key
+            )
             for counter_name in (
                 "events",
                 "entry_checks",
@@ -4633,7 +4736,9 @@ def enable_ray_actor_memory_monitoring(
                 "pressure_events",
                 "healthy_events",
             ):
-                source_counter, source_ok = _strict_non_negative_counter(source_actor.get(counter_name, 0))
+                source_counter, source_ok = _strict_non_negative_counter(
+                    source_actor.get(counter_name, 0)
+                )
                 if not source_ok and source_actor.get(counter_name, 0) not in (0,):
                     _warn_parse()
                 target_counter, _ = _strict_non_negative_counter(merged.get(counter_name, 0))
@@ -4656,7 +4761,9 @@ def enable_ray_actor_memory_monitoring(
             node_key: str,
         ) -> dict[str, Any]:
             merged = dict(target_row)
-            merged["node_id"] = _normalize_key(source_row.get("node_id", node_key), fallback=node_key)
+            merged["node_id"] = _normalize_key(
+                source_row.get("node_id", node_key), fallback=node_key
+            )
             for counter_name in (
                 "events",
                 "entry_checks",
@@ -4664,7 +4771,9 @@ def enable_ray_actor_memory_monitoring(
                 "pressure_events",
                 "healthy_events",
             ):
-                source_counter, source_ok = _strict_non_negative_counter(source_row.get(counter_name, 0))
+                source_counter, source_ok = _strict_non_negative_counter(
+                    source_row.get(counter_name, 0)
+                )
                 if not source_ok and source_row.get(counter_name, 0) not in (0,):
                     _warn_parse()
                 target_counter, _ = _strict_non_negative_counter(merged.get(counter_name, 0))
@@ -5055,7 +5164,7 @@ def enable_ray_actor_memory_monitoring(
                 _record_actor_event(
                     node_id=node_id,
                     actor_id=actor_id,
-                        method_name=fn_name,
+                    method_name=fn_name,
                     event_type="entry",
                     pressure_detected=report is not None,
                 )
@@ -5195,7 +5304,9 @@ def validate_ray_integration(
             "get_all_node_reports",
             "cluster_summary",
         }
-        actor_monitoring_api_available = _is_callable_ray_api_attr(enable_ray_actor_memory_monitoring)
+        actor_monitoring_api_available = _is_callable_ray_api_attr(
+            enable_ray_actor_memory_monitoring
+        )
         actor_monitoring_keys_present = required_actor_keys.issubset(_safe_actor_cfg_keys())
         actor_node_telemetry_api_available = all(
             _is_callable_ray_api_attr(_safe_actor_cfg_get(k))
@@ -5814,6 +5925,7 @@ def render_prometheus_metrics(report: "PressureReport", *, prefix: str = "runtim
     This helper provides M1-C05 scaffolding without requiring
     ``prometheus_client``. It can be served by any HTTP endpoint.
     """
+
     def _safe_attr(obj: Any, name: str, default: Any) -> Any:
         try:
             return getattr(obj, name)
@@ -5888,16 +6000,31 @@ def render_prometheus_metrics(report: "PressureReport", *, prefix: str = "runtim
     except Exception:
         include_host_metrics = False
     if include_host_metrics:
-        lines.append(f'{metric_prefix}_host_mem_total_mb{{stage="{stage}"}} {_metric_value(_safe_attr(snap, "host_mem_total_mb", 0))}')
-        lines.append(f'{metric_prefix}_host_mem_available_mb{{stage="{stage}"}} {_metric_value(_safe_attr(snap, "host_mem_available_mb", 0))}')
-        lines.append(f'{metric_prefix}_host_swap_total_mb{{stage="{stage}"}} {_metric_value(_safe_attr(snap, "host_swap_total_mb", 0))}')
-        lines.append(f'{metric_prefix}_host_swap_free_mb{{stage="{stage}"}} {_metric_value(_safe_attr(snap, "host_swap_free_mb", 0))}')
-        lines.append(f'{metric_prefix}_host_swap_used_pct{{stage="{stage}"}} {_metric_value(_safe_attr(snap, "host_swap_used_pct", 0))}')
-        lines.append(f'{metric_prefix}_drift_mem_total_mb{{stage="{stage}"}} {_metric_value(_safe_attr(snap, "drift_mem_total_mb", 0))}')
-        lines.append(f'{metric_prefix}_drift_mem_available_mb{{stage="{stage}"}} {_metric_value(_safe_attr(snap, "drift_mem_available_mb", 0))}')
-        lines.append(f'{metric_prefix}_drift_swap_used_pct{{stage="{stage}"}} {_metric_value(_safe_attr(snap, "drift_swap_used_pct", 0))}')
+        lines.append(
+            f'{metric_prefix}_host_mem_total_mb{{stage="{stage}"}} {_metric_value(_safe_attr(snap, "host_mem_total_mb", 0))}'
+        )
+        lines.append(
+            f'{metric_prefix}_host_mem_available_mb{{stage="{stage}"}} {_metric_value(_safe_attr(snap, "host_mem_available_mb", 0))}'
+        )
+        lines.append(
+            f'{metric_prefix}_host_swap_total_mb{{stage="{stage}"}} {_metric_value(_safe_attr(snap, "host_swap_total_mb", 0))}'
+        )
+        lines.append(
+            f'{metric_prefix}_host_swap_free_mb{{stage="{stage}"}} {_metric_value(_safe_attr(snap, "host_swap_free_mb", 0))}'
+        )
+        lines.append(
+            f'{metric_prefix}_host_swap_used_pct{{stage="{stage}"}} {_metric_value(_safe_attr(snap, "host_swap_used_pct", 0))}'
+        )
+        lines.append(
+            f'{metric_prefix}_drift_mem_total_mb{{stage="{stage}"}} {_metric_value(_safe_attr(snap, "drift_mem_total_mb", 0))}'
+        )
+        lines.append(
+            f'{metric_prefix}_drift_mem_available_mb{{stage="{stage}"}} {_metric_value(_safe_attr(snap, "drift_mem_available_mb", 0))}'
+        )
+        lines.append(
+            f'{metric_prefix}_drift_swap_used_pct{{stage="{stage}"}} {_metric_value(_safe_attr(snap, "drift_swap_used_pct", 0))}'
+        )
     return "\n".join(lines) + "\n"
-
 
 
 def install_prometheus_endpoint(
@@ -6091,9 +6218,8 @@ def install_distributed_trace_propagator(
         The configured header name.
     """
     import re as _re_mod
-    _TRACEPARENT_RE = _re_mod.compile(
-        r"^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$"
-    )
+
+    _TRACEPARENT_RE = _re_mod.compile(r"^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$")
 
     def _normalise_headers(headers: Any) -> dict[str, str]:
         out: dict[str, str] = {}
@@ -6146,9 +6272,7 @@ def install_distributed_trace_propagator(
                 raw_preview = raw[:64]
             except Exception:
                 raw_preview = ""
-            logger.debug(
-                "[RuntimeGuard] Malformed %r header value: %r", header_name, raw_preview
-            )
+            logger.debug("[RuntimeGuard] Malformed %r header value: %r", header_name, raw_preview)
             return {}
         return {
             "trace_id": m.group(1),
@@ -6268,6 +6392,7 @@ def validate_runtime_guard_config(
         except ImportError:
             pass
         else:
+
             class _ConfigModel(BaseModel):  # type: ignore[misc, valid-type]  # pyright: ignore[reportUntypedBaseClass]
                 model_config = ConfigDict(extra="forbid", strict=True)
 
@@ -6838,9 +6963,7 @@ def append_audit_log(
                         ) from exc
 
                     if not isinstance(row, dict):
-                        raise ValueError(
-                            f"Audit log contains non-object row at line {line_no}"
-                        )
+                        raise ValueError(f"Audit log contains non-object row at line {line_no}")
 
                     row_algo_raw = row.get("hash_algo", algo)
                     if not isinstance(row_algo_raw, str):
@@ -6857,8 +6980,7 @@ def append_audit_log(
                     row_hash_raw = row.get("hash", "")
                     if not isinstance(row_hash_raw, str):
                         raise ValueError(
-                            "Audit log contains invalid hash type; "
-                            f"line {line_no} expected string"
+                            f"Audit log contains invalid hash type; line {line_no} expected string"
                         )
                     prev_hash = row_hash_raw
         except OSError as exc:
@@ -7184,7 +7306,9 @@ def soc2_gap_assessment(
     required = (
         dict(required_controls) if required_controls is not None else soc2_required_controls()
     )
-    normalized_control_state, invalid_control_state_fields = _soc2_normalize_control_state(control_state)
+    normalized_control_state, invalid_control_state_fields = _soc2_normalize_control_state(
+        control_state
+    )
 
     items: list[tuple[str, bool]] = []
     for key, value in normalized_control_state.items():
@@ -7192,9 +7316,7 @@ def soc2_gap_assessment(
 
     provided: dict[str, bool] = {key: state for key, state in items}
     missing_required = [
-        control_id
-        for control_id in sorted(required.keys())
-        if not provided.get(control_id, False)
+        control_id for control_id in sorted(required.keys()) if not provided.get(control_id, False)
     ]
     unknown_controls = [
         control_id for control_id in sorted(provided.keys()) if control_id not in required
@@ -7252,7 +7374,9 @@ def soc2_readiness_report(
     required = (
         dict(required_controls) if required_controls is not None else soc2_required_controls()
     )
-    normalized_control_state, invalid_control_state_fields = _soc2_normalize_control_state(control_state)
+    normalized_control_state, invalid_control_state_fields = _soc2_normalize_control_state(
+        control_state
+    )
     gap = soc2_gap_assessment(normalized_control_state, required_controls=required)
     expected = (
         dict(evidence_requirements)
@@ -7340,7 +7464,9 @@ def build_adoption_scorecard(
         "discovery": "discover",
         "prod": "production",
     }
-    success_norm = stage_aliases.get(str(success_stage).strip().lower(), str(success_stage).strip().lower())
+    success_norm = stage_aliases.get(
+        str(success_stage).strip().lower(), str(success_stage).strip().lower()
+    )
 
     def _stage(value: Any) -> tuple[str, bool]:
         if not isinstance(value, str):
@@ -7449,9 +7575,7 @@ def make_worker_report(
         try:
             json.dumps(metadata_value, separators=(",", ":"), allow_nan=False)
         except (TypeError, ValueError) as exc:
-            raise ValueError(
-                "metadata must be JSON-serializable with finite numbers"
-            ) from exc
+            raise ValueError("metadata must be JSON-serializable with finite numbers") from exc
 
     report = guard.check(stage=stage_value)
     snap = report.snapshot if report is not None else _read_snapshot()
@@ -7535,7 +7659,6 @@ def aggregate_worker_reports(reports: list[dict[str, Any]]) -> dict[str, Any]:
             parse_warning_count += 1
 
     for row, worker_name in worker_context:
-
         pressure_raw = row.get("pressure", False)
         if isinstance(pressure_raw, bool):
             pressure = pressure_raw
@@ -7719,8 +7842,8 @@ def aggregate_worker_reports_jsonl(path: str) -> dict[str, Any]:
     rows, stats = _load_worker_reports_jsonl_with_stats(path)
     out = aggregate_worker_reports(rows)
     out.update(stats)
-    out["parse_warning_count"] = (
-        out.get("parse_warning_count", 0) + stats.get("jsonl_parse_warning_count", 0)
+    out["parse_warning_count"] = out.get("parse_warning_count", 0) + stats.get(
+        "jsonl_parse_warning_count", 0
     )
     return out
 
@@ -8243,9 +8366,7 @@ def install_polars_scan_budget(
                 )
             if warn_columns is not None and col_count > warn_columns:
                 try:
-                    guard.check_and_log(
-                        stage=f"polars-budget:columns:{col_count}>{warn_columns}"
-                    )
+                    guard.check_and_log(stage=f"polars-budget:columns:{col_count}>{warn_columns}")
                 except Exception:
                     pass
 
@@ -8267,7 +8388,7 @@ def install_polars_scan_budget(
                 if not _is_callable_otel_attr(explain_method):
                     explain_method = None
                 if explain_method is not None:
-                # Native Polars fallback: count SCAN nodes from explain output.
+                    # Native Polars fallback: count SCAN nodes from explain output.
                     try:
                         explain_out = str(explain_method())
                         sc = sum(1 for line in explain_out.splitlines() if "SCAN" in line.upper())
@@ -8850,20 +8971,14 @@ def wsl_system_report() -> str:
         lines.append(f"  Host RAM       : {snap.host_mem_total_mb:,} MB")
         if snap.host_mem_total_mb > snap.mem_total_mb:
             delta_mb = snap.host_mem_total_mb - snap.mem_total_mb
-            lines.append(
-                f"  VM Ceiling Gap : {delta_mb:,} MB (host minus WSL guest budget)"
-            )
-        lines.append(
-            "  Note: GPU VRAM is separate from system RAM and is not included above."
-        )
+            lines.append(f"  VM Ceiling Gap : {delta_mb:,} MB (host minus WSL guest budget)")
+        lines.append("  Note: GPU VRAM is separate from system RAM and is not included above.")
 
     # Committed_AS overcommit pressure — only meaningful on Linux
     if snap.committed_as_mb:
         address_budget_mb = snap.mem_total_mb + snap.swap_total_mb
         overcommit_pct = (
-            int(100 * snap.committed_as_mb / address_budget_mb)
-            if address_budget_mb
-            else 0
+            int(100 * snap.committed_as_mb / address_budget_mb) if address_budget_mb else 0
         )
         commit_status = (
             "OK"
@@ -8875,12 +8990,8 @@ def wsl_system_report() -> str:
             f"({overcommit_pct}% of RAM+Swap)  [{commit_status}]"
         )
         if overcommit_pct >= 80:
-            lines.append(
-                "  Overcommit pressure is high — OOM kills are unpredictable."
-            )
-            lines.append(
-                "  Close unused projects/windows or set vm.overcommit_memory=0."
-            )
+            lines.append("  Overcommit pressure is high — OOM kills are unpredictable.")
+            lines.append("  Close unused projects/windows or set vm.overcommit_memory=0.")
     lines.append("")
 
     recs = recommend_kernel_params(snap)
@@ -8922,19 +9033,15 @@ def wsl_system_report() -> str:
                     "  .wslconfig     : WRONG LOCATION \u26a0\u26a0  "
                     f"(found at {wsl_home_path} — WSL home, NOT the Windows host)"
                 )
-                lines.append(
-                    "  This file is IGNORED by WSL2. The VM has NO memory ceiling."
-                )
-                lines.append(
-                    "  Copy it to %UserProfile%\\.wslconfig on the Windows host and"
-                )
-                lines.append(
-                    "  run 'wsl --shutdown' in PowerShell to apply the limits."
-                )
+                lines.append("  This file is IGNORED by WSL2. The VM has NO memory ceiling.")
+                lines.append("  Copy it to %UserProfile%\\.wslconfig on the Windows host and")
+                lines.append("  run 'wsl --shutdown' in PowerShell to apply the limits.")
             else:
                 lines.append("  .wslconfig     : NOT FOUND \u26a0\u26a0")
                 lines.append("  Without this file WSL2 has NO memory ceiling and can consume")
-                lines.append("  ALL Windows host RAM + pagefile \u2192 Windows stall \u2192 WSL crash.")
+                lines.append(
+                    "  ALL Windows host RAM + pagefile \u2192 Windows stall \u2192 WSL crash."
+                )
             mem_gb = snap.mem_total_mb // 1024
             rec_mem = max(8, int(mem_gb * 0.65))
             rec_swap = max(4, rec_mem // 2)
@@ -9114,7 +9221,9 @@ def _derive_guest_pressure_offender_hints(metrics: dict[str, Any]) -> tuple[list
         offenders.append(f"pid={pid} rss={rss_mb}MB cmd={cmd}")
 
     if offenders:
-        causes.append("top guest RSS offenders are consuming significant memory: " + "; ".join(offenders))
+        causes.append(
+            "top guest RSS offenders are consuming significant memory: " + "; ".join(offenders)
+        )
 
     commands = "\n".join(
         row.get("command", "").lower()
@@ -9122,13 +9231,21 @@ def _derive_guest_pressure_offender_hints(metrics: dict[str, Any]) -> tuple[list
         if isinstance(row.get("command", ""), str)
     )
     if "vscode-server" in commands or "extensionhost" in commands:
-        prevention.append("close idle VS Code windows/workspaces to reduce extension host memory pressure")
+        prevention.append(
+            "close idle VS Code windows/workspaces to reduce extension host memory pressure"
+        )
     if "pylance" in commands or "server.bundle.js" in commands:
-        prevention.append("reduce Pylance indexing scope (exclude large folders/workspaces) during heavy runs")
+        prevention.append(
+            "reduce Pylance indexing scope (exclude large folders/workspaces) during heavy runs"
+        )
     if "tsserver" in commands or "typescript" in commands:
-        prevention.append("restart idle TypeScript servers or reduce concurrent JS/TS workspaces during memory spikes")
+        prevention.append(
+            "restart idle TypeScript servers or reduce concurrent JS/TS workspaces during memory spikes"
+        )
     if "python" in commands:
-        prevention.append("pause non-essential long-running Python jobs while memory pressure is elevated")
+        prevention.append(
+            "pause non-essential long-running Python jobs while memory pressure is elevated"
+        )
 
     return causes, prevention
 
@@ -9363,23 +9480,33 @@ def _classify_wsl_crash_risk(metrics: dict[str, Any]) -> tuple[str, int, list[st
     if psi_parse_error:
         score += 2
         causes.append("guest memory PSI data could not be parsed reliably")
-        prevention.append("treat missing/malformed PSI as high risk until pressure telemetry is healthy")
-    if running_distro_count > 1 and (guest_mem_available_mb < 2048 or psi_full_avg10 >= 5 or guest_swap_used_pct >= 70):
+        prevention.append(
+            "treat missing/malformed PSI as high risk until pressure telemetry is healthy"
+        )
+    if running_distro_count > 1 and (
+        guest_mem_available_mb < 2048 or psi_full_avg10 >= 5 or guest_swap_used_pct >= 70
+    ):
         score += 1
         causes.append("multiple WSL distros are running concurrently during guest memory pressure")
         prevention.append("stop idle WSL distros before heavy IDE, training, or test workloads")
-    if docker_desktop_running and (guest_mem_available_mb < 2048 or psi_full_avg10 >= 5 or guest_swap_used_pct >= 70):
+    if docker_desktop_running and (
+        guest_mem_available_mb < 2048 or psi_full_avg10 >= 5 or guest_swap_used_pct >= 70
+    ):
         score += 1
         causes.append("docker-desktop is running alongside pressured WSL workloads")
         prevention.append("stop docker-desktop when it is not needed during heavy WSL sessions")
     if host_vm_used_pct >= 85:
         score += 1
         causes.append("host virtual memory usage is high")
-        prevention.append("free host memory/pagefile pressure and verify Windows pagefile is system-managed")
+        prevention.append(
+            "free host memory/pagefile pressure and verify Windows pagefile is system-managed"
+        )
     if host_high_relevance_event_count > 0:
         score += 1
         causes.append("host WSL/Hyper-V relevant warning or error events were detected")
-        prevention.append("inspect recent Hyper-V/WSL-related events for VM resets or integration faults")
+        prevention.append(
+            "inspect recent Hyper-V/WSL-related events for VM resets or integration faults"
+        )
     elif host_error_event_count > 0:
         causes.append("host warning/error events were detected (low relevance to WSL)")
         prevention.append("review host events, but prioritize guest memory pressure signals first")
@@ -9388,7 +9515,9 @@ def _classify_wsl_crash_risk(metrics: dict[str, Any]) -> tuple[str, int, list[st
     causes.extend(offender_causes)
     prevention.extend(offender_prevention)
 
-    vscode_score, vscode_causes, vscode_prevention = _derive_vscode_extension_pressure_hints(metrics)
+    vscode_score, vscode_causes, vscode_prevention = _derive_vscode_extension_pressure_hints(
+        metrics
+    )
     score += vscode_score
     causes.extend(vscode_causes)
     prevention.extend(vscode_prevention)
@@ -9403,7 +9532,9 @@ def _classify_wsl_crash_risk(metrics: dict[str, Any]) -> tuple[str, int, list[st
         level = "low"
 
     if not prevention:
-        prevention.append("current pressure is low; keep WSL capped and monitor before heavy subprocess launches")
+        prevention.append(
+            "current pressure is low; keep WSL capped and monitor before heavy subprocess launches"
+        )
 
     return level, score, causes, prevention
 
@@ -9508,9 +9639,15 @@ def _read_windows_wsl_event_hints(max_events: int = 6) -> dict[str, Any]:
             provider = provider_raw if isinstance(provider_raw, str) else ""
 
             event_id_raw = item.get("Id", 0)
-            if "Id" in item and not (isinstance(event_id_raw, int) and not isinstance(event_id_raw, bool)):
+            if "Id" in item and not (
+                isinstance(event_id_raw, int) and not isinstance(event_id_raw, bool)
+            ):
                 out["host_event_parse_warning_count"] = out["host_event_parse_warning_count"] + 1
-            event_id = event_id_raw if isinstance(event_id_raw, int) and not isinstance(event_id_raw, bool) else 0
+            event_id = (
+                event_id_raw
+                if isinstance(event_id_raw, int) and not isinstance(event_id_raw, bool)
+                else 0
+            )
 
             events.append(
                 {
@@ -9567,12 +9704,16 @@ def diagnose_wsl_crash() -> dict[str, Any]:
     Returns a dictionary suitable for JSON serialization and CI gating.
     """
     snap = _read_snapshot()
-    psi = _read_linux_memory_psi() if sys.platform.startswith("linux") else {
-        "psi_some_avg10": 0.0,
-        "psi_some_avg60": 0.0,
-        "psi_full_avg10": 0.0,
-        "psi_full_avg60": 0.0,
-    }
+    psi = (
+        _read_linux_memory_psi()
+        if sys.platform.startswith("linux")
+        else {
+            "psi_some_avg10": 0.0,
+            "psi_some_avg60": 0.0,
+            "psi_full_avg10": 0.0,
+            "psi_full_avg60": 0.0,
+        }
+    )
 
     metrics: dict[str, Any] = {
         "guest_mem_total_mb": snap.mem_total_mb,
@@ -10056,8 +10197,7 @@ def _cli() -> None:  # pragma: no cover
 
     generate_wslconfig_value = getattr(args, "generate_wslconfig", None)
     if generate_wslconfig_value is not None and (
-        not isinstance(generate_wslconfig_value, int)
-        or isinstance(generate_wslconfig_value, bool)
+        not isinstance(generate_wslconfig_value, int) or isinstance(generate_wslconfig_value, bool)
     ):
         cli_errors.append("--generate-wslconfig must be an integer when provided")
 
@@ -10136,9 +10276,7 @@ def _cli() -> None:  # pragma: no cover
             fail_reasons.append(f"risk threshold met: {diag['risk_level']}")
 
         ext_rows = [
-            row
-            for row in diag.get("guest_vscode_extension_rss", [])
-            if isinstance(row, dict)
+            row for row in diag.get("guest_vscode_extension_rss", []) if isinstance(row, dict)
         ]
         ext_totals: dict[str, int] = {}
         for row in ext_rows:
@@ -10159,7 +10297,11 @@ def _cli() -> None:  # pragma: no cover
             ext_totals[ext_name] = rss_raw
 
         total_ext_rss_mb_raw = diag.get("guest_vscode_extension_total_rss_mb", 0)
-        if not isinstance(total_ext_rss_mb_raw, int) or isinstance(total_ext_rss_mb_raw, bool) or total_ext_rss_mb_raw < 0:
+        if (
+            not isinstance(total_ext_rss_mb_raw, int)
+            or isinstance(total_ext_rss_mb_raw, bool)
+            or total_ext_rss_mb_raw < 0
+        ):
             print(
                 "[RuntimeGuard] Invalid --diagnose-wsl-crash result: "
                 "guest_vscode_extension_total_rss_mb must be a non-negative integer",
@@ -10168,7 +10310,10 @@ def _cli() -> None:  # pragma: no cover
             sys.exit(2)
         total_ext_rss_mb = total_ext_rss_mb_raw or sum(ext_totals.values())
 
-        if args.fail_on_extension_total_rss_mb > 0 and total_ext_rss_mb >= args.fail_on_extension_total_rss_mb:
+        if (
+            args.fail_on_extension_total_rss_mb > 0
+            and total_ext_rss_mb >= args.fail_on_extension_total_rss_mb
+        ):
             fail_reasons.append(
                 "extension total RSS threshold met: "
                 f"{total_ext_rss_mb}MB >= {args.fail_on_extension_total_rss_mb}MB"
@@ -10231,7 +10376,11 @@ def _cli() -> None:  # pragma: no cover
 
         if ok_value:
             records_value = result.get("records", 0)
-            if not isinstance(records_value, int) or isinstance(records_value, bool) or records_value < 0:
+            if (
+                not isinstance(records_value, int)
+                or isinstance(records_value, bool)
+                or records_value < 0
+            ):
                 print(
                     "[RuntimeGuard] Invalid verify-audit-log result: 'records' must be a non-negative integer",
                     file=sys.stderr,

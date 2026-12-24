@@ -147,7 +147,9 @@ def test_main_returns_one_when_scorecard_build_raises(tmp_path, monkeypatch, cap
     assert "error: adoption scorecard failed: scorecard boom" in captured.err
 
 
-def test_main_returns_one_when_runtime_guard_import_unavailable(tmp_path, monkeypatch, capsys) -> None:
+def test_main_returns_one_when_runtime_guard_import_unavailable(
+    tmp_path, monkeypatch, capsys
+) -> None:
     module = _load_module()
     input_path = tmp_path / "records.json"
     input_path.write_text("[]\n", encoding="utf-8")

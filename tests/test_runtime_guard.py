@@ -72,6 +72,7 @@ from runtime_guard import (
     install_distributed_trace_propagator,
 )
 
+
 def _make_report(*, is_critical: bool = False, stage: str = "") -> PressureReport:
     snap = MemSnapshot(
         mem_total_mb=8192,
@@ -292,7 +293,9 @@ class TestConftestContent:
             def oom_protect(self) -> None:
                 raise RuntimeError("broken oom_protect")
 
-            def preflight_check(self, abort_on_critical: bool = False, auto_intervene: bool = False) -> None:
+            def preflight_check(
+                self, abort_on_critical: bool = False, auto_intervene: bool = False
+            ) -> None:
                 raise RuntimeError("broken preflight_check")
 
             def start_background_check(self, interval_s: float = 30.0) -> None:
@@ -521,7 +524,9 @@ class TestJsonEvents:
         all_nodes = config["get_all_node_reports"]()
         all_nodes["nodes"]["node-a"] = _BrokenNodeRow()
 
-        assert config["remote_wrapper"](lambda x: x + 1)(1, node_id="node-a", actor_id="actor-1") == 2
+        assert (
+            config["remote_wrapper"](lambda x: x + 1)(1, node_id="node-a", actor_id="actor-1") == 2
+        )
 
         report = config["get_actor_report"](node_id="node-a", actor_id="actor-1")
         assert report["ok"] is True
@@ -550,7 +555,9 @@ class TestJsonEvents:
             "actors": _BrokenActors(),
         }
 
-        assert config["remote_wrapper"](lambda x: x + 1)(1, node_id="node-a", actor_id="actor-1") == 2
+        assert (
+            config["remote_wrapper"](lambda x: x + 1)(1, node_id="node-a", actor_id="actor-1") == 2
+        )
 
         report = config["get_actor_report"](node_id="node-a", actor_id="actor-1")
         assert report["ok"] is True
@@ -579,7 +586,9 @@ class TestJsonEvents:
             "actors": {"actor-1": _BrokenActorRow()},
         }
 
-        assert config["remote_wrapper"](lambda x: x + 1)(1, node_id="node-a", actor_id="actor-1") == 2
+        assert (
+            config["remote_wrapper"](lambda x: x + 1)(1, node_id="node-a", actor_id="actor-1") == 2
+        )
 
         report = config["get_actor_report"](node_id="node-a", actor_id="actor-1")
         assert report["ok"] is True
@@ -608,7 +617,9 @@ class TestJsonEvents:
             "actors": _BrokenActors(),
         }
 
-        assert config["remote_wrapper"](lambda x: x + 1)(1, node_id="node-a", actor_id="actor-1") == 2
+        assert (
+            config["remote_wrapper"](lambda x: x + 1)(1, node_id="node-a", actor_id="actor-1") == 2
+        )
 
         report = config["get_actor_report"](node_id="node-a", actor_id="actor-1")
         assert report["ok"] is True
@@ -647,7 +658,9 @@ class TestJsonEvents:
             },
         }
 
-        assert config["remote_wrapper"](lambda x: x + 1)(1, node_id="node-a", actor_id="actor-1") == 2
+        assert (
+            config["remote_wrapper"](lambda x: x + 1)(1, node_id="node-a", actor_id="actor-1") == 2
+        )
 
         report = config["get_actor_report"](node_id="node-a", actor_id="actor-1")
         assert report["ok"] is True
@@ -687,7 +700,9 @@ class TestJsonEvents:
             },
         }
 
-        assert config["remote_wrapper"](lambda x: x + 1)(1, node_id="node-a", actor_id="actor-1") == 2
+        assert (
+            config["remote_wrapper"](lambda x: x + 1)(1, node_id="node-a", actor_id="actor-1") == 2
+        )
 
         report = config["get_actor_report"](node_id="node-a", actor_id="actor-1")
         assert report["ok"] is True
@@ -1287,10 +1302,7 @@ class TestReadSnapshot:
         def _mock_check_output(cmd, **kwargs):
             joined = " ".join(str(part) for part in cmd)
             if "Get-CimInstance Win32_OperatingSystem" in joined:
-                return (
-                    '"FreePhysicalMemory","TotalVisibleMemorySize"\n'
-                    '"bad-free","bad-total"\n'
-                )
+                return '"FreePhysicalMemory","TotalVisibleMemorySize"\n"bad-free","bad-total"\n'
             if "WorkingSet64" in joined:
                 return "0"
             return ""
@@ -1366,10 +1378,7 @@ class TestTopMemoryProcesses:
             "subprocess.run",
             mock.Mock(
                 return_value=mock.Mock(
-                    stdout=(
-                        "123 204800 python train.py\n"
-                        "456 102400 node /vscode/server.js\n"
-                    )
+                    stdout=("123 204800 python train.py\n456 102400 node /vscode/server.js\n")
                 )
             ),
         )
@@ -1874,9 +1883,7 @@ class TestDiagnoseWslCrash:
         monkeypatch.setattr(
             "runtime_guard._read_wsl_running_distros",
             lambda: {
-                "wsl_running_distros": [
-                    {"name": "Ubuntu-24.04", "state": "Running", "version": 2}
-                ],
+                "wsl_running_distros": [{"name": "Ubuntu-24.04", "state": "Running", "version": 2}],
                 "wsl_running_distro_count": 1,
                 "docker_desktop_running": False,
             },
@@ -1944,9 +1951,7 @@ class TestDiagnoseWslCrash:
         monkeypatch.setattr(
             "runtime_guard._read_wsl_running_distros",
             lambda: {
-                "wsl_running_distros": [
-                    {"name": "Ubuntu-24.04", "state": "Running", "version": 2}
-                ],
+                "wsl_running_distros": [{"name": "Ubuntu-24.04", "state": "Running", "version": 2}],
                 "wsl_running_distro_count": 1,
                 "docker_desktop_running": False,
             },
@@ -2117,8 +2122,10 @@ class TestPolarsIntegration:
             class LazyFrame:
                 def collect(self):
                     return "collected"
+
                 def sink_arrow(self, path):
                     return f"arrow:{path}"
+
                 def sink_custom(self, path, post_opt_callback=None):
                     return f"custom:{path}"
 
@@ -2135,6 +2142,7 @@ class TestPolarsIntegration:
             assert calls == ["polars-collect", "polars-collect"]
         finally:
             restore()
+
     class _DummyPolars:
         class LazyFrame:
             def collect(self, multiplier: int = 1) -> int:
@@ -2233,6 +2241,7 @@ class TestPolarsIntegration:
         finally:
             restore_b()
             restore_a()
+
     def test_attach_raises_when_no_lazyframe(self):
         class NoLazyFrame:
             pass
@@ -2298,7 +2307,9 @@ class TestPolarsIntegration:
         calls: list[str] = []
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": calls.append(stage))
 
-        restore = attach_polars_guard(guard, stage="polars-hostile-future-attr", module=FuturePolars)
+        restore = attach_polars_guard(
+            guard, stage="polars-hostile-future-attr", module=FuturePolars
+        )
         try:
             assert FuturePolars.LazyFrame().collect() == "collected"
             assert calls == ["polars-hostile-future-attr"]
@@ -2636,6 +2647,7 @@ class TestPolarsIntegration:
         finally:
             restore()
             monkeypatch.undo()
+
 
 class TestDaskGuardFailOpen:
     def test_attach_ignores_raising_check_and_log_on_compute(self):
@@ -3106,10 +3118,14 @@ class TestDaskGuardFailOpen:
         finally:
             restore()
 
-    def test_attach_maps_alias_kwarg_into_positional_only_callback_when_var_kwargs_present(self, monkeypatch):
+    def test_attach_maps_alias_kwarg_into_positional_only_callback_when_var_kwargs_present(
+        self, monkeypatch
+    ):
         class CallbackPolars:
             class LazyFrame:
-                def collect(self, optimization_callback: Any | None = None, /, **kwargs: Any) -> int:
+                def collect(
+                    self, optimization_callback: Any | None = None, /, **kwargs: Any
+                ) -> int:
                     if callable(optimization_callback):
                         optimization_callback("logical-plan")
                     return 42
@@ -3135,7 +3151,9 @@ class TestDaskGuardFailOpen:
     ):
         class CallbackPolars:
             class LazyFrame:
-                def collect(self, optimization_callback: Any | None = None, /, **kwargs: Any) -> int:
+                def collect(
+                    self, optimization_callback: Any | None = None, /, **kwargs: Any
+                ) -> int:
                     if callable(optimization_callback):
                         optimization_callback("logical-plan")
                     return 42
@@ -3161,7 +3179,9 @@ class TestDaskGuardFailOpen:
     ):
         class CallbackPolars:
             class LazyFrame:
-                def collect(self, optimization_callback: Any | None = None, /, **kwargs: Any) -> tuple[int, Any, dict[str, Any]]:
+                def collect(
+                    self, optimization_callback: Any | None = None, /, **kwargs: Any
+                ) -> tuple[int, Any, dict[str, Any]]:
                     if callable(optimization_callback):
                         optimization_callback("logical-plan")
                     return 42, optimization_callback, dict(kwargs)
@@ -3346,9 +3366,7 @@ class TestDaskGuardFailOpen:
         finally:
             restore()
 
-    def test_attach_prefers_snake_case_callback_param_when_alias_key_collides(
-        self, monkeypatch
-    ):
+    def test_attach_prefers_snake_case_callback_param_when_alias_key_collides(self, monkeypatch):
         class CallbackPolars:
             class LazyFrame:
                 def collect(
@@ -3380,9 +3398,7 @@ class TestDaskGuardFailOpen:
         finally:
             restore()
 
-    def test_attach_prefers_snake_case_when_exact_camel_param_is_passed(
-        self, monkeypatch
-    ):
+    def test_attach_prefers_snake_case_when_exact_camel_param_is_passed(self, monkeypatch):
         class CallbackPolars:
             class LazyFrame:
                 def collect(
@@ -3426,13 +3442,16 @@ class TestDaskIntegration:
             @staticmethod
             def compute(x):
                 return x * 2
+
             @staticmethod
             def submit(x):
                 return x + 100
+
             class base:
                 @staticmethod
                 def compute(x):
                     return x * 2
+
                 @staticmethod
                 def persist(x):
                     return f"base-persist:{x}"
@@ -3612,7 +3631,9 @@ class TestDaskIntegration:
         calls: list[str] = []
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": calls.append(stage))
 
-        restore = attach_dask_guard(guard, stage="dask-hostile-persist", module=DaskWithHostilePersist)
+        restore = attach_dask_guard(
+            guard, stage="dask-hostile-persist", module=DaskWithHostilePersist
+        )
         try:
             assert DaskWithHostilePersist.compute(40, add=2) == 42
             assert calls == ["dask-hostile-persist"]
@@ -3645,9 +3666,7 @@ class TestDaskIntegration:
         finally:
             restore()
 
-    def test_attach_ignores_hostile_scheduler_callback_reporter_attribute_probes(
-        self, monkeypatch
-    ):
+    def test_attach_ignores_hostile_scheduler_callback_reporter_attribute_probes(self, monkeypatch):
         class _HostileReporter:
             def __getattribute__(self, name: str) -> Any:
                 if name in ("callback_api_available", "create_callback_context"):
@@ -3662,7 +3681,10 @@ class TestDaskIntegration:
         guard = RuntimeGuard()
         calls: list[str] = []
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": calls.append(stage))
-        monkeypatch.setattr("runtime_guard.install_dask_scheduler_callbacks", lambda *args, **kwargs: _HostileReporter())
+        monkeypatch.setattr(
+            "runtime_guard.install_dask_scheduler_callbacks",
+            lambda *args, **kwargs: _HostileReporter(),
+        )
 
         restore = attach_dask_guard(
             guard,
@@ -3976,7 +3998,9 @@ class TestDaskIntegration:
         finally:
             restore()
 
-    def test_attach_with_scheduler_callbacks_fails_open_when_context_enter_raises(self, monkeypatch):
+    def test_attach_with_scheduler_callbacks_fails_open_when_context_enter_raises(
+        self, monkeypatch
+    ):
         callback_events: list[str] = []
 
         class _DaskWithBrokenCallbackContext(self._DummyDask):
@@ -4108,9 +4132,7 @@ class TestPolarsScanBudget:
         guard = RuntimeGuard()
         logged: list[str] = []
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": logged.append(stage))
-        restore = install_polars_scan_budget(
-            guard, module=self._DummyPolars, warn_columns=2
-        )
+        restore = install_polars_scan_budget(guard, module=self._DummyPolars, warn_columns=2)
         try:
             result = self._DummyPolars.LazyFrame().collect()
             assert result == [1, 2, 3]
@@ -4127,9 +4149,7 @@ class TestPolarsScanBudget:
             raise RuntimeError(f"broken check_and_log:{stage}")
 
         monkeypatch.setattr(guard, "check_and_log", _raise_check_and_log)
-        restore = install_polars_scan_budget(
-            guard, module=self._DummyPolars, warn_columns=2
-        )
+        restore = install_polars_scan_budget(guard, module=self._DummyPolars, warn_columns=2)
         try:
             assert self._DummyPolars.LazyFrame().collect() == [1, 2, 3]
         finally:
@@ -4137,9 +4157,7 @@ class TestPolarsScanBudget:
 
     def test_max_columns_raises_runtime_error(self):
         guard = RuntimeGuard()
-        restore = install_polars_scan_budget(
-            guard, module=self._DummyPolars, max_columns=1
-        )
+        restore = install_polars_scan_budget(guard, module=self._DummyPolars, max_columns=1)
         try:
             with pytest.raises(RuntimeError, match="column budget exceeded"):
                 self._DummyPolars.LazyFrame().collect()
@@ -4150,9 +4168,7 @@ class TestPolarsScanBudget:
         guard = RuntimeGuard()
         logged: list[str] = []
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": logged.append(stage))
-        restore = install_polars_scan_budget(
-            guard, module=self._DummyPolars, warn_scans=1
-        )
+        restore = install_polars_scan_budget(guard, module=self._DummyPolars, warn_scans=1)
         try:
             self._DummyPolars.LazyFrame().collect()
             assert any("scans" in s for s in logged)
@@ -4166,9 +4182,7 @@ class TestPolarsScanBudget:
             raise RuntimeError(f"broken check_and_log:{stage}")
 
         monkeypatch.setattr(guard, "check_and_log", _raise_check_and_log)
-        restore = install_polars_scan_budget(
-            guard, module=self._DummyPolars, warn_scans=1
-        )
+        restore = install_polars_scan_budget(guard, module=self._DummyPolars, warn_scans=1)
         try:
             assert self._DummyPolars.LazyFrame().collect() == [1, 2, 3]
         finally:
@@ -4176,9 +4190,7 @@ class TestPolarsScanBudget:
 
     def test_max_scans_raises_runtime_error(self):
         guard = RuntimeGuard()
-        restore = install_polars_scan_budget(
-            guard, module=self._DummyPolars, max_scans=1
-        )
+        restore = install_polars_scan_budget(guard, module=self._DummyPolars, max_scans=1)
         try:
             with pytest.raises(RuntimeError, match="scan budget exceeded"):
                 self._DummyPolars.LazyFrame().collect()
@@ -4188,9 +4200,7 @@ class TestPolarsScanBudget:
     def test_restore_removes_budget_wrapper(self):
         guard = RuntimeGuard()
         original_collect = self._DummyPolars.LazyFrame.collect
-        restore = install_polars_scan_budget(
-            guard, module=self._DummyPolars, max_columns=1
-        )
+        restore = install_polars_scan_budget(guard, module=self._DummyPolars, max_columns=1)
         restore()
         # After restore, should work without raising.
         result = self._DummyPolars.LazyFrame().collect()
@@ -4201,9 +4211,7 @@ class TestPolarsScanBudget:
         guard = RuntimeGuard()
         logged: list[str] = []
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": logged.append(stage))
-        restore = install_polars_scan_budget(
-            guard, module=self._DummyPolars, warn_columns=10
-        )
+        restore = install_polars_scan_budget(guard, module=self._DummyPolars, warn_columns=10)
         try:
             self._DummyPolars.LazyFrame().collect()
             assert logged == []
@@ -4219,9 +4227,7 @@ class TestPolarsScanBudget:
                 def collect(self) -> int:
                     return 99
 
-        restore = install_polars_scan_budget(
-            guard, module=_NoSchemaDummyPolars, max_columns=1
-        )
+        restore = install_polars_scan_budget(guard, module=_NoSchemaDummyPolars, max_columns=1)
         try:
             assert _NoSchemaDummyPolars.LazyFrame().collect() == 99
         finally:
@@ -4284,9 +4290,7 @@ class TestPolarsScanBudget:
         guard = RuntimeGuard()
         logged: list[str] = []
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": logged.append(stage))
-        restore = install_polars_scan_budget(
-            guard, module=self._DummyPolars, warn_columns=2
-        )
+        restore = install_polars_scan_budget(guard, module=self._DummyPolars, warn_columns=2)
         try:
             self._DummyPolars.LazyFrame().fetch(3)
             self._DummyPolars.LazyFrame().sink_parquet("out.parquet")
@@ -4300,12 +4304,8 @@ class TestPolarsScanBudget:
         guard = RuntimeGuard()
         logged: list[str] = []
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": logged.append(stage))
-        restore_a = install_polars_scan_budget(
-            guard, module=self._DummyPolars, warn_columns=2
-        )
-        restore_b = install_polars_scan_budget(
-            guard, module=self._DummyPolars, warn_columns=2
-        )
+        restore_a = install_polars_scan_budget(guard, module=self._DummyPolars, warn_columns=2)
+        restore_b = install_polars_scan_budget(guard, module=self._DummyPolars, warn_columns=2)
         try:
             self._DummyPolars.LazyFrame().collect()
             # Should only log once, not twice
@@ -4345,7 +4345,9 @@ class TestPolarsScanBudget:
         finally:
             restore()
 
-    def test_scan_budget_ignores_hostile_explain_callable_probe_when_scan_attr_missing(self, monkeypatch):
+    def test_scan_budget_ignores_hostile_explain_callable_probe_when_scan_attr_missing(
+        self, monkeypatch
+    ):
         guard = RuntimeGuard()
         logged: list[str] = []
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": logged.append(stage))
@@ -4471,9 +4473,7 @@ class TestDaskTaskGraphGuard:
             def __dask_graph__(self) -> dict[str, int]:
                 return {f"k{i}": i for i in range(100)}
 
-        restore = install_dask_task_graph_guard(
-            guard, module=self._DummyDask, warn_tasks=10
-        )
+        restore = install_dask_task_graph_guard(guard, module=self._DummyDask, warn_tasks=10)
         try:
             self._DummyDask.compute(_BigGraph())
             assert len(logged) == 1
@@ -4493,9 +4493,7 @@ class TestDaskTaskGraphGuard:
             def __dask_graph__(self) -> dict[str, int]:
                 return {f"k{i}": i for i in range(100)}
 
-        restore = install_dask_task_graph_guard(
-            guard, module=self._DummyDask, warn_tasks=10
-        )
+        restore = install_dask_task_graph_guard(guard, module=self._DummyDask, warn_tasks=10)
         try:
             assert self._DummyDask.compute(_BigGraph())
         finally:
@@ -4508,9 +4506,7 @@ class TestDaskTaskGraphGuard:
             def __dask_graph__(self) -> dict[str, int]:
                 return {f"k{i}": i for i in range(200)}
 
-        restore = install_dask_task_graph_guard(
-            guard, module=self._DummyDask, max_tasks=50
-        )
+        restore = install_dask_task_graph_guard(guard, module=self._DummyDask, max_tasks=50)
         try:
             with pytest.raises(RuntimeError, match="task-graph budget exceeded"):
                 self._DummyDask.compute(_HugeGraph())
@@ -4521,9 +4517,7 @@ class TestDaskTaskGraphGuard:
         guard = RuntimeGuard()
         logged: list[str] = []
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": logged.append(stage))
-        restore = install_dask_task_graph_guard(
-            guard, module=self._DummyDask, warn_tasks=1
-        )
+        restore = install_dask_task_graph_guard(guard, module=self._DummyDask, warn_tasks=1)
         try:
             # Plain int has no __dask_graph__ → task count = 0 → no log
             self._DummyDask.compute(42)
@@ -4548,7 +4542,9 @@ class TestDaskTaskGraphGuard:
         finally:
             restore()
 
-    def test_install_dask_task_graph_guard_ignores_hostile_persist_callable_probe(self, monkeypatch):
+    def test_install_dask_task_graph_guard_ignores_hostile_persist_callable_probe(
+        self, monkeypatch
+    ):
         class _HostileCallableProbe:
             def __getattribute__(self, name: str) -> Any:
                 if name == "__call__":
@@ -4582,7 +4578,9 @@ class TestDaskTaskGraphGuard:
         guard = RuntimeGuard()
         original = self._DummyDask.compute
         restore = install_dask_task_graph_guard(
-            guard, module=self._DummyDask, max_tasks=1,
+            guard,
+            module=self._DummyDask,
+            max_tasks=1,
             task_count_fn=lambda *a: 0,
         )
         restore()
@@ -4659,9 +4657,7 @@ class TestDaskTaskGraphGuard:
             def __dask_graph__(self) -> dict[str, int]:
                 return {f"k{i}": i for i in range(6)}
 
-        restore = install_dask_task_graph_guard(
-            guard, module=self._DummyDask, warn_tasks=10
-        )
+        restore = install_dask_task_graph_guard(guard, module=self._DummyDask, warn_tasks=10)
         try:
             # Two graphs × 6 tasks = 12 total → warn
             self._DummyDask.compute(_SmallGraph(), _SmallGraph())
@@ -5398,7 +5394,9 @@ class TestDaskSchedulerCallbacks:
         assert worker_report["completed_tasks"] == 1
         assert worker_report["healthy_events"] == 1
 
-    def test_scheduler_callback_static_start_accepts_worker_alias_key_format_drift(self, monkeypatch):
+    def test_scheduler_callback_static_start_accepts_worker_alias_key_format_drift(
+        self, monkeypatch
+    ):
         from runtime_guard import install_dask_scheduler_callbacks
 
         guard = RuntimeGuard()
@@ -5550,9 +5548,7 @@ class TestDaskSchedulerCallbacks:
         assert unknown_report["completed_tasks"] == 1
         assert unknown_report["healthy_events"] == 1
 
-    def test_scheduler_callback_static_start_handles_raising_alias_attributes(
-        self, monkeypatch
-    ):
+    def test_scheduler_callback_static_start_handles_raising_alias_attributes(self, monkeypatch):
         from runtime_guard import install_dask_scheduler_callbacks
 
         class _BrokenWorkerRef:
@@ -5578,9 +5574,7 @@ class TestDaskSchedulerCallbacks:
         assert unknown_report["completed_tasks"] == 1
         assert unknown_report["healthy_events"] == 1
 
-    def test_scheduler_callback_static_start_handles_raising_report_attributes(
-        self, monkeypatch
-    ):
+    def test_scheduler_callback_static_start_handles_raising_report_attributes(self, monkeypatch):
         from runtime_guard import install_dask_scheduler_callbacks
 
         class _BrokenReport:
@@ -5719,7 +5713,15 @@ class TestDaskSchedulerCallbacks:
             "completed_tasks": 1,
             "pressure_events": 1,
             "healthy_events": 0,
-            "snapshots": [{"key": "a", "timestamp": 1, "severity": "warning", "cause": "x", "missing_mem_mb": 1}],
+            "snapshots": [
+                {
+                    "key": "a",
+                    "timestamp": 1,
+                    "severity": "warning",
+                    "cause": "x",
+                    "missing_mem_mb": 1,
+                }
+            ],
         }
         all_workers["worker_details"][memoryview(b"")] = {
             "worker_id": "",
@@ -5727,7 +5729,15 @@ class TestDaskSchedulerCallbacks:
             "completed_tasks": 2,
             "pressure_events": 1,
             "healthy_events": 1,
-            "snapshots": [{"key": "b", "timestamp": 2, "severity": "critical", "cause": "y", "missing_mem_mb": 2}],
+            "snapshots": [
+                {
+                    "key": "b",
+                    "timestamp": 2,
+                    "severity": "critical",
+                    "cause": "y",
+                    "missing_mem_mb": 2,
+                }
+            ],
         }
 
         refreshed = reporter(None)
@@ -6089,9 +6099,7 @@ class TestDaskSchedulerCallbacks:
         assert worker_report["completed_tasks"] == 1
         assert worker_report["healthy_events"] == 1
 
-    def test_scheduler_callback_static_start_accepts_positional_worker_id_string(
-        self, monkeypatch
-    ):
+    def test_scheduler_callback_static_start_accepts_positional_worker_id_string(self, monkeypatch):
         from runtime_guard import install_dask_scheduler_callbacks
 
         guard = RuntimeGuard()
@@ -6154,9 +6162,7 @@ class TestDaskSchedulerCallbacks:
         assert worker_report["completed_tasks"] == 1
         assert worker_report["healthy_events"] == 1
 
-    def test_scheduler_callbacks_handle_positional_worker_ids_with_raising_lower(
-        self, monkeypatch
-    ):
+    def test_scheduler_callbacks_handle_positional_worker_ids_with_raising_lower(self, monkeypatch):
         from runtime_guard import install_dask_scheduler_callbacks
 
         class _BadStr(str):
@@ -6181,9 +6187,7 @@ class TestDaskSchedulerCallbacks:
         assert worker_report["completed_tasks"] == 1
         assert worker_report["healthy_events"] == 1
 
-    def test_scheduler_callbacks_handle_positional_worker_ids_with_raising_strip(
-        self, monkeypatch
-    ):
+    def test_scheduler_callbacks_handle_positional_worker_ids_with_raising_strip(self, monkeypatch):
         from runtime_guard import install_dask_scheduler_callbacks
 
         class _BadStr(str):
@@ -6262,9 +6266,7 @@ class TestDaskSchedulerCallbacks:
         assert worker_report["completed_tasks"] == 1
         assert worker_report["healthy_events"] == 1
 
-    def test_scheduler_callback_static_start_accepts_positional_bytes_worker_id(
-        self, monkeypatch
-    ):
+    def test_scheduler_callback_static_start_accepts_positional_bytes_worker_id(self, monkeypatch):
         from runtime_guard import install_dask_scheduler_callbacks
 
         guard = RuntimeGuard()
@@ -6302,9 +6304,7 @@ class TestDaskSchedulerCallbacks:
         assert worker_report["completed_tasks"] == 1
         assert worker_report["healthy_events"] == 1
 
-    def test_scheduler_callback_static_start_accepts_bytes_mapping_alias_keys(
-        self, monkeypatch
-    ):
+    def test_scheduler_callback_static_start_accepts_bytes_mapping_alias_keys(self, monkeypatch):
         from runtime_guard import install_dask_scheduler_callbacks
 
         guard = RuntimeGuard()
@@ -6455,7 +6455,9 @@ class TestDaskSchedulerCallbacks:
         assert worker_report["completed_tasks"] == 1
         assert worker_report["healthy_events"] == 1
 
-    def test_scheduler_callback_static_start_accepts_nested_worker_alias_payloads(self, monkeypatch):
+    def test_scheduler_callback_static_start_accepts_nested_worker_alias_payloads(
+        self, monkeypatch
+    ):
         from runtime_guard import install_dask_scheduler_callbacks
 
         guard = RuntimeGuard()
@@ -7081,7 +7083,9 @@ class TestRayIntegration:
                 "cluster_summary": _HostileCallableProbe(),
             }
 
-        monkeypatch.setattr("runtime_guard.enable_ray_actor_memory_monitoring", _hostile_actor_config)
+        monkeypatch.setattr(
+            "runtime_guard.enable_ray_actor_memory_monitoring", _hostile_actor_config
+        )
 
         restore = attach_ray_guard(guard, module=self._DummyRay)
         try:
@@ -7140,7 +7144,9 @@ class TestRayIntegration:
         def _hostile_actor_config(_guard: RuntimeGuard) -> dict[str, Any]:
             return _BrokenActorConfig()
 
-        monkeypatch.setattr("runtime_guard.enable_ray_actor_memory_monitoring", _hostile_actor_config)
+        monkeypatch.setattr(
+            "runtime_guard.enable_ray_actor_memory_monitoring", _hostile_actor_config
+        )
 
         restore = attach_ray_guard(guard, module=self._DummyRay)
         try:
@@ -7459,7 +7465,9 @@ class TestRayActorMemoryMonitoring:
         assert len(calls) == 1
         assert "compute:entry" in calls[0]
 
-    def test_remote_wrapper_preserves_node_and_actor_kwargs_when_function_accepts_them(self, monkeypatch):
+    def test_remote_wrapper_preserves_node_and_actor_kwargs_when_function_accepts_them(
+        self, monkeypatch
+    ):
         from runtime_guard import enable_ray_actor_memory_monitoring
 
         guard = RuntimeGuard()
@@ -7482,7 +7490,9 @@ class TestRayActorMemoryMonitoring:
         from runtime_guard import enable_ray_actor_memory_monitoring
 
         class _CallableRemote:
-            def __call__(self, value: int, *, node_id: str = "node-a", actor_id: str = "actor-a") -> int:
+            def __call__(
+                self, value: int, *, node_id: str = "node-a", actor_id: str = "actor-a"
+            ) -> int:
                 return value + 1
 
         guard = RuntimeGuard()
@@ -7502,7 +7512,9 @@ class TestRayActorMemoryMonitoring:
         from runtime_guard import enable_ray_actor_memory_monitoring
 
         class _CallableRemote:
-            def __call__(self, value: int, *, node_id: str = "node-a", actor_id: str = "actor-a") -> int:
+            def __call__(
+                self, value: int, *, node_id: str = "node-a", actor_id: str = "actor-a"
+            ) -> int:
                 return value + 1
 
             def __getattribute__(self, name: str) -> Any:
@@ -7610,7 +7622,9 @@ class TestRayActorMemoryMonitoring:
         assert report["ok"] is True
         assert report["events"] == 1
 
-    def test_remote_wrapper_drops_node_actor_kwarg_aliases_for_nonmatching_signature(self, monkeypatch):
+    def test_remote_wrapper_drops_node_actor_kwarg_aliases_for_nonmatching_signature(
+        self, monkeypatch
+    ):
         from runtime_guard import enable_ray_actor_memory_monitoring
 
         guard = RuntimeGuard()
@@ -7653,7 +7667,9 @@ class TestRayActorMemoryMonitoring:
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": None)
         config = enable_ray_actor_memory_monitoring(guard, check_on_entry=True, check_on_exit=False)
 
-        def compute(x: int, node_id: str = "node-default", actor_id: str = "actor-default", /) -> int:
+        def compute(
+            x: int, node_id: str = "node-default", actor_id: str = "actor-default", /
+        ) -> int:
             return x + 1
 
         wrapped = config["remote_wrapper"](compute)
@@ -7673,7 +7689,9 @@ class TestRayActorMemoryMonitoring:
         monkeypatch.setattr(guard, "check_and_log", lambda stage="": None)
         config = enable_ray_actor_memory_monitoring(guard, check_on_entry=True, check_on_exit=False)
 
-        def compute(x: int, node_id: str = "node-default", actor_id: str = "actor-default", /) -> int:
+        def compute(
+            x: int, node_id: str = "node-default", actor_id: str = "actor-default", /
+        ) -> int:
             return x + 1
 
         wrapped = config["remote_wrapper"](compute)
@@ -9106,6 +9124,7 @@ class TestPhaseContextManager:
                     trace_id = 0x4BF92F3577B34DA6A3CE929D0E0E4736
                     span_id = 0x00F067AA0BA902B7
                     trace_flags = type("_Flags", (), {"sampled": True})()
+
                 return _Ctx()
 
         class _MockTracer:
@@ -9114,10 +9133,14 @@ class TestPhaseContextManager:
                 created_spans.append((name, span))
                 return span
 
-        trace_mod = type("_TraceMod", (), {
-            "get_current_span": lambda self=None: None,
-            "get_tracer": lambda self=None, name="": _MockTracer(),
-        })()
+        trace_mod = type(
+            "_TraceMod",
+            (),
+            {
+                "get_current_span": lambda self=None: None,
+                "get_tracer": lambda self=None, name="": _MockTracer(),
+            },
+        )()
 
         with guard.phase("data-load", emit_phase_traces=True, trace_module=trace_mod):
             pass
@@ -9126,12 +9149,12 @@ class TestPhaseContextManager:
         assert len(created_spans) == 1
         span_name, span_obj = created_spans[0]
         assert "runtime_guard.phase.data-load" in span_name
-        
+
         # Verify span has final memory attributes
         assert "runtime_guard.final_mem_available_mb" in span_obj.attributes
         assert "runtime_guard.final_swap_used_pct" in span_obj.attributes
         assert "runtime_guard.final_rss_mb" in span_obj.attributes
-        
+
         # Verify span was closed
         assert len(closed_spans) == 1
         assert span_name in closed_spans
@@ -9167,6 +9190,7 @@ class TestPhaseContextManager:
                     trace_id = 0x1
                     span_id = 0x1
                     trace_flags = type("_Flags", (), {"sampled": True})()
+
                 return _Ctx()
 
         class _MockTracer:
@@ -9175,10 +9199,14 @@ class TestPhaseContextManager:
                 created_spans.append(span)
                 return span
 
-        trace_mod = type("_TraceMod", (), {
-            "get_current_span": lambda self=None: None,
-            "get_tracer": lambda self=None, name="": _MockTracer(),
-        })()
+        trace_mod = type(
+            "_TraceMod",
+            (),
+            {
+                "get_current_span": lambda self=None: None,
+                "get_tracer": lambda self=None, name="": _MockTracer(),
+            },
+        )()
 
         try:
             with guard.phase("risky-op", emit_phase_traces=True, trace_module=trace_mod):
@@ -9339,7 +9367,9 @@ class TestPhaseContextManager:
             },
         )()
 
-        monkeypatch.setattr(rg, "_read_snapshot", lambda: (_ for _ in ()).throw(RuntimeError("boom")))
+        monkeypatch.setattr(
+            rg, "_read_snapshot", lambda: (_ for _ in ()).throw(RuntimeError("boom"))
+        )
 
         with guard.phase(
             "bad-snapshot",
@@ -9502,7 +9532,6 @@ class TestPhaseContextManager:
         assert calls == ["raising-close-lookup:enter", "raising-close-lookup:exit"]
 
 
-
 class TestOtelPhaseEvent:
     def test_emit_otel_phase_event_returns_false_without_otel(self):
         assert emit_otel_phase_event("stage-a", lifecycle="enter", module=object()) is False
@@ -9527,8 +9556,7 @@ class TestOtelPhaseEvent:
                 raise AttributeError(name)
 
         assert (
-            emit_otel_phase_event("stage-a", lifecycle="enter", module=_BadTraceModule())
-            is False
+            emit_otel_phase_event("stage-a", lifecycle="enter", module=_BadTraceModule()) is False
         )
 
     def test_emit_otel_phase_event_handles_raising_lifecycle_str(self):
@@ -9772,8 +9800,12 @@ class TestSignalRecovery:
         restore()
 
         assert sigmod.handlers[sigmod.SIGTERM] is sigmod.SIG_DFL
-        assert any(signum == sigmod.SIGINT and handler is sigmod.SIG_DFL for signum, handler in calls)
-        assert any(signum == sigmod.SIGTERM and handler is sigmod.SIG_DFL for signum, handler in calls)
+        assert any(
+            signum == sigmod.SIGINT and handler is sigmod.SIG_DFL for signum, handler in calls
+        )
+        assert any(
+            signum == sigmod.SIGTERM and handler is sigmod.SIG_DFL for signum, handler in calls
+        )
 
     def test_attach_rolls_back_partially_installed_handlers_on_install_failure(self):
         guard = RuntimeGuard()
@@ -9801,8 +9833,7 @@ class TestSignalRecovery:
         assert sigmod.SIGTERM not in sigmod.handlers
         assert any(signum == sigmod.SIGINT and callable(handler) for signum, handler in calls)
         assert any(
-            signum == sigmod.SIGINT and handler is previous_int_handler
-            for signum, handler in calls
+            signum == sigmod.SIGINT and handler is previous_int_handler for signum, handler in calls
         )
 
     def test_handler_ignores_raising_check_and_still_chains_previous(self, monkeypatch):
@@ -10070,6 +10101,7 @@ class TestSignalRecovery:
         restore()
         # Just verify the API exposes SIGABRT via the module's default list
         import signal as sm
+
         abrt = getattr(sm, "SIGABRT", None)
         assert abrt is not None, "SIGABRT not available on this platform"
 
@@ -10100,13 +10132,17 @@ class TestSignalRecovery:
 
         import json as _json
 
-        records = [_json.loads(line) for line in open(audit_path).read().splitlines() if line.strip()]
+        records = [
+            _json.loads(line) for line in open(audit_path).read().splitlines() if line.strip()
+        ]
         assert len(records) == 1
         assert records[0]["event"]["event_type"] == "signal_recovery"
         assert "signal" in records[0]["event"]
         assert "hash" in records[0]
 
-    def test_attach_signal_recovery_audit_log_survives_hostile_report_attrs(self, tmp_path, monkeypatch):
+    def test_attach_signal_recovery_audit_log_survives_hostile_report_attrs(
+        self, tmp_path, monkeypatch
+    ):
         guard = RuntimeGuard()
         sigmod = self._DummySignalModule()
 
@@ -10142,7 +10178,9 @@ class TestSignalRecovery:
         finally:
             restore()
 
-        records = [json.loads(line) for line in Path(audit_path).read_text().splitlines() if line.strip()]
+        records = [
+            json.loads(line) for line in Path(audit_path).read_text().splitlines() if line.strip()
+        ]
         assert len(records) == 1
         event = records[0]["event"]
         assert event["event_type"] == "signal_recovery"
@@ -10248,7 +10286,9 @@ class TestSubprocessSafe:
                 vm_swap_mb=0,
             ),
         )
-        monkeypatch.setattr(guard, "check", lambda stage="": _make_report(is_critical=True, stage=stage))
+        monkeypatch.setattr(
+            guard, "check", lambda stage="": _make_report(is_critical=True, stage=stage)
+        )
 
         safe, reason = guard.subprocess_safe("JVM", min_mb=500)
         assert safe is False
@@ -10346,6 +10386,7 @@ class TestFipsDeduplicator:
 
     def test_unsupported_algo_raises(self):
         import pytest as _pytest
+
         with _pytest.raises(ValueError, match="Unsupported hash algorithm"):
             FipsDeduplicator(hash_algo="md5")
 
@@ -10639,8 +10680,12 @@ class TestAuditLog:
         path = tmp_path / "audit.log"
         dedup = FipsDeduplicator(ttl_s=300)
 
-        first = append_audit_log(str(path), {"action": "policy_violation", "n": 1}, deduplicator=dedup)
-        second = append_audit_log(str(path), {"action": "policy_violation", "n": 1}, deduplicator=dedup)
+        first = append_audit_log(
+            str(path), {"action": "policy_violation", "n": 1}, deduplicator=dedup
+        )
+        second = append_audit_log(
+            str(path), {"action": "policy_violation", "n": 1}, deduplicator=dedup
+        )
 
         assert first.get("skipped", False) is False
         assert second["skipped"] is True
@@ -11438,10 +11483,7 @@ class TestWindowsPowerShellFallback:
             if "wmic" in cmd_list[0].lower():
                 cmd_str = " ".join(cmd_list)
                 if "FreePhysicalMemory" in cmd_str:
-                    return (
-                        "\r\nFreePhysicalMemory=bad\r\n"
-                        "TotalVisibleMemorySize=oops\r\n\r\n"
-                    )
+                    return "\r\nFreePhysicalMemory=bad\r\nTotalVisibleMemorySize=oops\r\n\r\n"
                 return "WorkingSetSize=invalid\r\n"
             return ""
 
@@ -11593,9 +11635,7 @@ class TestWslconfigMerge:
 
 
 class TestWslSystemReport:
-    def test_wsl_system_report_flags_wsl_home_only_wslconfig_as_wrong_location(
-        self, monkeypatch
-    ):
+    def test_wsl_system_report_flags_wsl_home_only_wslconfig_as_wrong_location(self, monkeypatch):
         import runtime_guard as rg
 
         monkeypatch.setattr("runtime_guard._is_wsl", lambda: True)
@@ -11629,9 +11669,7 @@ class TestWslSystemReport:
         assert "IGNORED by WSL2" in report
         assert "%UserProfile%\\.wslconfig" in report
 
-    def test_wsl_system_report_includes_guest_host_memory_context_and_vram_note(
-        self, monkeypatch
-    ):
+    def test_wsl_system_report_includes_guest_host_memory_context_and_vram_note(self, monkeypatch):
         import runtime_guard as rg
 
         monkeypatch.setattr("runtime_guard._is_wsl", lambda: True)
@@ -12224,9 +12262,7 @@ class TestWorkerTransport:
         with pytest.raises(ValueError, match="path must be a non-empty string"):
             load_worker_reports_jsonl("  ")
 
-    def test_load_worker_reports_jsonl_returns_deterministic_error_on_read_failure(
-        self, tmp_path
-    ):
+    def test_load_worker_reports_jsonl_returns_deterministic_error_on_read_failure(self, tmp_path):
         """load_worker_reports_jsonl wraps filesystem read errors in ValueError."""
         from runtime_guard import load_worker_reports_jsonl
 
@@ -12479,6 +12515,7 @@ class TestPrometheusEndpoint:
 
     def test_get_returns_200_and_metrics_text(self):
         import unittest.mock as mock
+
         guard = self._make_guard()
         with mock.patch.object(guard, "check", return_value=None):
             app, _ = install_prometheus_endpoint(guard)
@@ -12494,6 +12531,7 @@ class TestPrometheusEndpoint:
 
     def test_custom_prefix_applied(self):
         import unittest.mock as mock
+
         guard = self._make_guard()
         with mock.patch.object(guard, "check", return_value=None):
             app, _ = install_prometheus_endpoint(guard, prefix="myapp")
@@ -12515,6 +12553,7 @@ class TestPrometheusEndpoint:
 
     def test_200_on_healthy(self):
         import unittest.mock as mock
+
         guard = self._make_guard()
         with mock.patch.object(guard, "check", return_value=None):
             app, _ = install_prometheus_endpoint(guard)
@@ -12626,7 +12665,9 @@ class TestPrometheusEndpoint:
         guard = self._make_guard()
         with (
             mock.patch.object(guard, "check", return_value=None),
-            mock.patch("runtime_guard.render_prometheus_metrics", side_effect=RuntimeError("broken render")),
+            mock.patch(
+                "runtime_guard.render_prometheus_metrics", side_effect=RuntimeError("broken render")
+            ),
         ):
             app, _ = install_prometheus_endpoint(guard)
             status, body = self._run_asgi(app, "GET")

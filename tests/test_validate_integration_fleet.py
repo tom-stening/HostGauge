@@ -42,7 +42,7 @@ def _stamp_report_payload(payload: dict) -> dict:
 
 def test_extract_last_json_object_handles_prefixed_lines():
     module = _load_module()
-    text = "warn one\nwarn two\n{\"ok\": true, \"value\": 3}\n"
+    text = 'warn one\nwarn two\n{"ok": true, "value": 3}\n'
     payload = module._extract_last_json_object(text)
     assert payload == {"ok": True, "value": 3}
 
@@ -164,8 +164,12 @@ def test_validate_cli_configuration_rejects_non_integer_age_policy_types() -> No
         max_fallback_report_age_hours = 2.5  # type: ignore[assignment]
 
     errors = module._validate_cli_configuration(_Args())
-    assert any("--max-report-signature-age-hours must be a non-negative integer" in row for row in errors)
-    assert any("--max-fallback-report-age-hours must be a non-negative integer" in row for row in errors)
+    assert any(
+        "--max-report-signature-age-hours must be a non-negative integer" in row for row in errors
+    )
+    assert any(
+        "--max-fallback-report-age-hours must be a non-negative integer" in row for row in errors
+    )
 
 
 def test_validate_cli_configuration_rejects_non_string_allowed_key_ids() -> None:
@@ -204,9 +208,15 @@ def test_validate_cli_configuration_rejects_invalid_path_like_arguments() -> Non
     errors = module._validate_cli_configuration(_Args())
     assert any("--fallback-report-dir must be a non-empty string path" in row for row in errors)
     assert any("--output must be a non-empty string path when provided" in row for row in errors)
-    assert any("--polars-report must be a non-empty string path when provided" in row for row in errors)
-    assert any("--ray-report must be a non-empty string path when provided" in row for row in errors)
-    assert any("--otel-report must be a non-empty string path when provided" in row for row in errors)
+    assert any(
+        "--polars-report must be a non-empty string path when provided" in row for row in errors
+    )
+    assert any(
+        "--ray-report must be a non-empty string path when provided" in row for row in errors
+    )
+    assert any(
+        "--otel-report must be a non-empty string path when provided" in row for row in errors
+    )
 
 
 def test_validate_report_signature_rejects_non_typed_policy_inputs():
@@ -789,6 +799,7 @@ def test_component_from_report_rejects_non_string_artifact_sha(tmp_path: Path):
     assert comp["healthy"] is False
     assert any("report artifact_sha256 must be a non-empty string" in err for err in comp["errors"])
 
+
 def test_component_from_report_rejects_non_typed_policy_inputs(tmp_path: Path):
     module = _load_module()
 
@@ -825,11 +836,17 @@ def test_component_from_report_rejects_non_typed_policy_inputs(tmp_path: Path):
     )
 
     errors = comp.get("errors", [])
-    assert any("report max_report_age_hours policy must be a non-negative integer" in err for err in errors)
+    assert any(
+        "report max_report_age_hours policy must be a non-negative integer" in err for err in errors
+    )
     assert any("report now_utc policy must be datetime or null" in err for err in errors)
-    assert any("report max_signature_age_hours policy must be a non-negative integer" in err for err in errors)
+    assert any(
+        "report max_signature_age_hours policy must be a non-negative integer" in err
+        for err in errors
+    )
     assert any("report signature_public_key policy must be a string" in err for err in errors)
     assert any("report allowed_key_ids policy entries must be strings" in err for err in errors)
+
 
 def test_component_from_report_rejects_non_string_generated_at_for_staleness(tmp_path: Path):
     module = _load_module()
@@ -854,7 +871,9 @@ def test_component_from_report_rejects_non_string_generated_at_for_staleness(tmp
     )
 
     assert comp["healthy"] is False
-    assert any("report generated_at_utc must be a non-empty string" in err for err in comp["errors"])
+    assert any(
+        "report generated_at_utc must be a non-empty string" in err for err in comp["errors"]
+    )
 
 
 def test_component_from_report_requires_detached_signature_when_requested(tmp_path: Path):
@@ -996,8 +1015,12 @@ def test_component_from_report_rejects_non_string_signature_envelope_fields(tmp_
 
     assert comp["healthy"] is False
     assert any("report signature.mode must be a non-empty string" in err for err in comp["errors"])
-    assert any("report signature.signed_field must be a non-empty string" in err for err in comp["errors"])
-    assert any("report signature.signed_value must be a non-empty string" in err for err in comp["errors"])
+    assert any(
+        "report signature.signed_field must be a non-empty string" in err for err in comp["errors"]
+    )
+    assert any(
+        "report signature.signed_value must be a non-empty string" in err for err in comp["errors"]
+    )
     assert any("report detached signature payload missing" in err for err in comp["errors"])
 
 
@@ -1072,7 +1095,10 @@ def test_build_payload_uses_report_fallback_when_pressure_detected(
                     "ok": True,
                     "api_importable": True,
                     "task_graph_guard_api": {"available": True},
-                    "scheduler_callback_api": {"available": True, "telemetry_counters_present": True},
+                    "scheduler_callback_api": {
+                        "available": True,
+                        "telemetry_counters_present": True,
+                    },
                     "provenance": {"generated_at_utc": "2099-01-01T00:00:00Z"},
                 }
             )
@@ -1173,7 +1199,10 @@ def test_build_payload_propagates_run_id(tmp_path: Path, monkeypatch):
                     "ok": True,
                     "api_importable": True,
                     "task_graph_guard_api": {"available": True},
-                    "scheduler_callback_api": {"available": True, "telemetry_counters_present": True},
+                    "scheduler_callback_api": {
+                        "available": True,
+                        "telemetry_counters_present": True,
+                    },
                     "provenance": {"generated_at_utc": "2099-01-01T00:00:00Z"},
                 }
             )
@@ -1215,7 +1244,11 @@ def test_build_payload_propagates_run_id(tmp_path: Path, monkeypatch):
         encoding="utf-8",
     )
 
-    monkeypatch.setattr(module, "_run_validator", lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("unexpected live validator")))
+    monkeypatch.setattr(
+        module,
+        "_run_validator",
+        lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("unexpected live validator")),
+    )
 
     payload = module._build_payload(
         tmp_path,
@@ -1371,9 +1404,7 @@ def test_build_payload_rejects_empty_component_report_path_strings(tmp_path: Pat
             raise AssertionError(f"expected ValueError for empty {report_name} path")
 
 
-def test_build_payload_normalizes_and_forwards_report_allowed_key_ids(
-    tmp_path: Path, monkeypatch
-):
+def test_build_payload_normalizes_and_forwards_report_allowed_key_ids(tmp_path: Path, monkeypatch):
     module = _load_module()
 
     polars_report = tmp_path / "polars.json"
@@ -1634,9 +1665,7 @@ def test_build_payload_generates_uuid_for_non_string_run_id(tmp_path: Path, monk
     assert run_id != "123"
 
 
-def test_build_payload_counts_non_boolean_healthy_values_as_unhealthy(
-    tmp_path: Path, monkeypatch
-):
+def test_build_payload_counts_non_boolean_healthy_values_as_unhealthy(tmp_path: Path, monkeypatch):
     module = _load_module()
 
     def _fake_run(repo_root, tool_name, script_name, extra_args, timeout_s, run_id=""):
@@ -1695,7 +1724,9 @@ def test_main_returns_2_for_non_dict_summary(monkeypatch) -> None:
         report_allowed_key_id: list[str] = []
         max_report_signature_age_hours = 0
 
-    monkeypatch.setattr(module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})())
+    monkeypatch.setattr(
+        module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})()
+    )
     monkeypatch.setattr(module, "_build_payload", lambda *args, **kwargs: {"summary": []})
 
     assert module.main() == 2
@@ -1723,7 +1754,9 @@ def test_main_returns_2_for_non_boolean_overall_healthy(monkeypatch) -> None:
         report_allowed_key_id: list[str] = []
         max_report_signature_age_hours = 0
 
-    monkeypatch.setattr(module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})())
+    monkeypatch.setattr(
+        module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})()
+    )
     monkeypatch.setattr(
         module,
         "_build_payload",
@@ -1765,7 +1798,10 @@ def test_main_returns_2_for_invalid_fallback_report_dir_config(monkeypatch, caps
     assert module.main() == 2
     payload = json.loads(capsys.readouterr().out)
     assert payload.get("ok") is False
-    assert any("--fallback-report-dir must be a non-empty string path" in row for row in payload.get("errors", []))
+    assert any(
+        "--fallback-report-dir must be a non-empty string path" in row
+        for row in payload.get("errors", [])
+    )
 
 
 def test_main_returns_1_with_structured_json_when_build_payload_raises(monkeypatch, capsys) -> None:
@@ -1790,8 +1826,14 @@ def test_main_returns_1_with_structured_json_when_build_payload_raises(monkeypat
         report_allowed_key_id: list[str] = []
         max_report_signature_age_hours = 0
 
-    monkeypatch.setattr(module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})())
-    monkeypatch.setattr(module, "_build_payload", lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("boom")))
+    monkeypatch.setattr(
+        module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})()
+    )
+    monkeypatch.setattr(
+        module,
+        "_build_payload",
+        lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("boom")),
+    )
 
     assert module.main() == 1
     payload = json.loads(capsys.readouterr().out)
@@ -1821,8 +1863,14 @@ def test_main_returns_1_with_stderr_when_build_payload_raises(monkeypatch, capsy
         report_allowed_key_id: list[str] = []
         max_report_signature_age_hours = 0
 
-    monkeypatch.setattr(module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})())
-    monkeypatch.setattr(module, "_build_payload", lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("boom")))
+    monkeypatch.setattr(
+        module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})()
+    )
+    monkeypatch.setattr(
+        module,
+        "_build_payload",
+        lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("boom")),
+    )
 
     assert module.main() == 1
     captured = capsys.readouterr()
@@ -1851,8 +1899,12 @@ def test_main_returns_2_when_repo_root_resolution_fails(monkeypatch, capsys) -> 
         report_allowed_key_id: list[str] = []
         max_report_signature_age_hours = 0
 
-    monkeypatch.setattr(module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})())
-    monkeypatch.setattr(module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path")))
+    monkeypatch.setattr(
+        module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})()
+    )
+    monkeypatch.setattr(
+        module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path"))
+    )
 
     assert module.main() == 2
     captured = capsys.readouterr()
@@ -1897,7 +1949,9 @@ def test_main_writes_valid_json_to_output_file(monkeypatch, tmp_path, capsys) ->
         report_allowed_key_id: list[str] = []
         max_report_signature_age_hours = 0
 
-    monkeypatch.setattr(module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})())
+    monkeypatch.setattr(
+        module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})()
+    )
     monkeypatch.setattr(module, "_build_payload", lambda *args, **kwargs: expected_payload)
 
     assert module.main() == 0
