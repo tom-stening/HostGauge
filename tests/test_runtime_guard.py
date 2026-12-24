@@ -1124,6 +1124,14 @@ class TestCooldown:
         g.log(report)
         assert g._last_logged.get(cooldown_key) > first_ts  # timestamp updated
 
+    def test_first_emission_is_logged_just_after_boot(self, monkeypatch):
+        """time.monotonic() is close to 0 on a machine that has just started."""
+        monkeypatch.setattr("runtime_guard.time.monotonic", lambda: 5.0)
+        g = RuntimeGuard(cooldown_s=60.0)
+        report = _make_report()
+        g.log(report)
+        assert g._last_logged == {f"{report.stage}\x00warning": 5.0}
+
     def test_cooldown_warning_and_critical_independent(self):
         g = RuntimeGuard(cooldown_s=60.0)
         warn_report = _make_report(is_critical=False)

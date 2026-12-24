@@ -762,8 +762,9 @@ class RuntimeGuard:
         cooldown_key = f"{report.stage}\x00{severity_key}"
         if self._cooldown_s > 0:
             now = time.monotonic()
-            last = self._last_logged.get(cooldown_key, 0.0)
-            if now - last < self._cooldown_s:
+            # The clock can start at boot, so a missing entry must not count as time 0.
+            last = self._last_logged.get(cooldown_key)
+            if last is not None and now - last < self._cooldown_s:
                 return
             self._last_logged[cooldown_key] = now
 
