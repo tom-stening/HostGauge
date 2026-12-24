@@ -80,7 +80,9 @@ def test_soc2_audit_initiation_bundle_fail_on_gaps_exits_1(tmp_path: Path):
     evidence = tmp_path / "evidence.json"
     output_dir = tmp_path / "bundle"
 
-    kickoff.write_text(json.dumps({"readiness_summary": {"status": "gaps-found"}}), encoding="utf-8")
+    kickoff.write_text(
+        json.dumps({"readiness_summary": {"status": "gaps-found"}}), encoding="utf-8"
+    )
     controls.write_text(json.dumps({}), encoding="utf-8")
     evidence.write_text(json.dumps({}), encoding="utf-8")
 

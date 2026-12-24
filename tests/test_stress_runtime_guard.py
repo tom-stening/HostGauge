@@ -9,12 +9,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
+_REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def _load_module():
-    repo_root = Path(__file__).resolve().parent.parent
-    script_path = repo_root / "scripts" / "stress_test_runtime_guard.py"
+    script_path = _REPO_ROOT / "scripts" / "stress_test_runtime_guard.py"
     spec = importlib.util.spec_from_file_location("stress_test_runtime_guard", script_path)
     assert spec is not None
     assert spec.loader is not None
@@ -42,7 +41,7 @@ class TestStressRuntimeGuardCli:
                 str(report_path),
                 "--json",
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )
@@ -72,7 +71,7 @@ class TestStressRuntimeGuardCli:
                 "--fail-on-p99-ms",
                 "0.001",
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )
@@ -96,7 +95,7 @@ class TestStressRuntimeGuardCli:
                 "--fail-on-peak-kib",
                 "1",
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )
@@ -112,7 +111,7 @@ class TestStressRuntimeGuardCli:
                 "--workers",
                 "0",
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )
@@ -128,7 +127,7 @@ class TestStressRuntimeGuardCli:
                 "--duration-s",
                 "-1",
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )
@@ -144,7 +143,7 @@ class TestStressRuntimeGuardCli:
                 "--stage",
                 "",
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )
@@ -198,9 +197,7 @@ class TestStressRuntimeGuardCli:
         assert payload.get("ok") is False
         assert any("stress test failed" in row for row in payload.get("errors", []))
 
-    def test_main_returns_1_with_stderr_when_runtime_fails(
-        self, monkeypatch, capsys
-    ) -> None:
+    def test_main_returns_1_with_stderr_when_runtime_fails(self, monkeypatch, capsys) -> None:
         module = _load_module()
 
         class _Args:
@@ -229,9 +226,7 @@ class TestStressRuntimeGuardCli:
         assert result_code == 1
         assert "stress test failed" in captured.err
 
-    def test_main_returns_2_when_artifact_write_fails(
-        self, monkeypatch, capsys
-    ) -> None:
+    def test_main_returns_2_when_artifact_write_fails(self, monkeypatch, capsys) -> None:
         module = _load_module()
 
         class _Args:
@@ -300,7 +295,9 @@ class TestStressRuntimeGuardCli:
         result_code = module.main()
         captured = capsys.readouterr()
         assert result_code == 1
-        assert "stress test failed: runtime_guard import failed: missing runtime_guard" in captured.err
+        assert (
+            "stress test failed: runtime_guard import failed: missing runtime_guard" in captured.err
+        )
 
     def test_main_returns_1_with_structured_json_when_runtime_guard_import_unavailable(
         self, monkeypatch, capsys
@@ -335,9 +332,7 @@ class TestStressRuntimeGuardCli:
             for row in payload.get("errors", [])
         )
 
-    def test_main_returns_2_when_parser_setup_raises_oserror(
-        self, monkeypatch, capsys
-    ) -> None:
+    def test_main_returns_2_when_parser_setup_raises_oserror(self, monkeypatch, capsys) -> None:
         module = _load_module()
         monkeypatch.setattr(
             module,
@@ -368,7 +363,7 @@ class TestStressReportStructure:
                 "--out",
                 str(report_path),
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )
@@ -407,7 +402,7 @@ class TestStressReportStructure:
                 "--out",
                 str(report_path),
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )
@@ -437,7 +432,7 @@ class TestStressReportStructure:
                 "--out",
                 str(report_path),
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )
@@ -465,7 +460,7 @@ class TestStressReportStructure:
                 "--out",
                 str(report_path),
             ],
-            cwd="/home/thomas_stening/runtime-guard",
+            cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
         )
@@ -478,4 +473,6 @@ class TestStressReportStructure:
         # - Under normal conditions: ~100+ calls/sec per worker (so >400 total)
         # - Under high swap pressure: ~1-5 calls/sec per worker (so >=4 minimum)
         # Relaxed threshold: at least 1 call per worker
-        assert call_count >= 4, f"Too few calls: {call_count} (expected >=4 for 4 workers, 2s under pressure)"
+        assert call_count >= 4, (
+            f"Too few calls: {call_count} (expected >=4 for 4 workers, 2s under pressure)"
+        )

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import importlib.util
 import json
-import sys
 from pathlib import Path
 
 
@@ -57,7 +56,9 @@ def test_main_returns_2_when_tests_root_missing(monkeypatch, capsys) -> None:
         clear_state = False
         pytest_args: list[str] = []
 
-    monkeypatch.setattr(module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})())
+    monkeypatch.setattr(
+        module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})()
+    )
 
     result_code = module.main()
     payload = json.loads(capsys.readouterr().out)
@@ -85,8 +86,12 @@ def test_main_returns_0_in_dry_run(monkeypatch, tmp_path, capsys) -> None:
         pytest_args: list[str] = []
 
     repo_root = Path(__file__).resolve().parent.parent
-    monkeypatch.setattr(module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})())
-    monkeypatch.setattr(module.Path, "resolve", lambda self: repo_root / "scripts" / "pytest_low_memory.py")
+    monkeypatch.setattr(
+        module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})()
+    )
+    monkeypatch.setattr(
+        module.Path, "resolve", lambda self: repo_root / "scripts" / "pytest_low_memory.py"
+    )
     monkeypatch.setattr(module, "_discover_test_files", lambda *_args, **_kwargs: [test_file])
 
     result_code = module.main()
@@ -118,8 +123,12 @@ def test_main_returns_1_when_a_batch_fails(monkeypatch, tmp_path, capsys) -> Non
         pytest_args: list[str] = ["--", "-q"]
 
     repo_root = Path(__file__).resolve().parent.parent
-    monkeypatch.setattr(module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})())
-    monkeypatch.setattr(module.Path, "resolve", lambda self: repo_root / "scripts" / "pytest_low_memory.py")
+    monkeypatch.setattr(
+        module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})()
+    )
+    monkeypatch.setattr(
+        module.Path, "resolve", lambda self: repo_root / "scripts" / "pytest_low_memory.py"
+    )
     monkeypatch.setattr(module, "_discover_test_files", lambda *_args, **_kwargs: [t1, t2])
 
     calls = {"count": 0}
@@ -159,8 +168,12 @@ def test_main_resume_starts_after_completed_batches(monkeypatch, tmp_path, capsy
         pytest_args: list[str] = ["--", "-q"]
 
     repo_root = Path(__file__).resolve().parent.parent
-    monkeypatch.setattr(module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})())
-    monkeypatch.setattr(module.Path, "resolve", lambda self: repo_root / "scripts" / "pytest_low_memory.py")
+    monkeypatch.setattr(
+        module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})()
+    )
+    monkeypatch.setattr(
+        module.Path, "resolve", lambda self: repo_root / "scripts" / "pytest_low_memory.py"
+    )
     monkeypatch.setattr(module, "_discover_test_files", lambda *_args, **_kwargs: [t1, t2])
 
     pytest_args = module._sanitize_pytest_args(list(_Args.pytest_args))
@@ -217,8 +230,12 @@ def test_main_clear_state_ignores_previous_progress(monkeypatch, tmp_path, capsy
         pytest_args: list[str] = ["--", "-q"]
 
     repo_root = Path(__file__).resolve().parent.parent
-    monkeypatch.setattr(module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})())
-    monkeypatch.setattr(module.Path, "resolve", lambda self: repo_root / "scripts" / "pytest_low_memory.py")
+    monkeypatch.setattr(
+        module, "_build_parser", lambda: type("_P", (), {"parse_args": lambda self: _Args()})()
+    )
+    monkeypatch.setattr(
+        module.Path, "resolve", lambda self: repo_root / "scripts" / "pytest_low_memory.py"
+    )
     monkeypatch.setattr(module, "_discover_test_files", lambda *_args, **_kwargs: [t1, t2])
 
     state_path = repo_root / _Args.state_file

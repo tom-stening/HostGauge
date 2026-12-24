@@ -62,7 +62,9 @@ def test_validate_cli_configuration_accepts_valid_values() -> None:
     assert module._validate_cli_configuration(_Args()) == []
 
 
-def test_main_rejects_non_string_report_status_for_fail_on_gaps(tmp_path, monkeypatch, capsys) -> None:
+def test_main_rejects_non_string_report_status_for_fail_on_gaps(
+    tmp_path, monkeypatch, capsys
+) -> None:
     module = _load_module()
 
     controls = tmp_path / "controls.json"
@@ -105,7 +107,9 @@ def test_main_returns_one_when_status_not_ready(tmp_path, monkeypatch) -> None:
     )
 
     monkeypatch.setattr(module.argparse.ArgumentParser, "parse_args", lambda self: args)
-    monkeypatch.setattr(module, "soc2_readiness_report", lambda *_args, **_kwargs: {"status": "needs-work"})
+    monkeypatch.setattr(
+        module, "soc2_readiness_report", lambda *_args, **_kwargs: {"status": "needs-work"}
+    )
 
     assert module.main() == 1
 

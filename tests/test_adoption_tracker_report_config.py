@@ -97,7 +97,9 @@ def test_build_records_accepts_string_fields() -> None:
     assert invalid_evidence_teams == []
 
 
-def test_main_returns_1_when_unexpected_processing_error_occurs(monkeypatch, tmp_path, capsys) -> None:
+def test_main_returns_1_when_unexpected_processing_error_occurs(
+    monkeypatch, tmp_path, capsys
+) -> None:
     module = _load_module()
     tracker_path = tmp_path / "ADOPTION_TRACKER.md"
     tracker_path.write_text("# Empty tracker\n", encoding="utf-8")
@@ -110,9 +112,15 @@ def test_main_returns_1_when_unexpected_processing_error_occurs(monkeypatch, tmp
     monkeypatch.setattr(
         module.argparse,
         "ArgumentParser",
-        lambda *args, **kwargs: type("_P", (), {"add_argument": lambda *a, **k: None, "parse_args": lambda self: _Args()})(),
+        lambda *args, **kwargs: type(
+            "_P", (), {"add_argument": lambda *a, **k: None, "parse_args": lambda self: _Args()}
+        )(),
     )
-    monkeypatch.setattr(module, "_count_case_studies_with_before_after", lambda _text: (_ for _ in ()).throw(RuntimeError("boom")))
+    monkeypatch.setattr(
+        module,
+        "_count_case_studies_with_before_after",
+        lambda _text: (_ for _ in ()).throw(RuntimeError("boom")),
+    )
 
     code = module.main()
     captured = capsys.readouterr()
@@ -121,7 +129,9 @@ def test_main_returns_1_when_unexpected_processing_error_occurs(monkeypatch, tmp
     assert "error: adoption tracker report failed: boom" in captured.err
 
 
-def test_main_returns_1_when_runtime_guard_import_unavailable(monkeypatch, tmp_path, capsys) -> None:
+def test_main_returns_1_when_runtime_guard_import_unavailable(
+    monkeypatch, tmp_path, capsys
+) -> None:
     module = _load_module()
     tracker_path = tmp_path / "ADOPTION_TRACKER.md"
     tracker_path.write_text("# Empty tracker\n", encoding="utf-8")
@@ -134,7 +144,9 @@ def test_main_returns_1_when_runtime_guard_import_unavailable(monkeypatch, tmp_p
     monkeypatch.setattr(
         module.argparse,
         "ArgumentParser",
-        lambda *args, **kwargs: type("_P", (), {"add_argument": lambda *a, **k: None, "parse_args": lambda self: _Args()})(),
+        lambda *args, **kwargs: type(
+            "_P", (), {"add_argument": lambda *a, **k: None, "parse_args": lambda self: _Args()}
+        )(),
     )
     monkeypatch.setattr(module, "build_adoption_scorecard", None)
     monkeypatch.setattr(module, "_RUNTIME_GUARD_IMPORT_ERROR", "missing runtime_guard")

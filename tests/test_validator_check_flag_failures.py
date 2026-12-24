@@ -23,7 +23,9 @@ def test_validate_polars_fails_when_budget_check_unavailable(monkeypatch):
         "_check_budget_api",
         lambda: {"available": False, "errors": ["budget check unavailable"]},
     )
-    monkeypatch.setattr(module.sys, "argv", ["validate_polars_integration.py", "--check-budget-api", "--json"])
+    monkeypatch.setattr(
+        module.sys, "argv", ["validate_polars_integration.py", "--check-budget-api", "--json"]
+    )
     assert module.main() == 1
 
 
@@ -34,7 +36,9 @@ def test_validate_dask_fails_when_scheduler_check_unavailable(monkeypatch):
         "_check_scheduler_api",
         lambda: {"available": False, "errors": ["scheduler check unavailable"]},
     )
-    monkeypatch.setattr(module.sys, "argv", ["validate_dask_integration.py", "--check-scheduler-api", "--json"])
+    monkeypatch.setattr(
+        module.sys, "argv", ["validate_dask_integration.py", "--check-scheduler-api", "--json"]
+    )
     assert module.main() == 1
 
 
@@ -45,7 +49,9 @@ def test_validate_ray_fails_when_actor_check_unavailable(monkeypatch):
         "_check_actor_api",
         lambda: {"available": False, "errors": ["actor check unavailable"]},
     )
-    monkeypatch.setattr(module.sys, "argv", ["validate_ray_integration.py", "--check-actor-api", "--json"])
+    monkeypatch.setattr(
+        module.sys, "argv", ["validate_ray_integration.py", "--check-actor-api", "--json"]
+    )
     assert module.main() == 1
 
 

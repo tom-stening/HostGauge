@@ -131,7 +131,9 @@ def test_run_id_override_is_written_to_enforcement_payload(tmp_path: Path) -> No
     assert signature.get("signed_field") == "artifact_sha256"
 
 
-def test_non_string_run_id_generates_uuid_in_enforcement_payload(tmp_path: Path, monkeypatch) -> None:
+def test_non_string_run_id_generates_uuid_in_enforcement_payload(
+    tmp_path: Path, monkeypatch
+) -> None:
     repo = tmp_path / "py-repo"
     repo.mkdir(parents=True)
     (repo / ".git").mkdir()
@@ -184,10 +186,7 @@ def test_validate_cli_configuration_rejects_non_boolean_flags() -> None:
 
     errors = module._validate_cli_configuration(_Args())
     assert any("--enforce-all-repos flag must be boolean" in row for row in errors)
-    assert any(
-        "--force-runtime-guard-sitecustomize flag must be boolean" in row
-        for row in errors
-    )
+    assert any("--force-runtime-guard-sitecustomize flag must be boolean" in row for row in errors)
     assert any("--dry-run flag must be boolean" in row for row in errors)
 
 
@@ -279,7 +278,9 @@ def test_extract_signature_artifact_sha256_accepts_string() -> None:
     assert ok is True
 
 
-def test_main_rejects_non_string_artifact_sha256_for_signature(tmp_path: Path, monkeypatch, capsys) -> None:
+def test_main_rejects_non_string_artifact_sha256_for_signature(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
     repo = tmp_path / "py-repo"
     repo.mkdir(parents=True)
     (repo / ".git").mkdir()
@@ -317,9 +318,7 @@ def test_main_rejects_non_string_artifact_sha256_for_signature(tmp_path: Path, m
     assert "error: provenance.artifact_sha256 must be a string" in captured.err
 
 
-def test_main_returns_1_when_discover_git_repos_raises(
-    tmp_path: Path, monkeypatch, capsys
-) -> None:
+def test_main_returns_1_when_discover_git_repos_raises(tmp_path: Path, monkeypatch, capsys) -> None:
     module = _load_module()
 
     class _Args:
@@ -388,9 +387,7 @@ def test_main_returns_1_when_enforce_sitecustomize_raises(
     assert "error: enforcement failed" in captured.err
 
 
-def test_main_returns_2_when_root_resolution_fails(
-    tmp_path: Path, monkeypatch, capsys
-) -> None:
+def test_main_returns_2_when_root_resolution_fails(tmp_path: Path, monkeypatch, capsys) -> None:
     module = _load_module()
 
     class _Args:
@@ -408,7 +405,9 @@ def test_main_returns_2_when_root_resolution_fails(
 
     monkeypatch.setattr(module, "_parse_args", lambda: _Args())
     monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
-    monkeypatch.setattr(module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path")))
+    monkeypatch.setattr(
+        module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path"))
+    )
 
     code = module.main()
     captured = capsys.readouterr()
@@ -416,9 +415,7 @@ def test_main_returns_2_when_root_resolution_fails(
     assert "error: enforcement I/O failed: bad path" in captured.err
 
 
-def test_main_returns_2_when_root_path_missing(
-    tmp_path: Path, monkeypatch, capsys
-) -> None:
+def test_main_returns_2_when_root_path_missing(tmp_path: Path, monkeypatch, capsys) -> None:
     module = _load_module()
 
     class _Args:
@@ -443,9 +440,7 @@ def test_main_returns_2_when_root_path_missing(
     assert "error: root path does not exist:" in captured.err
 
 
-def test_main_returns_2_when_parser_setup_raises_oserror(
-    monkeypatch, capsys
-) -> None:
+def test_main_returns_2_when_parser_setup_raises_oserror(monkeypatch, capsys) -> None:
     module = _load_module()
     monkeypatch.setattr(
         module,
@@ -485,4 +480,7 @@ def test_main_returns_1_when_runtime_guard_import_unavailable(
     code = module.main()
     captured = capsys.readouterr()
     assert code == 1
-    assert "error: enforcement failed: runtime_guard import failed: missing runtime_guard" in captured.err
+    assert (
+        "error: enforcement failed: runtime_guard import failed: missing runtime_guard"
+        in captured.err
+    )
