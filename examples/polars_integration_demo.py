@@ -83,7 +83,11 @@ def run_demo(
     _logger.info("PHASE 1: Validate Polars Integration")
     _logger.info("=" * 70)
 
-    validation = validate_polars_integration()
+    guard = RuntimeGuard(
+        cooldown_s=5.0,  # Reduce cooldown for demo to see multiple events
+        log_tag="PolarsDemo",
+    )
+    validation = validate_polars_integration(guard)
     _logger.info(f"Polars available: {validation.get('polars_available')}")
     _logger.info(f"LazyFrame.collect present: {validation.get('collect_present')}")
     _logger.info(f"LazyFrame.fetch present: {validation.get('fetch_present')}")
@@ -104,32 +108,16 @@ def run_demo(
     _logger.info("PHASE 2: Setup RuntimeGuard and Polars Hook")
     _logger.info("=" * 70)
 
-    # Determine posture based on scenario
-    posture_map = {
-        "light": "relaxed",
-        "realistic": "tight",
-        "heavy": "tight",
-    }
-    posture = posture_map.get(pressure_scenario, "tight")
-
-    guard = RuntimeGuard(
-        posture=posture,
-        cooldown_s=5.0,  # Reduce cooldown for demo to see multiple events
-        log_tag="PolarsDemo",
-    )
-    _logger.info(f"RuntimeGuard initialized with posture={posture}")
-
     # Attach to Polars
     restore = attach_polars_guard(guard, stage="polars-collect")
-    _logger.info("✓ Polars LazyFrame.collect() and .fetch() hooked")
+    _logger.info("✓ Polars LazyFrame execution methods hooked")
 
     # Collect validation evidence
-    evidence = collect_polars_integration_evidence()
-    _logger.info(f"Integration evidence: {len(evidence.get('methods_hooked', []))} methods hooked")
+    evidence = collect_polars_integration_evidence(guard)
+    _logger.info(f"Integration evidence: {', '.join(evidence['evidence_items'])}")
     results["adoption_evidence"]["integration_evidence"] = evidence
 
     results["phases"]["setup"] = {
-        "posture": posture,
         "guard_initialized": True,
         "hook_attached": True,
     }
@@ -222,7 +210,7 @@ def run_demo(
             rows = (workload_size_mb * 3000) if pressure_scenario == "realistic" else (workload_size_mb * 5000)
             df_heavy = pl.DataFrame(
                 {
-                    "group": list(range(rows % 100)),  # 100 groups
+                    "group": [i % 100 for i in range(rows)],  # 100 groups
                     "value": list(range(rows)),
                     "data": ["z" * 100] * rows,
                 }
@@ -230,8 +218,8 @@ def run_demo(
 
             result_heavy = (
                 df_heavy
-                .groupby("group")
-                .agg([pl.col("value").sum(), pl.col("value").mean()])
+                .group_by("group")
+                .agg(pl.col("value").sum().alias("total"), pl.col("value").mean().alias("mean"))
             )
 
             agg_df = result_heavy.collect()
@@ -269,7 +257,7 @@ def run_demo(
     _logger.info("✓ Polars hook removed (monkeypatch restored)")
 
     # Re-validate after cleanup
-    post_validation = validate_polars_integration()
+    post_validation = validate_polars_integration(guard)
     if post_validation.get("methods_wrapped"):
         _logger.warning("⚠ Polars hook not fully cleaned up")
     else:
@@ -290,7 +278,7 @@ def run_demo(
 
     team_record = {
         "team": "polars-pilot-team",
-        "stage": "validate",  # Stage 1: validation
+        "stage": "pilot",
         "integration": "polars",
         "scenario": pressure_scenario,
         "scenarios_passed": sum(1 for s in scenarios if s.get("status") == "ok"),
@@ -298,12 +286,13 @@ def run_demo(
         "guard_initialization": "success",
         "hook_attachment": "success",
         "workload_execution": "success" if scenarios else "unknown",
-        "evidence_collection": "complete",
+        "evidence": evidence["evidence_items"],
     }
 
     scorecard = build_adoption_scorecard([team_record])
-    _logger.info(f"Adoption scorecard: stage={scorecard.get('stage')}, coverage={scorecard.get('coverage_pct')}%")
+    _logger.info(f"Adoption scorecard: status={scorecard['status']}, stages={scorecard['stage_counts']}")
 
+    results["ok"] = team_record["scenarios_passed"] == len(scenarios) and not post_validation.get("methods_wrapped")
     results["adoption_scorecard"] = scorecard
     results["team_record"] = team_record
 
@@ -320,7 +309,7 @@ def run_demo(
         "scenarios_passed": sum(1 for s in scenarios if s.get("status") == "ok"),
         "total_scenarios": len(scenarios),
         "hook_cleanup": post_validation.get("methods_wrapped") is False,
-        "scorecard_stage": scorecard.get("stage"),
+        "scorecard_status": scorecard["status"],
     }
 
     for key, value in summary.items():
@@ -365,7 +354,7 @@ def main() -> int:
             pressure_scenario=args.scenario,
             output_scorecard=args.output_scorecard,
         )
-        return 0 if results.get("adoption_scorecard", {}).get("stage") == "validate" else 1
+        return 0 if results.get("ok") else 1
     except Exception as exc:
         _logger.exception(f"Demo failed: {exc}")
         return 1
