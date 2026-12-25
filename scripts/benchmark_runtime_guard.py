@@ -72,7 +72,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def _normalize_run_timestamp() -> str:
-    return dt.datetime.now(dt.UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 def _validate_cli_configuration(args: argparse.Namespace) -> list[str]:

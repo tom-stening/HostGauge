@@ -149,7 +149,9 @@ def test_training_report_fails_closed_on_malformed_attendee_field_types(tmp_path
     assert payload["failed_attendees"] == 1
     row = payload["attendees"][0]
     assert row["passed"] is False
-    assert any("must be boolean" in err or "must be numeric" in err for err in row["validation_errors"])
+    assert any(
+        "must be boolean" in err or "must be numeric" in err for err in row["validation_errors"]
+    )
 
 
 def test_training_report_rejects_non_object_attendee_rows(tmp_path: Path):

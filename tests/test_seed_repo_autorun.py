@@ -139,7 +139,9 @@ def test_main_returns_2_when_repo_path_resolution_fails(monkeypatch, capsys) -> 
 
     monkeypatch.setattr(module, "_parse_args", lambda: _Args())
     monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
-    monkeypatch.setattr(module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path")))
+    monkeypatch.setattr(
+        module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path"))
+    )
 
     code = module.main()
     captured = capsys.readouterr()
@@ -148,7 +150,9 @@ def test_main_returns_2_when_repo_path_resolution_fails(monkeypatch, capsys) -> 
     assert "error: repo autostart seeding I/O failed: bad path" in captured.err
 
 
-def test_main_returns_1_when_runtime_guard_import_unavailable(monkeypatch, tmp_path, capsys) -> None:
+def test_main_returns_1_when_runtime_guard_import_unavailable(
+    monkeypatch, tmp_path, capsys
+) -> None:
     module = _load_module()
 
     class _Args:

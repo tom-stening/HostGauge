@@ -201,9 +201,7 @@ def test_main_returns_1_with_structured_json_when_benchmark_runtime_fails(
     assert any("benchmark failed" in row for row in payload.get("errors", []))
 
 
-def test_main_returns_1_with_stderr_when_benchmark_runtime_fails(
-    monkeypatch, capsys
-) -> None:
+def test_main_returns_1_with_stderr_when_benchmark_runtime_fails(monkeypatch, capsys) -> None:
     module = _load_module()
 
     class _Args:
@@ -265,7 +263,9 @@ def test_main_returns_1_when_runtime_guard_import_unavailable(monkeypatch, capsy
     payload = json.loads(capsys.readouterr().out)
     assert result_code == 1
     assert payload.get("ok") is False
-    assert any("benchmark failed: missing runtime_guard" in row for row in payload.get("errors", []))
+    assert any(
+        "benchmark failed: missing runtime_guard" in row for row in payload.get("errors", [])
+    )
 
 
 def test_main_returns_1_with_stderr_when_runtime_guard_import_unavailable(
@@ -318,7 +318,12 @@ def test_main_returns_2_when_artifact_write_fails(monkeypatch, capsys) -> None:
 
     payload = {
         "benchmarks": {
-            "check": {"p99_ms": 0.1, "peak_traced_kib": 10, "current_traced_kib": 10, "p50_ms": 0.1},
+            "check": {
+                "p99_ms": 0.1,
+                "peak_traced_kib": 10,
+                "current_traced_kib": 10,
+                "p50_ms": 0.1,
+            },
             "snapshot": {"p99_ms": 0.1, "p50_ms": 0.1},
         }
     }
@@ -330,7 +335,11 @@ def test_main_returns_2_when_artifact_write_fails(monkeypatch, capsys) -> None:
     )
     monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
     monkeypatch.setattr(module, "run_benchmark", lambda _args: payload)
-    monkeypatch.setattr(module.Path, "write_text", lambda *args, **kwargs: (_ for _ in ()).throw(OSError("disk full")))
+    monkeypatch.setattr(
+        module.Path,
+        "write_text",
+        lambda *args, **kwargs: (_ for _ in ()).throw(OSError("disk full")),
+    )
 
     result_code = module.main()
     captured = capsys.readouterr()

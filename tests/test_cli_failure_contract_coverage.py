@@ -220,15 +220,11 @@ def test_json_capable_clis_keep_import_failure_json_stderr_parity_regressions() 
         assert path.exists(), f"missing expected test file: {rel_path}"
         content = path.read_text(encoding="utf-8")
 
-        assert "json = True" in content, (
-            f"{rel_path} missing JSON-mode import-failure regression"
-        )
+        assert "json = True" in content, f"{rel_path} missing JSON-mode import-failure regression"
         assert "json = False" in content, (
             f"{rel_path} missing stderr-mode import-failure regression"
         )
-        assert import_error_marker in content, (
-            f"{rel_path} missing import-failure assertion marker"
-        )
+        assert import_error_marker in content, f"{rel_path} missing import-failure assertion marker"
 
 
 def test_critical_cli_scripts_keep_io_failure_marker_contract() -> None:
@@ -264,9 +260,7 @@ def test_critical_cli_scripts_keep_io_failure_marker_contract() -> None:
         path = scripts_dir / script_name
         assert path.exists(), f"missing expected script: {script_name}"
         content = path.read_text(encoding="utf-8")
-        assert "I/O failed" in content, (
-            f"{script_name} missing explicit I/O failure marker"
-        )
+        assert "I/O failed" in content, f"{script_name} missing explicit I/O failure marker"
 
 
 def test_critical_cli_scripts_keep_runtime_failure_marker_contract() -> None:
@@ -302,9 +296,7 @@ def test_critical_cli_scripts_keep_runtime_failure_marker_contract() -> None:
         path = scripts_dir / script_name
         assert path.exists(), f"missing expected script: {script_name}"
         content = path.read_text(encoding="utf-8")
-        assert "failed" in content, (
-            f"{script_name} missing explicit runtime failure marker"
-        )
+        assert "failed" in content, f"{script_name} missing explicit runtime failure marker"
 
 
 def test_key_reliability_suites_keep_json_failure_schema_assertions() -> None:
@@ -313,48 +305,48 @@ def test_key_reliability_suites_keep_json_failure_schema_assertions() -> None:
     required_markers: dict[str, list[str]] = {
         "tests/test_run_fleet_guard_cycle.py": [
             "payload = json.loads",
-            "payload.get(\"ok\") is False",
-            "payload.get(\"errors\", [])",
+            'payload.get("ok") is False',
+            'payload.get("errors", [])',
         ],
         "tests/test_benchmark_runtime_guard_cli.py": [
             "payload = json.loads",
-            "payload.get(\"ok\") is False",
-            "payload.get(\"errors\", [])",
+            'payload.get("ok") is False',
+            'payload.get("errors", [])',
         ],
         "tests/test_stress_runtime_guard.py": [
             "payload = json.loads",
-            "payload.get(\"ok\") is False",
-            "payload.get(\"errors\", [])",
+            'payload.get("ok") is False',
+            'payload.get("errors", [])',
         ],
         "tests/test_validate_integration_fleet.py": [
             "payload = json.loads",
-            "payload.get(\"ok\") is False",
-            "payload.get(\"errors\", [])",
+            'payload.get("ok") is False',
+            'payload.get("errors", [])',
         ],
         "tests/test_verify_fleet_artifact_lineage.py": [
             "payload = json.loads",
-            "payload.get(\"ok\") is False",
-            "payload.get(\"errors",
+            'payload.get("ok") is False',
+            'payload.get("errors',
         ],
         "tests/test_validate_ray_integration_script.py": [
             "payload = json.loads",
-            "payload.get(\"api_importable\") is False",
-            "payload.get(\"errors\", [])",
+            'payload.get("api_importable") is False',
+            'payload.get("errors", [])',
         ],
         "tests/test_validate_dask_integration_script.py": [
             "payload = json.loads",
-            "payload.get(\"api_importable\") is False",
-            "payload.get(\"errors\", [])",
+            'payload.get("api_importable") is False',
+            'payload.get("errors", [])',
         ],
         "tests/test_validate_polars_integration_script.py": [
             "payload = json.loads",
-            "payload.get(\"api_importable\") is False",
-            "payload.get(\"errors\", [])",
+            'payload.get("api_importable") is False',
+            'payload.get("errors", [])',
         ],
         "tests/test_validate_otel_integration_script.py": [
             "payload = json.loads",
-            "payload.get(\"api_importable\") is False",
-            "payload.get(\"errors\", [])",
+            'payload.get("api_importable") is False',
+            'payload.get("errors", [])',
         ],
     }
 
@@ -372,8 +364,8 @@ def test_runtime_report_suite_keeps_machine_readable_failure_gate_assertions() -
     required_markers: dict[str, list[str]] = {
         "tests/test_repo_guard_fleet_report.py": [
             "runtime = json.loads",
-            "runtime.get(\"summary\", {})",
-            "runtime.get(\"failed_gates\", [])",
+            'runtime.get("summary", {})',
+            'runtime.get("failed_gates", [])',
             "error: runtime report generation failed",
             "test_validate_cli_configuration_rejects_empty_path_like_arguments",
             "test_validate_cli_configuration_rejects_empty_extension_specs",
@@ -397,40 +389,40 @@ def test_json_capable_reliability_clis_keep_structured_failure_emission_markers(
     required_script_markers: dict[str, list[str]] = {
         "benchmark_runtime_guard.py": [
             "if args.json:",
-            "json.dumps({\"ok\": False, \"errors\": [msg]}",
+            'json.dumps({"ok": False, "errors": [msg]}',
         ],
         "stress_test_runtime_guard.py": [
             "if args.json:",
-            "json.dumps({\"ok\": False, \"errors\": [msg]}",
+            'json.dumps({"ok": False, "errors": [msg]}',
         ],
         "validate_integration_fleet.py": [
             "if args.json:",
-            "json.dumps({\"ok\": False, \"errors\":",
+            'json.dumps({"ok": False, "errors":',
         ],
         "verify_fleet_artifact_lineage.py": [
             "if args.json:",
-            "\"ok\": False,",
+            '"ok": False,',
             "lineage verification I/O failed:",
         ],
         "validate_ray_integration.py": [
             "if args.json:",
             "json.dumps(report, sort_keys=True)",
-            "report[\"api_importable\"] = False",
+            'report["api_importable"] = False',
         ],
         "validate_dask_integration.py": [
             "if args.json:",
             "json.dumps(report, sort_keys=True)",
-            "report[\"api_importable\"] = False",
+            'report["api_importable"] = False',
         ],
         "validate_polars_integration.py": [
             "if args.json:",
             "json.dumps(report, sort_keys=True)",
-            "report[\"api_importable\"] = False",
+            'report["api_importable"] = False',
         ],
         "validate_otel_integration.py": [
             "if args.json:",
             "json.dumps(report, sort_keys=True)",
-            "report[\"api_importable\"] = False",
+            'report["api_importable"] = False',
         ],
     }
 
@@ -439,7 +431,9 @@ def test_json_capable_reliability_clis_keep_structured_failure_emission_markers(
         assert path.exists(), f"missing expected script: {script_name}"
         content = path.read_text(encoding="utf-8")
         for marker in markers:
-            assert marker in content, f"{script_name} missing JSON failure emission marker: {marker}"
+            assert marker in content, (
+                f"{script_name} missing JSON failure emission marker: {marker}"
+            )
 
 
 def test_key_reliability_suites_keep_runtime_exception_regressions() -> None:
@@ -447,82 +441,82 @@ def test_key_reliability_suites_keep_runtime_exception_regressions() -> None:
 
     required_runtime_markers: dict[str, list[str]] = {
         "tests/test_adoption_scorecard_config.py": [
-            "RuntimeError(\"scorecard boom\")",
+            'RuntimeError("scorecard boom")',
             "adoption scorecard failed",
             "code == 1",
         ],
         "tests/test_adoption_tracker_report_config.py": [
-            "RuntimeError(\"boom\")",
+            'RuntimeError("boom")',
             "adoption tracker report failed",
             "code == 1",
         ],
         "tests/test_soc2_audit_initiation_bundle_config.py": [
-            "RuntimeError(\"manifest boom\")",
+            'RuntimeError("manifest boom")',
             "audit initiation bundle failed",
             "code == 1",
         ],
         "tests/test_soc2_audit_kickoff_pack_config.py": [
-            "RuntimeError(\"kickoff boom\")",
+            'RuntimeError("kickoff boom")',
             "audit kickoff package failed",
             "code == 1",
         ],
         "tests/test_soc2_readiness_report_config.py": [
-            "RuntimeError(\"soc2 boom\")",
+            'RuntimeError("soc2 boom")',
             "soc2 readiness report failed",
             "code == 1",
         ],
         "tests/test_training_certification_report_config.py": [
-            "RuntimeError(\"render boom\")",
+            'RuntimeError("render boom")',
             "training certification report failed",
             "code == 1",
         ],
         "tests/test_soc2_audit_initiation_bundle_cli.py": [
-            "RuntimeError(\"boom\")",
+            'RuntimeError("boom")',
             "audit initiation bundle failed",
             "result_code == 1",
         ],
         "tests/test_soc2_audit_kickoff_pack_cli.py": [
-            "RuntimeError(\"boom\")",
+            'RuntimeError("boom")',
             "audit kickoff package failed",
             "result_code == 1",
         ],
         "tests/test_soc2_readiness_report_cli.py": [
-            "RuntimeError(\"boom\")",
+            'RuntimeError("boom")',
             "soc2 readiness report failed",
             "result_code == 1",
         ],
         "tests/test_training_certification_report_cli.py": [
-            "RuntimeError(\"boom\")",
+            'RuntimeError("boom")',
             "training certification report failed",
             "result_code == 1",
         ],
         "tests/test_wsl_preflight.py": [
-            "RuntimeError(\"diagnose boom\")",
+            'RuntimeError("diagnose boom")',
             "error: wsl preflight failed",
             "rc == 1",
         ],
         "tests/test_adoption_scorecard_cli.py": [
-            "RuntimeError(\"boom\")",
+            'RuntimeError("boom")',
             "adoption scorecard failed",
             "result_code == 1",
         ],
         "tests/test_adoption_tracker_report_cli.py": [
-            "RuntimeError(\"boom\")",
+            'RuntimeError("boom")',
             "adoption tracker report failed",
             "result_code == 1",
         ],
         "tests/test_run_fleet_guard_cycle.py": [
-            "RuntimeError(\"boom\")",
-            "payload.get(\"ok\") is False",
+            'RuntimeError("boom")',
+            'payload.get("ok") is False',
             "result_code == 1",
         ],
         "tests/test_repo_guard_fleet_report.py": [
-            "RuntimeError(\"boom\")",
+            'RuntimeError("boom")',
             "runtime report generation failed",
             "result_code == 1",
         ],
         "tests/test_enforce_runtime_guard_all_repos.py": [
-            "RuntimeError(\"boom\")",
+            'RuntimeError("boom")',
             "error: enforcement failed",
             "code == 1",
         ],
@@ -539,7 +533,7 @@ def test_key_reliability_suites_keep_runtime_exception_regressions() -> None:
         "tests/test_aggregate_worker_reports.py": [
             "test_returns_1_when_runtime_guard_import_unavailable",
             "aggregate worker reports failed",
-            "RuntimeError(\"boom\")",
+            'RuntimeError("boom")',
             "code == 1",
         ],
         "tests/test_aggregate_workers_cli.py": [
@@ -548,53 +542,53 @@ def test_key_reliability_suites_keep_runtime_exception_regressions() -> None:
             "code == 1",
         ],
         "tests/test_benchmark_runtime_guard_cli.py": [
-            "RuntimeError(\"boom\")",
+            'RuntimeError("boom")',
             "benchmark failed",
             "result_code == 1",
         ],
         "tests/test_stress_runtime_guard.py": [
-            "RuntimeError(\"boom\")",
+            'RuntimeError("boom")',
             "stress test failed",
             "result_code == 1",
         ],
         "tests/test_validate_integration_fleet.py": [
             "integration fleet validation failed",
-            "payload.get(\"ok\") is False",
+            'payload.get("ok") is False',
             "module.main() == 1",
         ],
         "tests/test_verify_fleet_artifact_lineage.py": [
             "lineage verification failed",
-            "payload.get(\"ok\") is False",
+            'payload.get("ok") is False',
             "result_code == 1",
             "test_validate_cli_configuration_rejects_empty_artifact_path_like_arguments",
             "test_main_returns_2_for_empty_artifact_path_like_config",
         ],
         "tests/test_validate_ray_integration_script.py": [
             "runtime guard validation failed",
-            "RuntimeError(\"boom\")",
+            'RuntimeError("boom")',
             "ray integration validation failed: boom",
             "result_code == 1",
         ],
         "tests/test_validate_dask_integration_script.py": [
             "runtime guard validation failed",
-            "RuntimeError(\"boom\")",
+            'RuntimeError("boom")',
             "dask integration validation failed: boom",
             "result_code == 1",
         ],
         "tests/test_validate_polars_integration_script.py": [
             "runtime guard validation failed",
-            "RuntimeError(\"boom\")",
+            'RuntimeError("boom")',
             "polars integration validation failed: boom",
             "result_code == 1",
         ],
         "tests/test_validate_otel_integration_script.py": [
             "runtime guard validation failed",
-            "RuntimeError(\"boom\")",
+            'RuntimeError("boom")',
             "otel integration validation failed: boom",
             "result_code == 1",
         ],
         "tests/test_pytest_low_memory_script.py": [
-            "RuntimeError(\"boom\")",
+            'RuntimeError("boom")',
             "low-memory pytest failed: boom",
             "result_code == 1",
         ],
@@ -709,9 +703,7 @@ def test_fleet_cycle_suite_keeps_child_output_wiring_markers() -> None:
     ]
 
     for marker in required_markers:
-        assert marker in content, (
-            f"{rel_path} missing fleet-cycle output wiring marker: {marker!r}"
-        )
+        assert marker in content, f"{rel_path} missing fleet-cycle output wiring marker: {marker!r}"
 
 
 def test_fleet_cycle_suite_has_no_nested_test_functions() -> None:
@@ -776,8 +768,7 @@ def test_all_test_modules_have_no_nested_test_functions() -> None:
         _Visitor().visit(tree)
 
     assert not nested_hits, (
-        "found nested test definitions that pytest will not collect: "
-        + ", ".join(nested_hits)
+        "found nested test definitions that pytest will not collect: " + ", ".join(nested_hits)
     )
 
 
@@ -799,9 +790,7 @@ def test_fleet_cycle_suite_keeps_lineage_command_assembly_markers() -> None:
     ]
 
     for marker in required_markers:
-        assert marker in content, (
-            f"{rel_path} missing lineage command assembly marker: {marker!r}"
-        )
+        assert marker in content, f"{rel_path} missing lineage command assembly marker: {marker!r}"
 
 
 def test_fleet_cycle_suite_keeps_step_command_policy_wiring_markers() -> None:
@@ -870,11 +859,11 @@ def test_validate_integration_fleet_suite_keeps_signature_policy_forwarding_mark
         "test_component_from_report_trims_signature_public_key_before_verification",
         "test_validate_cli_configuration_rejects_invalid_path_like_arguments",
         "test_main_returns_2_for_invalid_fallback_report_dir_config",
-        "report_allowed_key_ids=[\" key-a \", \"\", \"   \", \"key-b\", \"key-a\"]",
-        "signature_public_key=\" /tmp/public.pem \"",
+        'report_allowed_key_ids=[" key-a ", "", "   ", "key-b", "key-a"]',
+        'signature_public_key=" /tmp/public.pem "',
         "--fallback-report-dir must be a non-empty string path",
         "captured_allowed_keys",
-        "keys == {\"key-a\", \"key-b\"}",
+        'keys == {"key-a", "key-b"}',
     ]
 
     for marker in required_markers:

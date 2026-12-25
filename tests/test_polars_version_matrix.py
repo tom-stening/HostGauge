@@ -6,7 +6,7 @@ callback signature drift across multiple Polars versions (0.20, 0.32, 1.0, 1.1+)
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from typing import Callable
 
 import pytest
 
@@ -68,11 +68,7 @@ class PolarsVersionMocks:
                     # legacy support
                     callback_when_finished: Callable | None = None,
                 ) -> dict:
-                    cb = (
-                        post_opt_callback
-                        or postOptCallback
-                        or callback_when_finished
-                    )
+                    cb = post_opt_callback or postOptCallback or callback_when_finished
                     if cb:
                         cb({"stage": "collect"})
                     return {"data": [1, 2, 3]}
@@ -111,7 +107,9 @@ class TestPolarsVersionMatrix:
     """Test Polars integration across version drift scenarios."""
 
     @pytest.mark.parametrize("version_str,polars_module", POLARS_VERSIONS)
-    def test_guard_wraps_collect_across_versions(self, version_str: str, polars_module: type, monkeypatch) -> None:
+    def test_guard_wraps_collect_across_versions(
+        self, version_str: str, polars_module: type, monkeypatch
+    ) -> None:
         """Verify that attach_polars_guard wraps collect() across all Polars versions."""
         guard = RuntimeGuard()
         check_calls: list[str] = []
@@ -167,7 +165,6 @@ class TestPolarsVersionMatrix:
 
         calls_a: list[str] = []
         calls_b: list[str] = []
-
 
         def track_a(stage: str = "") -> None:
             calls_a.append(stage)

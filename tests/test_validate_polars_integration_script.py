@@ -53,7 +53,6 @@ def test_validate_cli_configuration_rejects_non_string_or_empty_stage() -> None:
     assert any("--stage must be a non-empty string" in row for row in errors)
 
 
-
 def test_validate_cli_configuration_rejects_non_string_run_id() -> None:
     module = _load_module()
 
@@ -158,7 +157,7 @@ def test_main_returns_structured_error_when_runtime_guard_constructor_raises(
 
     fake_runtime_guard.RuntimeGuard = _BrokenGuard  # type: ignore[attr-defined]
     fake_runtime_guard.__version__ = "test"
-    fake_runtime_guard.attach_polars_guard = lambda *a, **k: (lambda: None)  # type: ignore[attr-defined]
+    fake_runtime_guard.attach_polars_guard = lambda *a, **k: lambda: None  # type: ignore[attr-defined]
     fake_runtime_guard.collect_polars_integration_evidence = lambda *a, **k: {}  # type: ignore[attr-defined]
     fake_runtime_guard.validate_polars_integration = lambda *a, **k: {}  # type: ignore[attr-defined]
 
@@ -190,7 +189,7 @@ def test_main_returns_structured_error_when_path_resolution_fails(monkeypatch, c
     fake_runtime_guard = types.ModuleType("runtime_guard")
     fake_runtime_guard.RuntimeGuard = type("_Guard", (), {})  # type: ignore[attr-defined]
     fake_runtime_guard.__version__ = "test"
-    fake_runtime_guard.attach_polars_guard = lambda *a, **k: (lambda: None)  # type: ignore[attr-defined]
+    fake_runtime_guard.attach_polars_guard = lambda *a, **k: lambda: None  # type: ignore[attr-defined]
     fake_runtime_guard.collect_polars_integration_evidence = lambda *a, **k: {}  # type: ignore[attr-defined]
     fake_runtime_guard.validate_polars_integration = lambda *a, **k: {}  # type: ignore[attr-defined]
 
@@ -201,7 +200,9 @@ def test_main_returns_structured_error_when_path_resolution_fails(monkeypatch, c
         lambda: type("_P", (), {"parse_args": lambda self: _Args()})(),
     )
     monkeypatch.setattr(module, "_validate_cli_configuration", lambda _args: [])
-    monkeypatch.setattr(module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path")))
+    monkeypatch.setattr(
+        module.Path, "resolve", lambda self: (_ for _ in ()).throw(OSError("bad path"))
+    )
 
     result_code = module.main()
     captured = capsys.readouterr()
@@ -256,7 +257,10 @@ def test_main_returns_1_when_runtime_guard_import_unavailable(monkeypatch, capsy
 
     assert result_code == 1
     assert payload.get("api_importable") is False
-    assert any("runtime_guard import failed: missing runtime_guard" in row for row in payload.get("errors", []))
+    assert any(
+        "runtime_guard import failed: missing runtime_guard" in row
+        for row in payload.get("errors", [])
+    )
 
 
 def test_main_returns_1_with_stderr_when_runtime_guard_import_unavailable(
@@ -294,9 +298,7 @@ def test_main_returns_1_with_stderr_when_runtime_guard_import_unavailable(
     assert "[FAIL] runtime_guard not importable: missing runtime_guard" in captured.err
 
 
-def test_main_returns_1_when_validation_raises_unexpected_exception(
-    monkeypatch, capsys
-) -> None:
+def test_main_returns_1_when_validation_raises_unexpected_exception(monkeypatch, capsys) -> None:
     module = _load_module()
     monkeypatch.setattr(
         module,

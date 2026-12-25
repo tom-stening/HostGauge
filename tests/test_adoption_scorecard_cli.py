@@ -98,9 +98,7 @@ def test_cli_writes_valid_json_to_output_file(tmp_path: Path) -> None:
     input_path = tmp_path / "records.json"
     output_path = tmp_path / "scorecard.json"
     input_path.write_text(
-        json.dumps(
-            [{"team": "alpha", "stage": "production", "evidence": ["access-review-log"]}]
-        ),
+        json.dumps([{"team": "alpha", "stage": "production", "evidence": ["access-review-log"]}]),
         encoding="utf-8",
     )
 
