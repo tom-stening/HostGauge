@@ -2,11 +2,10 @@ Metadata-Version: 2.4
 Name: runtime-guard
 Version: 0.3.0
 Summary: Attribution-aware resource-pressure monitor for any Python project.
-License: MIT
+License-Expression: MIT
 Keywords: memory,resource,monitoring,diagnostics
 Classifier: Development Status :: 3 - Alpha
 Classifier: Intended Audience :: Developers
-Classifier: License :: OSI Approved :: MIT License
 Classifier: Operating System :: POSIX :: Linux
 Classifier: Operating System :: MacOS
 Classifier: Operating System :: Microsoft :: Windows
@@ -22,6 +21,9 @@ Requires-Dist: bandit; extra == "dev"
 Dynamic: license-file
 
 # runtime-guard
+
+> **Archived project (23 Dec 2026).** This work is now part of the **ops-automation** project. Its key notes are in `UNIFIED_STATE.md` (branch `claude/agent-work-import`) in tom-stening/ops-automation, section "Folded projects".
+> Start new work there. This repo is kept as it is; nothing was deleted.
 
 **Attribution-aware resource-pressure monitor for any Python project.**
 
@@ -98,7 +100,7 @@ All variables are read at `check()` time, not at construction, so you can change
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `RUNTIME_GUARD_POSTURE` | _(none)_ | Preset: `tight`, `relaxed`, or `ci`. Individual numeric vars override the preset. |
+| `RUNTIME_GUARD_POSTURE` | _(none)_ | Preset: `tight`, `relaxed`, `ci`, or `wsl_dev`. Individual numeric vars override the preset. |
 | `RUNTIME_GUARD_MIN_MEM_AVAILABLE_MB` | 2048 | Available RAM floor in MB. Pressure fires when available drops below this. |
 | `RUNTIME_GUARD_MAX_SWAP_USED_PCT` | 85 | Swap ceiling in %. Pressure fires when swap usage exceeds this. |
 | `RUNTIME_GUARD_CRITICAL_MEM_MB` | 1024 | Available RAM below this → CRITICAL severity (vs WARNING). |
@@ -112,6 +114,7 @@ All variables are read at `check()` time, not at construction, so you can change
 | `tight` | 2048 | 75 | 1024 | 90 | 15 |
 | `relaxed` | 512 | 95 | 256 | 99 | 25 |
 | `ci` | 1024 | 90 | 512 | 97 | 20 |
+| `wsl_dev` | 256 | 97 | 128 | 99 | 10 |
 
 ### Per-repo prefix
 
@@ -131,6 +134,7 @@ guard = RuntimeGuard(env_prefix="MYAPP", log_tag="MyApp")
 | `cooldown_s` | `float` | `0.0` | Suppress repeat emissions within this many seconds. `0` = always emit. |
 | `hints` | `list[str]` | `[]` | Repo-specific action strings appended to every pressure report. |
 | `show_top_procs` | `bool` | `True` | Include top-RSS process table in log output. |
+| `event_redactor` | `Callable[[dict], dict \| Mapping \| None] \| None` | `None` | Optional structured-event redaction hook for `runtime_guard.events` JSON payloads. |
 
 ---
 
@@ -148,10 +152,17 @@ With no options, prints a compact status line and exits 1 if pressure is detecte
 | `--snapshot` | Print a full memory snapshot with all fields. Exit 0. |
 | `--check` | Check for pressure. Print report if found. **Exit 1 if pressure, 0 if healthy.** |
 | `--verify-audit-log PATH` | Verify audit hash-chain integrity at PATH. **Exit 0 if valid, 1 if invalid.** |
+| `--audit-policy-taxonomy` | Print the audit policy taxonomy catalog (`severity`, `category`, `action`) as JSON. |
 | `--report` | Print full WSL 2 system report (kernel params, memory, recommendations). |
+| `--diagnose-wsl-crash` | Print host+guest WSL crash diagnostics, including PSI pressure, active distros/docker load, and top guest RSS offenders. |
+| `--fail-on-risk {none,high,critical}` | With `--diagnose-wsl-crash`, exit non-zero when risk meets threshold. |
+| `--fail-on-extension-total-rss-mb MB` | With `--diagnose-wsl-crash`, exit non-zero when summed extension RSS meets/exceeds `MB`. |
+| `--fail-on-extension-rss EXTENSION=MB` | With `--diagnose-wsl-crash`, exit non-zero when named extension RSS meets/exceeds `MB` (repeatable). |
 | `--generate-wslconfig [MEM_GB]` | Generate `.wslconfig` content. Defaults to half of detected total RAM. |
 | `--write PATH` | Write generated `.wslconfig` to PATH instead of printing. Backs up existing file. |
-| `--posture {tight,relaxed,ci}` | Override threshold preset for this invocation. |
+| `--policy-file PATH` | Load threshold/posture overrides from a JSON policy file. |
+| `--policy-auto-reload` | Re-read `--policy-file` when it changes (for repeated/default check workflows). |
+| `--posture {tight,relaxed,ci,wsl_dev}` | Override threshold preset for this invocation. |
 | `--stage STAGE` | Label for the check output (e.g. `--stage "data-load"`). |
 | `--version` | Print package version and exit. |
 
@@ -167,8 +178,19 @@ runtime-guard --snapshot
 # Generate and apply a WSL 2 memory config
 runtime-guard --generate-wslconfig 8 --write ~/.wslconfig
 
+# Diagnose likely host+guest causes after a WSL crash or restart
+runtime-guard --diagnose-wsl-crash --json
+
+# Fail CI if extension memory concentration is too high
+runtime-guard --diagnose-wsl-crash --json \
+    --fail-on-extension-total-rss-mb 2500 \
+    --fail-on-extension-rss ms-python.vscode-pylance=800
+
 # Check version
 runtime-guard --version
+
+# Import the community Grafana dashboard template (M1-I04)
+# file: examples/grafana/runtime_guard_dashboard.json
 ```
 
 ---
@@ -188,6 +210,7 @@ guard = RuntimeGuard(
     cooldown_s=30.0,
     hints=["Reduce batch size: --batch-size 256", "Run fewer workers: -n 2"],
     show_top_procs=True,
+    event_redactor=lambda event: {**event, "pid": 0, "cause": "redacted"},
 )
 ```
 
@@ -207,6 +230,10 @@ if report:
 #### `log(report: PressureReport) → None`
 
 Emit a structured log event. Also writes a compact JSON line to the `runtime_guard.events` logger.
+
+If `event_redactor` is configured, the redactor runs before JSON emission. If the
+redactor raises or returns an unserializable payload, runtime-guard fails open and
+emits the original unredacted payload so request paths are not interrupted.
 
 #### `check_and_log(stage="") → PressureReport | None`
 
@@ -304,7 +331,7 @@ Raw memory values from the OS at a point in time.
 | `install_signal_recovery_from_policy(guard, env_prefix="RUNTIME_GUARD") → Callable[[], None]` | Install signal recovery directly from environment-resolved policy defaults. |
 | `audit_policy_taxonomy() → dict[str, list[str]]` | Return allowed severity/category/action vocab for policy-violation audit events. |
 | `normalize_policy_violation_event(event) → dict[str, Any]` | Canonicalize policy-violation event fields to standardized taxonomy tokens. |
-| `append_audit_log(path, event) → dict[str, Any]` | Append a tamper-evident (hash-chained) JSON record to an audit log file. |
+| `append_audit_log(path, event, hash_algo='sha256', deduplicator=None) → dict[str, Any]` | Append a tamper-evident (hash-chained) JSON record to an audit log file; when a deduplicator is provided, duplicate events are skipped with `{"skipped": true}`. |
 | `fips_event_hash(payload, hash_algo="sha256") → str` | Hash payloads with FIPS-approved SHA-2 algorithms (`sha256`, `sha384`, `sha512`). |
 | `verify_audit_log_chain(path) → dict[str, Any]` | Verify hash-chain integrity for audit logs and report first failing line/reason. |
 | `soc2_required_controls() → dict[str, str]` | Return runtime-guard's default SOC2 control baseline (CC6.1, CC7.1, CC7.2). |
@@ -358,6 +385,32 @@ _guard = make_pytest_guard(posture="ci", cooldown_s=60)
 @pytest.fixture(autouse=True)
 def _memory_gate():
     _guard.check_and_log(stage="pytest")
+```
+
+### Low-memory suite execution (WSL/OOM mitigation)
+
+When editor + browser + test processes compete for RAM, running the full suite in
+one pytest process can destabilize the session. Use the batched runner to keep
+peak memory lower by restarting pytest between file groups:
+
+```bash
+python3 scripts/pytest_low_memory.py --batch-size 20 -- --maxfail=1 -q
+```
+
+Useful variants:
+
+```bash
+# Preview plan without executing tests
+python3 scripts/pytest_low_memory.py --dry-run --json
+
+# Run only the first 2 batches while triaging a crash-prone workspace
+python3 scripts/pytest_low_memory.py --batch-size 10 --max-batches 2 -- --maxfail=1 -q
+
+# Resume after an OOM or editor restart from the last completed batch
+python3 scripts/pytest_low_memory.py --resume --batch-size 20 -- --maxfail=1 -q
+
+# Reset saved progress and start from batch 1
+python3 scripts/pytest_low_memory.py --clear-state --batch-size 20 -- --maxfail=1 -q
 ```
 
 ---
@@ -608,7 +661,14 @@ SOC2 readiness can be generated from control/evidence JSON inputs with:
 ```bash
 python scripts/soc2_readiness_report.py \
     --controls examples/soc2_controls_example.json \
-    --evidence examples/soc2_evidence_example.json
+    --evidence examples/soc2_evidence_example.json \
+    --fail-on-gaps
+
+# Optional: scope readiness to a specific required-controls file
+python scripts/soc2_readiness_report.py \
+    --controls controls.json \
+    --evidence evidence.json \
+    --required-controls required_controls.json
 ```
 
 ---
@@ -761,9 +821,15 @@ Or use the CLI tool:
 ]
 
 python scripts/adoption_scorecard.py \
-  --records team_adoption.json \
+    --input team_adoption.json \
   --success-stage production \
   --output scorecard.json
+
+# Validate ADOPTION_TRACKER.md against M2-I02 criteria
+python scripts/adoption_tracker_report.py \
+    --tracker ADOPTION_TRACKER.md \
+    --fail-on-gaps \
+    --output tracker_report.json
 ```
 
 **Validation:** Scorecard shows:
@@ -802,6 +868,123 @@ print(f"Hook methods available: {evidence['evidence_items']}")
 - Dask: [.github/ISSUE_TEMPLATE/dask-memory-diagnostics.yml](.github/ISSUE_TEMPLATE/dask-memory-diagnostics.yml)
 - Ray: [INTEGRATION_RAY.md](INTEGRATION_RAY.md)
 
+Run a single machine-verifiable gate across all three integrations:
+
+```bash
+python scripts/validate_integration_fleet.py \
+    --json \
+    --require-healthy \
+    --output reports/integration_fleet_status.json
+```
+
+This aggregated validator executes each framework validator with its capability
+checks and emits one consolidated health verdict for CI/reporting.
+
+If the environment is already under memory pressure, reuse existing validator
+JSON artifacts instead of re-running all checks:
+
+```bash
+python scripts/validate_integration_fleet.py \
+    --json \
+    --polars-report reports/polars_integration_status.json \
+    --dask-report reports/dask_integration_status.json \
+    --ray-report reports/ray_integration_status.json \
+    --require-healthy
+```
+
+This runs in offline mode when all three report flags are provided, and hybrid
+mode when only a subset is supplied.
+
+Enable automatic fallback to cached reports when RuntimeGuard detects pressure:
+
+```bash
+python scripts/validate_integration_fleet.py \
+    --json \
+    --fallback-on-pressure \
+    --fallback-report-dir reports \
+    --output reports/integration_fleet_status.json
+```
+
+With fallback enabled, the validator probes current memory pressure once and
+prefers `reports/polars_integration_status.json`,
+`reports/dask_integration_status.json`, and
+`reports/ray_integration_status.json` when pressure is present.
+
+Attach a caller-provided run correlation ID to integration output:
+
+```bash
+python scripts/validate_integration_fleet.py \
+    --json \
+    --run-id ci-${GITHUB_RUN_ID:-local} \
+    --output reports/integration_fleet_status.json
+```
+
+Run full fleet governance in one command (enforcement -> integration -> runtime gates):
+
+```bash
+python scripts/run_fleet_guard_cycle.py \
+    --root /home/thomas_stening \
+    --include-wsl-diagnosis \
+    --integration-fallback-on-pressure \
+    --run-id ci-${GITHUB_RUN_ID:-local} \
+    --fail-on-unenforced \
+    --fail-on-integration-unhealthy \
+    --fail-on-wsl-risk high \
+    --fail-on-extension-total-rss-mb 2500 \
+    --fail-on-extension-rss ms-python.vscode-pylance=800
+```
+
+This orchestrator produces refreshed `repo_guard_enforcement.json`,
+`integration_fleet_status.json`, and `repo_guard_runtime_status.json` in one
+run and exits non-zero on selected policy failures. Use `--run-id` to align
+`failed_gates` records with external CI run identifiers; the same `run_id` is
+propagated into enforcement, integration, and runtime artifact payloads. When
+`--run-id` is omitted, the orchestrator generates one run ID and still enforces
+cross-artifact run_id consistency (non-zero exit on mismatch or missing run_id).
+Each artifact also includes a `provenance` block with tool identity,
+generation timestamp, git commit hint, run_id, and source artifact hashes to
+support downstream lineage and integrity verification.
+Each `provenance` block now includes `artifact_sha256`, a canonical self-digest
+verified by `verify_fleet_artifact_lineage.py` for tamper-evident validation.
+
+For standalone runtime report generation, use `repo_guard_fleet_report.py
+--fail-on-run-id-mismatch` to fail when source artifact run IDs are missing or
+do not match the selected runtime run_id.
+
+For explicit lineage/integrity verification in CI, run:
+
+```bash
+python scripts/verify_fleet_artifact_lineage.py --json
+```
+
+To require detached signatures in addition to digest/provenance validation:
+
+```bash
+python scripts/verify_fleet_artifact_lineage.py --json --require-signed
+```
+
+To cryptographically verify detached signatures (Ed25519 via OpenSSL):
+
+```bash
+python scripts/verify_fleet_artifact_lineage.py --json --require-signed \
+    --verify-signatures --signature-public-key /path/to/public.pem
+```
+
+`run_fleet_guard_cycle.py` executes this verifier by default after artifact
+generation (use `--skip-lineage-verify` to opt out).
+The cycle invokes the verifier in strict mode, requiring complete provenance
+metadata and canonical digest validity.
+Use `--require-signed-artifacts` to also require detached signatures during
+the cycle's lineage verification.
+Use `--verify-signed-artifacts --signature-public-key /path/to/public.pem`
+to require cryptographic verification during cycle execution.
+
+Artifacts now include a signature-ready envelope at
+`provenance.signature` (`mode`, `algorithm`, `key_id`, `signature`) and sign
+`artifact_sha256`. By default mode is `unsigned`; set
+`RUNTIME_GUARD_ARTIFACT_SIGNATURE`, `RUNTIME_GUARD_ARTIFACT_KEY_ID`, and
+`RUNTIME_GUARD_ARTIFACT_SIGNATURE_ALGORITHM` to emit detached signature metadata.
+
 ### Measuring success
 
 **Baseline metrics to track:**
@@ -825,6 +1008,7 @@ print(f"Hook methods available: {evidence['evidence_items']}")
 ## Enablement
 
 - Training and certification draft: [TRAINING_CURRICULUM.md](TRAINING_CURRICULUM.md)
+- Certification rubric evaluation: `python scripts/training_certification_report.py --attendees attendees.json --fail-on-gaps --output certification_report.json`
 
 ---
 
@@ -899,7 +1083,7 @@ A: On Linux, `_read_snapshot()` reads two `/proc` files and does a small `ps -o 
 A: Yes. `os.register_at_fork()` ensures the child process gets a clean background-thread state after `fork()`. Call `start_background_check()` again in the child if you need it there.
 
 **Q: How do I integrate with Prometheus or OpenTelemetry?**  
-A: Log the `runtime_guard.events` logger output (structured JSON) into your aggregation pipeline today. Native OTEL and Prometheus exporters are planned for Milestone 1 (M1-C04, M1-C05).
+A: Use `install_prometheus_endpoint()` (or `render_prometheus_metrics()`) for Prometheus scraping and `install_otel_memory_exporter()` for OpenTelemetry span emission. A starter Grafana dashboard JSON is available at `examples/grafana/runtime_guard_dashboard.json` with sample exposition data in `examples/grafana/sample_metrics.prom`.
 
 ---
 
